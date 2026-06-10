@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Document Forgery Detection Reference — PDF · JPEG · PNG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #fff;
+    color: #111827;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Top nav ── */
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #0F1B2D;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 24px;
+    border-bottom: 1px solid #1E3A5F;
+  }
+  .top-nav .brand {
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: #94A3B8;
+    letter-spacing: .04em;
+    padding: 14px 0;
+    margin-right: 32px;
+  }
+  .top-nav a {
+    display: inline-block;
+    padding: 14px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    letter-spacing: .04em;
+    border-bottom: 3px solid transparent;
+    transition: border-color .15s, color .15s;
+    color: #94A3B8;
+  }
+  .top-nav a.pdf-nav  { color: #FCD34D; }
+  .top-nav a.pdf-nav:hover  { border-bottom-color: #B45309; color: #FDE68A; }
+  .top-nav a.jpeg-nav { color: #FCA5A5; }
+  .top-nav a.jpeg-nav:hover { border-bottom-color: #DC2626; color: #FEE2E2; }
+  .top-nav a.png-nav  { color: #93C5FD; }
+  .top-nav a.png-nav:hover  { border-bottom-color: #1D4ED8; color: #BFDBFE; }
+  .top-nav a.meta-nav { color: #6EE7B7; }
+  .top-nav a.meta-nav:hover { border-bottom-color: #059669; color: #A7F3D0; }
+
+  /* ── Page header ── */
+  .page-header {
+    background: #0F1B2D;
+    color: #F8FAFC;
+    padding: 40px 40px 32px;
+  }
+  .page-header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    margin-bottom: 6px;
+  }
+  .page-header .subtitle {
+    color: #94A3B8;
+    font-size: 13px;
+    max-width: 680px;
+  }
+  .format-tags {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .format-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 4px;
+    letter-spacing: .06em;
+  }
+  .format-tag.pdf  { background: #78350F; color: #FDE68A; }
+  .format-tag.jpeg { background: #7F1D1D; color: #FEE2E2; }
+  .format-tag.png  { background: #1E3A8A; color: #BFDBFE; }
+
+  /* ── Section wrapper ── */
+  .format-section {
+    padding: 0 0 40px;
+    border-bottom: 1px solid #E5E7EB;
+  }
+
+  .section-header {
+    padding: 20px 40px 18px;
+    color: white;
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .section-header.pdf  { background: #B45309; }
+  .section-header.jpeg { background: #DC2626; }
+  .section-header.png  { background: #1D4ED8; }
+
+  .section-header .format-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 28px;
+    font-weight: 500;
+    opacity: .3;
+    line-height: 1;
+    margin-top: 2px;
+  }
+  .section-header .section-title { font-size: 17px; font-weight: 700; }
+  .section-header .section-desc  { font-size: 12px; opacity: .85; margin-top: 4px; max-width: 700px; }
+
+  /* ── Insight box ── */
+  .insight-box {
+    margin: 18px 40px 0;
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #374151;
+  }
+  .insight-box strong { color: #111827; }
+
+  /* ── Callout ── */
+  .callout {
+    margin: 12px 40px 0;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .callout.warn  { background: #FEF2F2; border-left: 4px solid #DC2626; color: #7F1D1D; }
+  .callout.note  { background: #EFF6FF; border-left: 4px solid #2563EB; color: #1E3A8A; }
+
+  /* ── Table ── */
+  .table-wrap {
+    margin: 18px 40px 0;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead tr {
+    background: #F3F4F6;
+  }
+  th {
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #374151;
+    border-bottom: 1px solid #E5E7EB;
+  }
+  td {
+    padding: 13px 14px;
+    border-bottom: 1px solid #F3F4F6;
+    vertical-align: top;
+    font-size: 13px;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #FAFAFA; }
+
+  /* Colored left border on forgery-method cell by section */
+  .pdf-section  tbody td:first-child { border-left: 3px solid #B45309; }
+  .jpeg-section tbody td:first-child { border-left: 3px solid #DC2626; }
+  .png-section  tbody td:first-child { border-left: 3px solid #1D4ED8; }
+
+  /* Column widths */
+  th:nth-child(1), td:nth-child(1) { width: 24%; }
+  th:nth-child(2), td:nth-child(2) { width: 40%; }
+  th:nth-child(3), td:nth-child(3) { width: 36%; }
+
+  /* ── Forgery cell ── */
+  .forgery-name {
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 3px;
+  }
+  .forgery-desc {
+    font-size: 12px;
+    color: #6B7280;
+    line-height: 1.5;
+  }
+
+  /* ── Detection cell ── */
+  .detect-method {
+    color: #111827;
+    margin-bottom: 5px;
+    line-height: 1.5;
+  }
+  .out-tag {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: .03em;
+    margin-top: 3px;
+  }
+  .out-pixel  { background: #DCFCE7; color: #166534; }
+  .out-byte   { background: #FEF3C7; color: #92400E; }
+  .out-mllm   { background: #EDE9FE; color: #5B21B6; }
+  .out-meta   { background: #F3F4F6; color: #374151; }
+  .out-score  { background: #FEE2E2; color: #991B1B; }
+
+  /* ── Paper cell ── */
+  .paper-cell a {
+    display: block;
+    color: #0369A1;
+    text-decoration: none;
+    font-size: 12.5px;
+    line-height: 1.4;
+    margin-bottom: 2px;
+  }
+  .paper-cell a:hover { text-decoration: underline; }
+  .paper-venue {
+    font-size: 11px;
+    color: #9CA3AF;
+    font-family: 'IBM Plex Mono', monospace;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .code-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    background: #F0FDF4;
+    color: #166534;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-decoration: none;
+    display: inline-block;
+    margin-top: 2px;
+  }
+  .code-link:hover { background: #DCFCE7; }
+  .separator { display: block; height: 8px; }
+
+  /* ── Alert row ── */
+  .alert-row td {
+    background: #FEF2F2 !important;
+    color: #7F1D1D;
+    font-size: 12px;
+    padding: 8px 14px;
+    font-style: italic;
+    border-left: 3px solid #DC2626 !important;
+  }
+
+  /* ── Meta resources ── */
+  #meta {
+    padding: 36px 40px 48px;
+  }
+  .meta-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F1B2D;
+    margin-bottom: 4px;
+  }
+  .meta-subtitle {
+    font-size: 12px;
+    color: #6B7280;
+    margin-bottom: 20px;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .meta-card {
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: #FAFAFA;
+  }
+  .meta-card .card-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #6B7280;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .meta-card .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 4px;
+  }
+  .meta-card .card-desc {
+    font-size: 12px;
+    color: #6B7280;
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .meta-card a {
+    font-size: 12px;
+    color: #0369A1;
+    text-decoration: none;
+    display: block;
+    line-height: 1.6;
+  }
+  .meta-card a:hover { text-decoration: underline; }
+
+  .section-divider {
+    height: 1px;
+    background: #E5E7EB;
+    margin: 0 40px;
+  }
+
+  /* ── Footer ── */
+  .page-footer {
+    background: #F9FAFB;
+    border-top: 1px solid #E5E7EB;
+    padding: 16px 40px;
+    font-size: 11px;
+    color: #9CA3AF;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="top-nav">
+  <span class="brand">FORGERY DETECTION REF</span>
+  <a href="#pdf"  class="pdf-nav">PDF</a>
+  <a href="#jpeg" class="jpeg-nav">JPEG</a>
+  <a href="#png"  class="png-nav">PNG</a>
+  <a href="#meta" class="meta-nav">Meta Resources</a>
+</nav>
+
+<!-- Page Header -->
+<header class="page-header">
+  <h1>Document Forgery Detection Reference</h1>
+  <p class="subtitle">Each forgery method mapped to its detection technique and the frontier research paper behind it — organized by file format. Built for healthcare insurance fraud investigation.</p>
+  <div class="format-tags">
+    <span class="format-tag pdf">PDF</span>
+    <span class="format-tag jpeg">JPEG</span>
+    <span class="format-tag png">PNG</span>
+  </div>
+</header>
+
+
+<!-- ══════════════════════════════════════════════
+     PDF SECTION
+═══════════════════════════════════════════════ -->
+<section id="pdf" class="format-section pdf-section">
+  <div class="section-header pdf">
+    <span class="format-label">PDF</span>
+    <div>
+      <div class="section-title">Portable Document Format</div>
+      <div class="section-desc">A PDF is a structured stack of objects — text strings, fonts, embedded images, a cross-reference table, and metadata — not a flat image. Every edit leaves a structural trace in the file itself. Native PDF forgery detection reads this internal edit history rather than pixels.</div>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <strong>Core technical insight:</strong> A PDF edited in Acrobat writes the forged text as a <em>new object appended at the end of the page content stream</em>, not in place of the original. The cross-reference table records every version. This makes structural forensics close to deterministic for native PDFs — when it fires, you're reading the file's own edit record, not making a probabilistic guess.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Forgery Method</th>
+          <th>Detection Method</th>
+          <th>Research Paper</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Direct text/object editing</div>
+            <div class="forgery-desc">Opening the PDF in Acrobat or a free online editor and changing a number, name, or date. Requires no technical knowledge. The edited object is appended to the end of the page's content stream.</div>
+          </td>
+          <td>
+            <div class="detect-method">Parse the PDF object tree; the forged value appears as a new object in a later cross-reference revision. Object-level hashing flags the exact changed object and its coordinates on the page.</div>
+            <span class="out-tag out-byte">BYTE / OBJECT RANGE</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2507.00827">A Technique for the Detection of PDF Tampering or Forgery</a>
+            <span class="paper-venue">Grobler, Makura, Venter — University of Pretoria, 2025</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Incremental update ("save") attacks</div>
+            <div class="forgery-desc">The PDF spec allows changes to be appended without rewriting the file, leaving the original data underneath. Sophisticated forgers exploit this to overwrite objects while keeping file size similar.</div>
+          </td>
+          <td>
+            <div class="detect-method">Count cross-reference revisions — a legitimately exported PDF saved once should have 1. Multiple xref sections mean multiple save rounds. Earlier revisions can be extracted and compared to reveal what changed.</div>
+            <span class="out-tag out-byte">REVISION CHAIN</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2507.00827">A Technique for the Detection of PDF Tampering or Forgery</a>
+            <span class="paper-venue">Grobler et al. — Pretoria, 2025</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Metadata manipulation</div>
+            <div class="forgery-desc">Changing CreationDate, ModDate, or the Producer/Creator fields to conceal when or by what tool the file was edited. Naive forgers reset ModDate = CreationDate, or use a different timezone, creating incoherence.</div>
+          </td>
+          <td>
+            <div class="detect-method">Timestamp cross-check: ModDate must be ≥ CreationDate; timezone of both should match; check if Producer/Creator matches a known tool's format. 192-regex coding-style rules fingerprint the creating software independently of what the Producer field claims.</div>
+            <span class="out-tag out-meta">METADATA FLAG</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2507.00827">PDF Tampering Detection (Pretoria, 2025)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2103.02702">Robust PDF Files Forensics Using Coding Style</a>
+            <span class="paper-venue">2021 — producer-tool fingerprinting via code patterns</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Producer-tool identity forgery</div>
+            <div class="forgery-desc">Setting the Producer/Creator field to a well-known tool (e.g. "Microsoft Word") to appear legitimate, while the actual generator was a manual editor or script.</div>
+          </td>
+          <td>
+            <div class="detect-method">PDF coding-style forensics: each PDF generator has a distinct code "fingerprint" (object ordering, whitespace, compression choices). 192 regex rules achieve 100% accuracy on LibreOffice/LaTeX files and 90%+ on Word. Mismatch = forgery indicator.</div>
+            <span class="out-tag out-meta">METADATA FLAG</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2103.02702">Robust PDF Files Forensics Using Coding Style</a>
+            <span class="paper-venue">arXiv:2103.02702, 2021</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Digital signature bypass</div>
+            <div class="forgery-desc">Shadow attacks and signature-wrapping attacks exploit incremental-update mechanics to display modified content while keeping the digital signature appearing valid in some viewers.</div>
+          </td>
+          <td>
+            <div class="detect-method">Full PDF signature validation: compare signed byte range against current file contents; any object changed after signing creates a mismatch. Incremental update validation cross-checks what objects each revision modified relative to the signed snapshot. Tools: pikepdf (Python), pdfsig, pdfid.</div>
+            <span class="out-tag out-meta">SIGNATURE FLAG</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2507.00827">PDF Tampering Detection (Pretoria, 2025)</a>
+            <span class="paper-venue">Shadow attacks covered as part of incremental-update forgery taxonomy. Library: <em>pikepdf</em> (open source)</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Embedded image tampering</div>
+            <div class="forgery-desc">Altering an image embedded inside the PDF (e.g. a scanned bill placed as a JPEG object), then re-saving. The PDF structure may look clean while the embedded image is forged.</div>
+          </td>
+          <td>
+            <div class="detect-method">Extract embedded image objects from the PDF; run image forensics pipeline on each: double-JPEG compression analysis (CAT-Net) detects re-edited images; TruFor noise analysis catches sensor-noise breaks; DTD localizes tampered text within document images.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2108.12947">CAT-Net — JPEG Compression Artifact Tracing (IJCV 2022)</a>
+            <span class="separator"></span>
+            <a href="https://openaccess.thecvf.com/content/CVPR2023/html/Qu_Towards_Robust_Tampered_Text_Detection_in_Document_Image_New_Dataset_CVPR_2023_paper.html">DocTamper / DTD (CVPR 2023)</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Print-and-rescan laundering</div>
+            <div class="forgery-desc">The most effective evasion: forge the document, print to paper, then photograph or scan it back. The resulting file is born as a clean image with none of the editing metadata — structural PDF forensics is completely blind to this.</div>
+          </td>
+          <td>
+            <div class="detect-method">Structural forensics fails entirely. Pivot to image forensics on the resulting scan: noise/PRNU analysis (TruFor) and document-image tampering localization (DTD) on the photographed/scanned output. Cross-document reuse checks (perceptual hashing across all claims) are often the only catch.</div>
+            <span class="out-tag out-pixel">PIXEL MASK (image layer)</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023)</a>
+            <span class="separator"></span>
+            <a href="https://openaccess.thecvf.com/content/CVPR2023/html/Qu_Towards_Robust_Tampered_Text_Detection_in_Document_Image_New_Dataset_CVPR_2023_paper.html">DocTamper / DTD (CVPR 2023)</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Fully AI-generated PDF</div>
+            <div class="forgery-desc">Using LLMs or diffusion models to generate a convincing fake document from scratch in under 5 minutes. No original to compare against — entirely synthetic content posing as a real receipt, bill, or report.</div>
+          </td>
+          <td>
+            <div class="detect-method">AIGC detectors on embedded images; cross-document consistency: verify provider NPI/registry, check arithmetic, flag image reuse across claims via perceptual hash. SDiFL targets diffusion-generated image regions. AIForge-Doc benchmark reveals the critical accuracy gap against AI forgeries.</div>
+            <span class="out-tag out-score">RISK SCORE</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2508.20182">SDiFL — Diffusion-Driven Forgery Localization (2025)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2602.20569">AIForge-Doc Benchmark (2026)</a>
+            <span class="paper-venue">Critical finding: state-of-the-art drops from AUC 0.98 → 0.56 on AI-inpainted forgeries</span>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    ⚠️ <strong>Print-rescan is the hardest PDF case:</strong> once a forged PDF has been printed and rescanned, every structural signal is gone. The detection problem becomes identical to the JPEG/PNG image forensics problem below — no special PDF advantage.
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     JPEG SECTION
+═══════════════════════════════════════════════ -->
+<section id="jpeg" class="format-section jpeg-section">
+  <div class="section-header jpeg">
+    <span class="format-label">JPEG</span>
+    <div>
+      <div class="section-title">JPEG / JPG — Lossy Compressed Images</div>
+      <div class="section-desc">JPEG uses lossy DCT (Discrete Cosine Transform) compression — every save imprints a quantization fingerprint on the pixel data. Editing a JPEG and re-saving creates a double-quantization trace that is forensically readable. This is JPEG's unique forensic advantage and the basis for its most precise detectors.</div>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <strong>Core technical insight:</strong> When you edit a JPEG and save it, the edited region gets re-compressed with a different quantization table than the unedited surroundings. This "double-JPEG" artifact is statistically detectable even when the edit looks visually seamless. ELA (Error Level Analysis) and CAT-Net exploit this signal directly.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Forgery Method</th>
+          <th>Detection Method</th>
+          <th>Research Paper</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Direct pixel edit + re-save</div>
+            <div class="forgery-desc">Changing a number, name, or field in Photoshop/GIMP/online tool and saving as JPEG. The edited region is re-compressed, creating a double-quantization signature in DCT coefficients.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>Double-JPEG / DCT artifact detection:</strong> CAT-Net reads DCT coefficients directly from the JPEG bitstream. Edited pixels carry a different quantization history than untouched surroundings — the model outputs a pixel-level mask of the tampered region. ELA (Error Level Analysis) is the classic visual version of this: resaved areas appear brighter.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2108.12947">CAT-Net: Learning JPEG Compression Artifacts (IJCV 2022)</a>
+            <span class="paper-venue">arXiv:2108.12947 — Kwon et al.</span>
+            <a href="https://github.com/mjkwon2021/CAT-Net" class="code-link">Code: mjkwon2021/CAT-Net</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Splicing</div>
+            <div class="forgery-desc">Pasting content from another JPEG into this one — e.g. copying a hospital logo, a signature, or an amount from a different document. The pasted region carries a different JPEG compression history from its source.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>JPEG block-grid inconsistency:</strong> At the splice boundary, the 8×8 DCT block alignment of the pasted region may be offset from the host. CAT-Net detects this. TruFor adds a noise-fingerprint (Noiseprint++) layer that also catches mismatched camera origin between pasted and original regions.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2108.12947">CAT-Net (IJCV 2022)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023)</a>
+            <span class="paper-venue">TruFor project: grip-unina.github.io/TruFor</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Copy-move</div>
+            <div class="forgery-desc">Duplicating a region from within the same JPEG — e.g. copying an authentic stamp or signature to another location in the document. Same image origin means similar noise, but spatial consistency breaks.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>DCT-domain block matching:</strong> Copy-move leaves near-identical DCT coefficient blocks at source and destination. Phase correlation and block-matching in the frequency domain find duplicated regions. ManTraNet (trained on 385 manipulation types including copy-move) detects this end-to-end without manipulation-specific labels.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://www.iieta.org/journals/ijsse/paper/10.18280/ijsse.140518">Deep Learning Copy-Move Forgery Detection: A Review (IIETA)</a>
+            <span class="separator"></span>
+            <a href="https://openaccess.thecvf.com/content_CVPR_2019/papers/Wu_ManTra-Net_Manipulation_Tracing_Network_for_Detection_and_Localization_of_Image_CVPR_2019_paper.pdf">ManTraNet (CVPR 2019)</a>
+            <span class="paper-venue">Wu, AbdAlmageed, Natarajan</span>
+            <a href="https://github.com/ISICV/ManTraNet" class="code-link">Code: ISICV/ManTraNet</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">AI inpainting / generative fill</div>
+            <div class="forgery-desc">Using Photoshop Generative Fill, Adobe Firefly, Gemini, or Stable Diffusion to rewrite a specific field (amount, date, name) while seamlessly matching the surrounding texture. Visually indistinguishable from original.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>Diffusion-artifact detectors (SDiFL):</strong> target the specific spectral and frequency signatures left by diffusion-model inpainting. <strong>MLLM hybrid (ForgerySleuth / FakeShield):</strong> pair forensic trace encoder with LLM reasoning — output is both a pixel mask and a written rationale.<br><br><strong>Critical gap:</strong> AIForge-Doc (2026) shows state-of-the-art drops from AUC 0.98 → 0.56 on AI-inpainted forgeries. This is the hardest case in the field.</div>
+            <span class="out-tag out-mllm">MASK + RATIONALE</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2508.20182">SDiFL — Diffusion-Driven Forgery Localization (2025)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2411.19466">ForgerySleuth — MLLM + Trace Encoder (NeurIPS 2025)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2410.02761">FakeShield — Explainable IFDL (ICLR 2025)</a>
+            <a href="https://github.com/zhipeixu/FakeShield" class="code-link">Code: zhipeixu/FakeShield</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2602.20569">AIForge-Doc Benchmark (2026) — ⚠️ shows accuracy collapse</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Recompression laundering</div>
+            <div class="forgery-desc">Saving the forged JPEG multiple times, screenshotting it, or sending it through WhatsApp/messaging apps to progressively wipe double-compression traces. Very common in mobile-submitted claims.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>Multi-scale noise analysis (TruFor Noiseprint++):</strong> Noiseprint++ is trained to extract a device-linked noise fingerprint that persists through moderate recompression. Residual DCT block patterns may survive even heavy re-saves. High-sensitivity thresholds needed — laundering degrades all detectors.</div>
+            <span class="out-tag out-pixel">PIXEL MASK (degraded precision)</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023) — Noiseprint++ fingerprint</a>
+            <span class="paper-venue">grip-unina.github.io/TruFor</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">EXIF metadata forgery</div>
+            <div class="forgery-desc">Editing EXIF fields (DateTimeOriginal, GPS coordinates, CameraModel, Software) to make a document look like it was taken at a different time, place, or device.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>EXIF-vs-signal cross-check:</strong> Compare claimed camera model against the Noiseprint++ device fingerprint — genuine images from a specific device have a consistent noise pattern. GPS vs. claimed context. Software field vs. coding style of JPEG quantization tables. Cheap to run; catches unsophisticated metadata edits.</div>
+            <span class="out-tag out-meta">METADATA FLAG</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023) — device fingerprint component</a>
+            <span class="paper-venue">Practical tools: ExifTool (open source), plus Noiseprint++ for signal-vs-metadata cross-check</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Tampered text in document JPEG</div>
+            <div class="forgery-desc">Altering specific characters or numbers in a photographed or scanned bill, prescription, or invoice — e.g. changing "₹1,200" to "₹12,000" in a hospital bill JPEG. Visually subtle, but frequency-detectable.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>DocTamper / DTD:</strong> Frequency Perception Head reads JPEG block-artifact grid at the character level — tampered characters break the continuity of the 8×8 compression blocks. Multi-view Iterative Decoder produces a pixel-level mask over the altered text. Trained on 170k document images (receipts, invoices, contracts).</div>
+            <span class="out-tag out-pixel">PIXEL MASK (character level)</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://openaccess.thecvf.com/content/CVPR2023/html/Qu_Towards_Robust_Tampered_Text_Detection_in_Document_Image_New_Dataset_CVPR_2023_paper.html">DocTamper / DTD (CVPR 2023)</a>
+            <span class="paper-venue">Qu, Liu et al. — CVPR 2023, pp. 5937–5946</span>
+            <a href="https://github.com/qcf-568/DocTamper" class="code-link">Code + Dataset: qcf-568/DocTamper</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Explainable / investigator-ready detection</div>
+            <div class="forgery-desc">Any of the above forgery types — but needing a human-readable rationale alongside the detection result so a claims investigator can act on it without trusting a black-box score.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>MLLM + forensic trace (ForgerySleuth / FakeShield):</strong> Integrates a multimodal LLM with a low-level trace encoder. Outputs: (1) a pixel-level localization mask, (2) a confidence score, and (3) a written explanation of why the region looks tampered (edge inconsistency, resolution mismatch, JPEG artifact break). Outperforms GPT-4o direct prompting by 35.8%.</div>
+            <span class="out-tag out-mllm">MASK + WRITTEN RATIONALE</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2411.19466">ForgerySleuth (NeurIPS 2025)</a>
+            <span class="paper-venue">Beats prior SOTA by 24.7% pixel localization; beats GPT-4o by 35.8%</span>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2410.02761">FakeShield (ICLR 2025) — arXiv:2410.02761</a>
+            <a href="https://github.com/zhipeixu/FakeShield" class="code-link">Code: zhipeixu/FakeShield</a>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    ⚠️ <strong>AI inpainting is the critical gap for JPEG:</strong> Photoshop Generative Fill and Gemini image editing produce forgeries that defeat most trained models. AIForge-Doc (arXiv:2602.20569) is the benchmark to watch. Plan for this in your model selection.
+  </div>
+
+  <div class="callout note">
+    ℹ️ <strong>Recompression reality:</strong> Claims submitted via WhatsApp or photo upload are typically 2–4x recompressed. This degrades ELA and double-JPEG signals. TruFor's Noiseprint++ is the most robust to this — but at lower confidence. Account for this when setting thresholds.
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     PNG SECTION
+═══════════════════════════════════════════════ -->
+<section id="png" class="format-section png-section">
+  <div class="section-header png">
+    <span class="format-label">PNG</span>
+    <div>
+      <div class="section-title">PNG — Lossless Compressed Images</div>
+      <div class="section-desc">PNG is lossless — every pixel is preserved exactly without quantization. This means there are no DCT/JPEG compression artifacts to analyze, and ELA does not apply. But losslessness is a forensic advantage too: camera sensor noise (PRNU) is perfectly preserved, making noise-inconsistency analysis more sensitive on PNG than on JPEG.</div>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <strong>Core technical insight:</strong> Because PNG has no lossy compression, the JPEG-specific signals (double-quantization, DCT block grid, ELA) that power CAT-Net are absent. Detection shifts to <em>noise-pattern consistency</em> (every camera leaves a unique PRNU fingerprint in the pixel noise) and <em>pixel-level spatial consistency</em> (copy-move and splicing break predictable pixel relationships). TruFor's Noiseprint++ is the strongest general detector here.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Forgery Method</th>
+          <th>Detection Method</th>
+          <th>Research Paper</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Splicing</div>
+            <div class="forgery-desc">Pasting content from another PNG into this one — e.g. transplanting a doctor's signature, a hospital seal, or an amount from a different document. The pasted region carries a different sensor noise origin.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>PRNU / Noiseprint++ sensor-noise analysis:</strong> Every camera and scanner leaves a unique Photo Response Non-Uniformity (PRNU) pattern in pixel noise. A spliced region has the wrong PRNU for the surrounding image — TruFor's Noiseprint++ is trained to read this in a self-supervised manner. Works better on lossless PNG than on JPEG because no compression degrades the noise signal.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023) — Noiseprint++ sensor fingerprinting</a>
+            <span class="paper-venue">Project: grip-unina.github.io/TruFor</span>
+            <span class="separator"></span>
+            <a href="https://openaccess.thecvf.com/content_CVPR_2019/papers/Wu_ManTra-Net_Manipulation_Tracing_Network_for_Detection_and_Localization_of_Image_CVPR_2019_paper.pdf">ManTraNet (CVPR 2019)</a>
+            <a href="https://github.com/ISICV/ManTraNet" class="code-link">Code: ISICV/ManTraNet</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Copy-move</div>
+            <div class="forgery-desc">Duplicating a region from within the same PNG — e.g. copying an authentic stamp or signature from one location to another. Noise origin is consistent (same camera), but spatial repetition is detectable.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>Spatial correlation + pixel-level self-consistency:</strong> Copy-move leaves near-identical pixel blocks at source and destination. IML-ViT (Vision Transformer) captures long-range contextual relationships — the first transformer-based IML model — detecting spatial repetition that CNN-based methods miss. ManTraNet handles this end-to-end.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2307.14863">IML-ViT: Benchmarking IML by Vision Transformer (2023)</a>
+            <span class="paper-venue">arXiv:2307.14863 — Ma et al.</span>
+            <span class="separator"></span>
+            <a href="https://openaccess.thecvf.com/content_CVPR_2019/papers/Wu_ManTra-Net_Manipulation_Tracing_Network_for_Detection_and_Localization_of_Image_CVPR_2019_paper.pdf">ManTraNet (CVPR 2019)</a>
+            <a href="https://github.com/ISICV/ManTraNet" class="code-link">Code: ISICV/ManTraNet</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">AI inpainting / generative fill</div>
+            <div class="forgery-desc">Stable Diffusion, Photoshop Generative Fill, or Gemini inpainting a specific field in a document screenshot or scan saved as PNG. The inpainted region looks completely natural and matches surrounding texture.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>Diffusion-artifact detectors (SDiFL):</strong> diffusion inpainting leaves a characteristic spectral and frequency signature in the generated region. <strong>MLLM hybrid:</strong> ForgerySleuth pairs semantic world-knowledge (LLM) with pixel-level trace reading — outputs mask + written rationale. <strong>Critical gap:</strong> AUC drops from 0.98 → 0.56 on AI-inpainted docs (AIForge-Doc benchmark, 2026).</div>
+            <span class="out-tag out-mllm">MASK + RATIONALE</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2508.20182">SDiFL — Diffusion-Driven Forgery Localization (2025)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2411.19466">ForgerySleuth (NeurIPS 2025)</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2602.20569">AIForge-Doc Benchmark (2026) — ⚠️ accuracy collapse evidence</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Object removal + background cloning</div>
+            <div class="forgery-desc">Erasing a field, watermark, or counter-indication from the document and filling with cloned background — e.g. removing a "VOID" watermark or erasing a co-pay amount.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>IML-ViT contextual inconsistency:</strong> Vision Transformer reads the spatial context around the removed object — the fill pattern has a different statistical relationship with its surroundings than the original content would. ManTraNet catches removal artifacts as an anomaly from expected pixel statistics.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2307.14863">IML-ViT (2023) — arXiv:2307.14863</a>
+            <span class="separator"></span>
+            <a href="https://openaccess.thecvf.com/content_CVPR_2019/papers/Wu_ManTra-Net_Manipulation_Tracing_Network_for_Detection_and_Localization_of_Image_CVPR_2019_paper.pdf">ManTraNet (CVPR 2019)</a>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">CFA / Bayer pattern disruption</div>
+            <div class="forgery-desc">Camera images undergo Bayer demosaicing — a specific inter-pixel color correlation pattern from the hardware. Splicing or editing disrupts this pattern at the manipulation boundary.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>CFA artifact analysis:</strong> Genuine camera PNGs have a predictable inter-channel color correlation from Bayer demosaicing. A manipulated or pasted region breaks this correlation at its boundary. TruFor's multi-signal fusion architecture includes CFA-level signals alongside noise fingerprinting.</div>
+            <span class="out-tag out-pixel">PIXEL MASK</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023) — multi-signal including CFA artifacts</a>
+            <span class="paper-venue">arXiv:2212.10957 — Guillaro, Cozzolino et al.</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">PNG metadata / chunk tampering</div>
+            <div class="forgery-desc">Editing PNG tEXt or iTXt chunks (software name, creation timestamp, GPS data, copyright) to make a screenshotted or scanned document appear from a different time or device.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>Chunk-level inspection + cross-check:</strong> Parse PNG metadata chunks; cross-check claimed Software against Noiseprint++ device fingerprint (wrong device noise for claimed camera). Timestamp coherence (modification time vs. claimed capture time). Tools: ExifTool for chunk reading, TruFor for the signal cross-check.</div>
+            <span class="out-tag out-meta">METADATA FLAG</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2212.10957">TruFor (CVPR 2023) — device fingerprint for cross-check</a>
+            <span class="paper-venue">Practical tools: ExifTool (open source), pngcheck, combined with Noiseprint++ device fingerprinting from TruFor</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Tampered text in document PNG</div>
+            <div class="forgery-desc">Altering specific characters in a screenshotted or scanned document saved as PNG — prescription dosages, bill amounts, dates. Because PNG is lossless, there are no JPEG compression artifacts around the edit, but noise and pixel-level inconsistencies remain.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>DTD + TextSleuth:</strong> DocTamper/DTD applies its frequency-aware approach to the image regardless of input format (reads noise inconsistency rather than JPEG artifacts for PNG). TextSleuth adds an explainable MLLM layer — outputs a written description of exactly which text appears tampered and why, alongside the pixel mask.</div>
+            <span class="out-tag out-mllm">MASK + RATIONALE</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://openaccess.thecvf.com/content/CVPR2023/html/Qu_Towards_Robust_Tampered_Text_Detection_in_Document_Image_New_Dataset_CVPR_2023_paper.html">DocTamper / DTD (CVPR 2023)</a>
+            <a href="https://github.com/qcf-568/DocTamper" class="code-link">Code: qcf-568/DocTamper</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2412.14816">TextSleuth — Explainable Tampered Text Detection (2024)</a>
+            <span class="paper-venue">arXiv:2412.14816</span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <div class="forgery-name">Fully synthetic document image</div>
+            <div class="forgery-desc">An entirely AI-generated PNG masquerading as a scanned document — no authentic original. Generated by diffusion models or document-generation pipelines. Increasingly common and increasingly convincing.</div>
+          </td>
+          <td>
+            <div class="detect-method"><strong>AIGC detectors + cross-document checks:</strong> Diffusion-generated images carry frequency-domain signatures (SDiFL). Cross-document: perceptual hash across all claim submissions catches the same synthetic image reused. Provider registry validation (NPI lookup, Health Facility Registry check) catches non-existent providers — the most reliable signal for fully synthetic docs.</div>
+            <span class="out-tag out-score">RISK SCORE</span>
+          </td>
+          <td class="paper-cell">
+            <a href="https://arxiv.org/abs/2508.20182">SDiFL (2025) — arXiv:2508.20182</a>
+            <span class="separator"></span>
+            <a href="https://arxiv.org/abs/2602.20569">AIForge-Doc Benchmark (2026)</a>
+            <span class="paper-venue">arXiv:2602.20569 — critical accuracy gap study</span>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout note">
+    ℹ️ <strong>JPEG vs PNG detection difference:</strong> JPEG-specific signals (ELA, double-quantization, DCT block grid) do <em>not</em> apply to PNG. For PNG, lean on noise/PRNU analysis (TruFor Noiseprint++) and spatial consistency (IML-ViT, ManTraNet). ForgerySleuth and FakeShield work across both formats.
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     META RESOURCES
+═══════════════════════════════════════════════ -->
+<div class="section-divider"></div>
+<section id="meta">
+  <div class="meta-title">Meta Resources</div>
+  <div class="meta-subtitle">Codebases, benchmarks, and living paper lists that cover all three format types above.</div>
+
+  <div class="meta-grid">
+
+    <div class="meta-card">
+      <div class="card-label">Unified Codebase — All Methods</div>
+      <div class="card-title">ForensicHub</div>
+      <div class="card-desc">NeurIPS 2025. Single configuration-driven framework implementing all major models: image manipulation, document tampering, AIGC detection, deepfake. Run and compare any model above without reimplementing.</div>
+      <a href="https://arxiv.org/abs/2505.11003">📄 Paper — arXiv:2505.11003</a>
+      <a href="https://github.com/scu-zjz/ForensicHub">💻 Code — scu-zjz/ForensicHub</a>
+    </div>
+
+    <div class="meta-card">
+      <div class="card-label">Cross-Domain Reality Check</div>
+      <div class="card-title">DocForge-Bench</div>
+      <div class="card-desc">2026. Zero-shot benchmark on real document forgeries — reveals the calibration gap: methods achieve AUC &gt;0.90 but Pixel-F1 below 0.05 on real documents out-of-distribution. Critical before deploying any model.</div>
+      <a href="https://arxiv.org/abs/2603.01433">📄 Paper — arXiv:2603.01433</a>
+    </div>
+
+    <div class="meta-card">
+      <div class="card-label">Explainable Tampered Text</div>
+      <div class="card-title">TextSleuth</div>
+      <div class="card-desc">2024. Specifically for tampered text in document images (bills, prescriptions, forms). Adds MLLM-driven written explanation alongside the pixel mask. Most directly applicable to healthcare insurance document types.</div>
+      <a href="https://arxiv.org/abs/2412.14816">📄 Paper — arXiv:2412.14816</a>
+    </div>
+
+    <div class="meta-card">
+      <div class="card-label">Living Paper List</div>
+      <div class="card-title">greatzh/Papers</div>
+      <div class="card-desc">Continuously updated curated list of image forgery detection &amp; localization papers with paper and code links for each. Best way to stay current — updated as new papers publish.</div>
+      <a href="https://github.com/greatzh/Papers">📋 github.com/greatzh/Papers</a>
+    </div>
+
+    <div class="meta-card">
+      <div class="card-label">AI-Forgery Gap — Critical</div>
+      <div class="card-title">AIForge-Doc Benchmark</div>
+      <div class="card-desc">2026. The benchmark that proves AI-inpainting forgeries (Gemini, Ideogram) break existing document forensics detectors — AUC 0.98 → 0.56. Essential reading before finalizing any production deployment.</div>
+      <a href="https://arxiv.org/abs/2602.20569">📄 Paper — arXiv:2602.20569</a>
+    </div>
+
+    <div class="meta-card">
+      <div class="card-label">Output Types Legend</div>
+      <div class="card-title">What Each Tag Means</div>
+      <div class="card-desc" style="font-size:12px; line-height:1.8;">
+        <span class="out-tag out-pixel">PIXEL MASK</span> Highlighted region at pixel level<br>
+        <span class="out-tag out-byte">BYTE / OBJECT RANGE</span> Exact object + page location<br>
+        <span class="out-tag out-mllm">MASK + RATIONALE</span> Pixel mask + written explanation<br>
+        <span class="out-tag out-meta">METADATA FLAG</span> File-level signal, no visual map<br>
+        <span class="out-tag out-score">RISK SCORE</span> Probability — route to human review
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="page-footer">
+  compiled from research across this conversation · all arxiv links verified via live search · last updated june 2026
+</footer>
+
+</body>
+</html>
