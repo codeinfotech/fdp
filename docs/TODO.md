@@ -37,11 +37,11 @@ deterministic pipelines → synthesis → review/edge cases).
 - **Demo:** POST native PDF, scanned PDF, mixed PDF, JPEG, PNG, TIFF (→reject); show RoutingPlan + audit event each.
 
 ## Phase 3 — Deterministic pipelines (CPU)
-- [ ] `pipelines/pdf_structural/`: object_tree, xref_revisions, metadata_regex
+- [x] `pipelines/pdf_structural/`: object_tree, xref_revisions, metadata_regex
       (+ `coding_style_rules.py` starter), signature, embedded_images **handoff**
-- [ ] JPEG CPU parts: `ela.py`, `exif_metadata.py`
-- [ ] PNG CPU parts: `chunk_metadata.py`
-- [ ] `pipelines/common/`: perceptual hashing, `content_extract.py` (OCR)
+- [x] JPEG CPU parts: `ela.py`, `exif_metadata.py`
+- [x] PNG CPU parts: `chunk_metadata.py`
+- [x] `pipelines/common/`: perceptual hashing, `content_extract.py` (OCR)
 - **Demo:** real edited PDF → BYTE/OBJECT RANGE + REVISION CHAIN + METADATA FLAG; real JPEG → ELA mask.
 
 ## Phase 4 — Synthesis + fusion + review (§10)

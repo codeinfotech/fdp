@@ -85,6 +85,37 @@ async def submit_document(
     return {"job_id": job_id, "status_url": f"/v1/documents/{job_id}"}
 
 
+def _build_evidence_index(job: JobRecord) -> dict:
+    """§5 evidence_index: tag → [evidence pointers], from triage flags and
+    every persisted ModuleResult. RISK_SCORE joins at synthesis (Phase 4)."""
+    index: dict[str, list] = {}
+
+    def add(tag: str, pointer: object) -> None:
+        if pointer is not None:
+            index.setdefault(tag, []).append(pointer)
+
+    for flag in job.triage_flags:
+        add("METADATA_FLAG", flag.get("evidence", {}).get("metadata_flag"))
+
+    for result in job.module_results:
+        evidence = result.get("evidence", {})
+        tag = evidence.get("tag")
+        if tag == "PIXEL_MASK":
+            add(tag, evidence.get("pixel_mask_uri"))
+        elif tag == "BYTE_OBJECT_RANGE":
+            for entry in evidence.get("byte_object_range") or []:
+                add(tag, {"obj_id": entry.get("obj_id"), "page": entry.get("page")})
+        elif tag == "METADATA_FLAG":
+            add(tag, evidence.get("metadata_flag"))
+        elif tag == "MASK_RATIONALE":
+            add(tag, evidence.get("pixel_mask_uri"))
+        elif tag == "REVISION_CHAIN":
+            add(tag, evidence.get("revision_chain"))
+        elif tag == "SIGNATURE_FLAG":
+            add(tag, evidence.get("signature_flag"))
+    return index
+
+
 def _get_job_or_404(job_id: str) -> JobRecord:
     job = get_job_store().get_job(job_id)
     if job is None:
@@ -98,14 +129,7 @@ async def get_document(job_id: str, caller: str = Depends(require_api_key)) -> D
     store = get_job_store()
     store.append_audit(job_id, "result.accessed", {"endpoint": "get_document"}, actor=caller)
 
-    evidence_index: dict = {}
-    metadata_flags = [
-        flag["evidence"]["metadata_flag"]
-        for flag in job.triage_flags
-        if flag.get("evidence", {}).get("metadata_flag")
-    ]
-    if metadata_flags:
-        evidence_index["METADATA_FLAG"] = metadata_flags
+    evidence_index = _build_evidence_index(job)
 
     return DocumentResult(
         job_id=job.job_id,
@@ -132,6 +156,20 @@ async def get_audit_chain(job_id: str, caller: str = Depends(require_api_key)) -
         "job_id": job_id,
         "events": [event.model_dump(mode="json") for event in events],
     }
+
+
+@router.get("/{job_id}/modules")
+async def get_module_results(job_id: str, caller: str = Depends(require_api_key)) -> dict:
+    """Raw per-module forensic findings (§9) — inspection/demo endpoint.
+
+    Phase 4 synthesis folds these into pages[] with risk rollup; until then
+    this is the direct view of what the pipelines found.
+    """
+    job = _get_job_or_404(job_id)
+    get_job_store().append_audit(
+        job_id, "result.accessed", {"endpoint": "get_module_results"}, actor=caller
+    )
+    return {"job_id": job_id, "module_results": job.module_results}
 
 
 @router.get("/{job_id}/routing-plan")

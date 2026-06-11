@@ -25,6 +25,9 @@ dependencies = [
     "pypdf>=4.0.0",
     "pillow>=10.0.0",
     "psycopg2-binary>=2.9.0",
+    # Deterministic pipelines (Phase 3) run on CPU workers and in API tests.
+    "numpy>=1.26.0",
+    "imagehash>=4.3.0",
 ]
 
 [project.optional-dependencies]
@@ -35,14 +38,13 @@ dev = [
     "mypy>=1.10.0",
 ]
 forensic = [
-    "numpy>=1.26.0",
     "opencv-python-headless>=4.9.0",
-    "imagehash>=4.3.0",
     "pyexiftool>=0.5.0",
     "python-magic>=0.4.27",
 ]
 ocr = [
     "paddleocr>=2.7.0",
+    "pytesseract>=0.3.10",
 ]
 
 [tool.setuptools.packages.find]

@@ -43,6 +43,10 @@ class JobRecord(BaseModel):
     rejection: dict | None = None
     routing_plan: dict | None = None
     triage_flags: list[dict] = Field(default_factory=list)
+    # Phase 3: per-module findings + per-page artifacts for Phase 4 synthesis.
+    module_results: list[dict] = Field(default_factory=list)
+    page_hashes: list[dict] = Field(default_factory=list)       # §10.1 cross-doc reuse
+    extracted_content: list[dict] = Field(default_factory=list)  # §10.2 registry/arithmetic
     created_at: datetime = Field(default_factory=_utcnow)
     completed_at: datetime | None = None
 
@@ -72,6 +76,10 @@ class JobStore(Protocol):
     def create_job(self, job: JobRecord) -> None: ...
     def get_job(self, job_id: str) -> JobRecord | None: ...
     def update_job(self, job_id: str, **fields: Any) -> None: ...
+    def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
+        """Atomically extend a list field (module_results, page_hashes, ...) —
+        pipeline tasks for one job may run concurrently on different workers."""
+        ...
     def append_audit(self, job_id: str, event_type: str, payload: dict,
                      actor: str = "system") -> AuditEvent: ...
     def list_audit(self, job_id: str) -> list[AuditEvent]: ...
@@ -96,6 +104,12 @@ class MemoryJobStore:
         with self._lock:
             job = self._jobs[job_id]
             self._jobs[job_id] = job.model_copy(update=fields)
+
+    def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
+        with self._lock:
+            job = self._jobs[job_id]
+            merged = list(getattr(job, field)) + items
+            self._jobs[job_id] = job.model_copy(update={field: merged})
 
     def append_audit(self, job_id: str, event_type: str, payload: dict,
                      actor: str = "system") -> AuditEvent:

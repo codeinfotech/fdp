@@ -72,6 +72,16 @@ class SqlJobStore:
             row.data = json.loads(job.model_dump_json())
             s.commit()
 
+    def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
+        with Session(self.engine) as s:
+            row = s.get(JobRow, job_id, with_for_update=True)
+            if row is None:
+                raise KeyError(job_id)
+            job = JobRecord.model_validate(row.data)
+            merged = list(getattr(job, field)) + items
+            row.data = json.loads(job.model_copy(update={field: merged}).model_dump_json())
+            s.commit()
+
     def append_audit(self, job_id: str, event_type: str, payload: dict,
                      actor: str = "system") -> AuditEvent:
         with Session(self.engine) as s:

@@ -407,8 +407,8 @@ def test_api_post_poll_native_pdf(client, auth):
     event_types = [e["event_type"] for e in audit["events"]]
     assert event_types[0] == "job.created"
     assert "triage.routed" in event_types
-    # eager mode: pipeline placeholder tasks already recorded receipt
-    assert event_types.count("pipeline.received") == len(plan["entries"])
+    # eager mode: the Phase 3 PDF structural modules already ran and logged
+    assert "pipeline.pdf.module" in event_types
 
     # hash chain is linked
     events = audit["events"]
