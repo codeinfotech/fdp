@@ -10,30 +10,30 @@ deterministic pipelines → synthesis → review/edge cases).
 ---
 
 ## Phase 0 — Scaffolding + contract (the spine)
-- [ ] `pyproject.toml`, package skeleton `src/fdp/...` per ARCHITECTURE.md §14
-- [ ] `docker-compose.yml`: api, worker-cpu, worker-gpu, redis, postgres, minio
-- [ ] `.env.example` (`FDP_MODEL_BACKEND=stub`, `FDP_MAX_BYTES`, secrets refs)
-- [ ] Pydantic schemas (§5): `Evidence`, `ModuleResult`, `PageResult`, `DocumentResult`, `RejectionReason`
-- [ ] `schemas/methods.py`: frozen constants transcribed from @docs/FORGERY_METHODS.md
-- [ ] `tests/test_contract.py`: envelope shape + **verbatim-naming guard**
-- [ ] **DONE:** `docker compose up` healthy; `/healthz` `/readyz` green
+- [x] `pyproject.toml`, package skeleton `src/fdp/...` per ARCHITECTURE.md §14
+- [x] `docker-compose.yml`: api, worker-cpu, worker-gpu, redis, postgres, minio
+- [x] `.env.example` (`FDP_MODEL_BACKEND=stub`, `FDP_MAX_BYTES`, secrets refs)
+- [x] Pydantic schemas (§5): `Evidence`, `ModuleResult`, `PageResult`, `DocumentResult`, `RejectionReason`
+- [x] `schemas/methods.py`: frozen constants transcribed from @docs/FORGERY_METHODS.md
+- [x] `tests/test_contract.py`: envelope shape + **verbatim-naming guard**
+- [x] **DONE:** `docker compose up` healthy; `/healthz` `/readyz` green
 - **Demo:** `docker compose up`, hit `/healthz`, show schemas validate.
 
 ## Phase 1 — Model adapter boundary (§7)
-- [ ] `models/base.py`: `ForensicModel` protocol + `NeuralOutput`
-- [ ] `models/stub.py`: `StubForensicModel` (content-hash-seeded, synthetic mask + rationale)
-- [ ] `models/forensichub.py`: stubbed wrapper + `models/WEIGHTS.md` (no download)
-- [ ] `models/registry.py`: backend select via `FDP_MODEL_BACKEND`
-- [ ] enforce **no-re-encode** invariant in `pipelines/common/image_normalize.py`
+- [x] `models/base.py`: `ForensicModel` protocol + `NeuralOutput`
+- [x] `models/stub.py`: `StubForensicModel` (content-hash-seeded, synthetic mask + rationale)
+- [x] `models/forensichub.py`: stubbed wrapper + `models/WEIGHTS.md` (no download)
+- [x] `models/registry.py`: backend select via `FDP_MODEL_BACKEND`
+- [x] enforce **no-re-encode** invariant in `pipelines/common/image_normalize.py`
 - **Demo:** call each logical model name through the registry in stub mode, get a `NeuralOutput`.
 
 ## Phase 2 — Ingestion + Triage (§8, PRIORITY)
-- [ ] `api/`: `POST /v1/documents` (202 + job_id), `GET /v1/documents/{id}`, auth, blob store
-- [ ] `triage/format_detect.py`: magic-byte true-format; mismatch/polyglot flags
-- [ ] `triage/pdf_classify.py`: native vs scanned vs mixed-media
-- [ ] `triage/router.py`: RoutingPlan; **scanned-PDF loophole** + **mixed-media split**
-- [ ] triage hard guards (§8.4) + REJECT terminal states (§11)
-- [ ] `worker/`: Celery app + cpu/gpu queue routing
+- [x] `api/`: `POST /v1/documents` (202 + job_id), `GET /v1/documents/{id}`, auth, blob store
+- [x] `triage/format_detect.py`: magic-byte true-format; mismatch/polyglot flags
+- [x] `triage/pdf_classify.py`: native vs scanned vs mixed-media
+- [x] `triage/router.py`: RoutingPlan; **scanned-PDF loophole** + **mixed-media split**
+- [x] triage hard guards (§8.4) + REJECT terminal states (§11)
+- [x] `worker/`: Celery app + cpu/gpu queue routing
 - **Demo:** POST native PDF, scanned PDF, mixed PDF, JPEG, PNG, TIFF (→reject); show RoutingPlan + audit event each.
 
 ## Phase 3 — Deterministic pipelines (CPU)

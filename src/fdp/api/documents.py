@@ -1,0 +1,146 @@
+"""
+Document ingestion + polling routes (ARCHITECTURE.md §6).
+
+POST /v1/documents NEVER blocks on inference (CLAUDE.md invariant #6): it
+stores the blob, creates the job + audit root, enqueues triage on the cpu
+queue, and returns 202 with a job_id and status URL. Results are polled via
+GET. Every access is audit-logged with the caller identity (chain of custody).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
+
+from fdp.api.auth import require_api_key
+from fdp.config import settings
+from fdp.schemas.results import DocumentResult, RejectionReason
+from fdp.store.blobs import get_blob_store
+from fdp.store.jobs import JobRecord, get_job_store
+
+router = APIRouter(prefix="/v1/documents", tags=["documents"])
+
+_CHUNK = 1024 * 1024
+
+
+def _new_job_id() -> str:
+    return f"doc_{uuid.uuid4().hex[:16]}"
+
+
+@router.post("", status_code=202)
+async def submit_document(
+    file: UploadFile, caller: str = Depends(require_api_key)
+) -> dict:
+    store = get_job_store()
+    job_id = _new_job_id()
+
+    # Stream the upload, stopping one chunk past the size cap so an oversize
+    # body can't exhaust memory before we reject it.
+    data = b""
+    oversize = False
+    while chunk := await file.read(_CHUNK):
+        data += chunk
+        if len(data) > settings.max_bytes:
+            oversize = True
+            break
+
+    content_hash = hashlib.sha256(data).hexdigest() if not oversize else None
+
+    if oversize:
+        # Terminal REJECT (§11 file_too_large), still delivered async-style:
+        # the client gets a normal 202 + job_id and reads the rejection on poll.
+        job = JobRecord(job_id=job_id, status="rejected", filename=file.filename,
+                        rejection={
+                            "reason": "file_too_large",
+                            "detail": f"upload exceeds FDP_MAX_BYTES={settings.max_bytes}",
+                        },
+                        completed_at=datetime.now(timezone.utc))
+        store.create_job(job)
+        store.append_audit(job_id, "job.created",
+                           {"filename": file.filename, "oversize": True}, actor=caller)
+        store.append_audit(job_id, "triage.rejected", job.rejection or {}, actor=caller)
+        return {"job_id": job_id, "status_url": f"/v1/documents/{job_id}"}
+
+    blob_uri = get_blob_store().put(f"jobs/{job_id}/original", data)
+    store.create_job(JobRecord(
+        job_id=job_id,
+        filename=file.filename,
+        content_hash=content_hash,
+        blob_uri=blob_uri,
+    ))
+    store.append_audit(job_id, "job.created", {
+        "filename": file.filename,
+        "content_hash": content_hash,
+        "size_bytes": len(data),
+    }, actor=caller)
+
+    # Enqueue triage on the cpu queue — the request returns immediately.
+    from fdp.worker.tasks import triage_document
+
+    triage_document.apply_async(args=[job_id], queue="cpu")
+
+    return {"job_id": job_id, "status_url": f"/v1/documents/{job_id}"}
+
+
+def _get_job_or_404(job_id: str) -> JobRecord:
+    job = get_job_store().get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"unknown job_id: {job_id}")
+    return job
+
+
+@router.get("/{job_id}")
+async def get_document(job_id: str, caller: str = Depends(require_api_key)) -> DocumentResult:
+    job = _get_job_or_404(job_id)
+    store = get_job_store()
+    store.append_audit(job_id, "result.accessed", {"endpoint": "get_document"}, actor=caller)
+
+    evidence_index: dict = {}
+    metadata_flags = [
+        flag["evidence"]["metadata_flag"]
+        for flag in job.triage_flags
+        if flag.get("evidence", {}).get("metadata_flag")
+    ]
+    if metadata_flags:
+        evidence_index["METADATA_FLAG"] = metadata_flags
+
+    return DocumentResult(
+        job_id=job.job_id,
+        status=job.status,  # type: ignore[arg-type]
+        true_format=job.true_format,
+        rejection=RejectionReason(**job.rejection) if job.rejection else None,
+        pages=[],  # populated by the pipelines (Phase 3) + synthesis (Phase 4)
+        forced_review=False,
+        evidence_index=evidence_index,
+        audit_ref=f"audit_{job.job_id}_root",
+        created_at=job.created_at,
+        completed_at=job.completed_at,
+    )
+
+
+@router.get("/{job_id}/audit")
+async def get_audit_chain(job_id: str, caller: str = Depends(require_api_key)) -> dict:
+    """Hash-chained audit trail for a job (chain of custody)."""
+    _get_job_or_404(job_id)
+    store = get_job_store()
+    events = store.list_audit(job_id)
+    store.append_audit(job_id, "audit.accessed", {"endpoint": "get_audit_chain"}, actor=caller)
+    return {
+        "job_id": job_id,
+        "events": [event.model_dump(mode="json") for event in events],
+    }
+
+
+@router.get("/{job_id}/routing-plan")
+async def get_routing_plan(job_id: str, caller: str = Depends(require_api_key)) -> dict:
+    """The Triage Node's RoutingPlan (§8.5) — inspection/demo endpoint."""
+    job = _get_job_or_404(job_id)
+    get_job_store().append_audit(
+        job_id, "result.accessed", {"endpoint": "get_routing_plan"}, actor=caller
+    )
+    if job.routing_plan is None:
+        raise HTTPException(status_code=404, detail="no routing plan (rejected or still queued)")
+    return job.routing_plan

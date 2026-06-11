@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import asyncpg
+import httpx
+import redis.asyncio as aioredis
+from fastapi import APIRouter, HTTPException
+
+from fdp.config import settings
+
+router = APIRouter(tags=["health"])
+
+
+@router.get("/healthz")
+async def liveness() -> dict:
+    return {"status": "ok"}
+
+
+@router.get("/readyz")
+async def readiness() -> dict:
+    checks: dict[str, str] = {}
+
+    # Redis
+    try:
+        r = aioredis.from_url(settings.redis_url, socket_connect_timeout=2)
+        await r.ping()
+        await r.aclose()
+        checks["redis"] = "ok"
+    except Exception as exc:
+        checks["redis"] = f"error: {exc}"
+
+    # Postgres (asyncpg direct — no SQLAlchemy overhead for a health ping)
+    try:
+        dsn = settings.database_url.replace("postgresql+asyncpg://", "postgresql://")
+        conn = await asyncpg.connect(dsn, timeout=3)
+        await conn.execute("SELECT 1")
+        await conn.close()
+        checks["postgres"] = "ok"
+    except Exception as exc:
+        checks["postgres"] = f"error: {exc}"
+
+    # MinIO
+    try:
+        async with httpx.AsyncClient(timeout=2.0) as client:
+            resp = await client.get(f"{settings.minio_endpoint}/minio/health/live")
+            checks["minio"] = "ok" if resp.status_code == 200 else f"http {resp.status_code}"
+    except Exception as exc:
+        checks["minio"] = f"error: {exc}"
+
+    failed = [k for k, v in checks.items() if v != "ok"]
+    if failed:
+        raise HTTPException(
+            status_code=503,
+            detail={"checks": checks, "failed": failed},
+        )
+    return {"status": "ready", "checks": checks}

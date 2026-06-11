@@ -1,0 +1,17 @@
+.git
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.env
+.env.local
+*.egg-info
+dist/
+build/
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.venv
+venv/
