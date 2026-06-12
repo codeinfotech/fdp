@@ -117,8 +117,8 @@ def progressive_jpeg_bytes() -> bytes:
 
 
 def png_16bit_bytes() -> bytes:
-    arr = (np.random.default_rng(0).integers(0, 65535, (128, 128), dtype=np.uint16))
-    return _png(Image.fromarray(arr, mode="I;16"))
+    arr = np.random.default_rng(0).integers(0, 65535, (128, 128), dtype=np.uint16)
+    return _png(Image.fromarray(arr))
 
 
 def palette_png_bytes() -> bytes:
