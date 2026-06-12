@@ -27,6 +27,8 @@ app.conf.update(
         "fdp.pipeline.pdf": {"queue": "cpu"},
         "fdp.pipeline.jpeg": {"queue": "gpu"},
         "fdp.pipeline.png": {"queue": "gpu"},
+        # Synthesis (§10) is deterministic aggregation — cpu queue.
+        "fdp.synthesis.*": {"queue": "cpu"},
     },
     # Tests / single-process dev: run tasks inline, no broker needed.
     task_always_eager=settings.celery_eager,

@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     # True → Celery tasks run inline in-process (tests / single-process dev).
     celery_eager: bool = False
 
+    # Provider-registry lookup backend (§10.2): stub (deterministic, default)
+    # or http (NPPES NPI Registry API). Thresholds/weights live in
+    # synthesis/weights.yaml, not here — they are fusion tuning, not deploy config.
+    registry_backend: str = "stub"  # stub | http
+
     # v1 API key auth (X-FDP-Key header)
     api_key: str = "dev-insecure-key-change-me"
 

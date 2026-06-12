@@ -45,12 +45,12 @@ deterministic pipelines → synthesis → review/edge cases).
 - **Demo:** real edited PDF → BYTE/OBJECT RANGE + REVISION CHAIN + METADATA FLAG; real JPEG → ELA mask.
 
 ## Phase 4 — Synthesis + fusion + review (§10)
-- [ ] `synthesis/`: cross-doc pHash, fully-synthetic (SDiFL-stub + NPI + arithmetic)
-- [ ] per-page → document **worst-case** rollup (§10.3)
-- [ ] `synthesis/fusion.py` (hard rules → weighted soft → calibration) + `weights.yaml`
-- [ ] `synthesis/calibration.py` + decision bands
-- [ ] **forced review** routing (§10.5); `POST /review`, `GET /review/queue`
-- [ ] settle `mllm_rationale` naming per §13 before wiring
+- [x] `synthesis/`: cross-doc pHash, fully-synthetic (SDiFL-stub + NPI + arithmetic)
+- [x] per-page → document **worst-case** rollup (§10.3)
+- [x] `synthesis/fusion.py` (hard rules → weighted soft → calibration) + `weights.yaml`
+- [x] `synthesis/calibration.py` + decision bands
+- [x] **forced review** routing (§10.5); `POST /review`, `GET /review/queue`
+- [x] settle `mllm_rationale` naming per §13 before wiring
 - **Demo:** full POST→poll→envelope with RISK SCORE, band, and a forced-review case.
 
 ## Phase 5 — Edge-case matrix + audit (§11, chain of custody)

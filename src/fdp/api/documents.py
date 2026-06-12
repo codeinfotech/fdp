@@ -129,16 +129,24 @@ async def get_document(job_id: str, caller: str = Depends(require_api_key)) -> D
     store = get_job_store()
     store.append_audit(job_id, "result.accessed", {"endpoint": "get_document"}, actor=caller)
 
-    evidence_index = _build_evidence_index(job)
+    # After the Synthesis Node ran, the full §5 envelope comes from its
+    # persisted output; before that (queued/processing/rejected) the envelope
+    # carries job state and whatever evidence has accumulated so far.
+    synthesis = job.synthesis or {}
 
     return DocumentResult(
         job_id=job.job_id,
         status=job.status,  # type: ignore[arg-type]
         true_format=job.true_format,
         rejection=RejectionReason(**job.rejection) if job.rejection else None,
-        pages=[],  # populated by the pipelines (Phase 3) + synthesis (Phase 4)
-        forced_review=False,
-        evidence_index=evidence_index,
+        pages=synthesis.get("pages", []),
+        cross_document=synthesis.get("cross_document"),
+        fully_synthetic=synthesis.get("fully_synthetic"),
+        risk_score=synthesis.get("risk_score"),
+        risk_band=synthesis.get("risk_band"),
+        forced_review=synthesis.get("forced_review", False),
+        forced_review_reason=synthesis.get("forced_review_reason"),
+        evidence_index=synthesis.get("evidence_index") or _build_evidence_index(job),
         audit_ref=f"audit_{job.job_id}_root",
         created_at=job.created_at,
         completed_at=job.completed_at,

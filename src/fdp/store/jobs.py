@@ -47,6 +47,13 @@ class JobRecord(BaseModel):
     module_results: list[dict] = Field(default_factory=list)
     page_hashes: list[dict] = Field(default_factory=list)       # §10.1 cross-doc reuse
     extracted_content: list[dict] = Field(default_factory=list)  # §10.2 registry/arithmetic
+    # Phase 4: SDiFL region-localization signals (§10.2.1 / §13 — the signal is
+    # collected in the image pipelines; the fully-synthetic DECISION runs at
+    # synthesis), fan-in counter, synthesis output, and the reviewer verdict.
+    aigc_signals: list[dict] = Field(default_factory=list)
+    pending_tasks: int = 0     # outstanding pipeline tasks; 0 → synthesis fires
+    synthesis: dict | None = None   # DocumentResult fields computed by Node 5
+    review: dict | None = None      # human reviewer verdict (§10.6)
     created_at: datetime = Field(default_factory=_utcnow)
     completed_at: datetime | None = None
 
@@ -80,6 +87,21 @@ class JobStore(Protocol):
         """Atomically extend a list field (module_results, page_hashes, ...) —
         pipeline tasks for one job may run concurrently on different workers."""
         ...
+    def adjust_pending(self, job_id: str, delta: int) -> int:
+        """Atomically add `delta` to pending_tasks and return the new value.
+        Fan-in primitive: the pipeline task that drives the counter to 0
+        enqueues synthesis — exactly one task wins, even across workers."""
+        ...
+    def list_other_page_hashes(self, exclude_job_id: str) -> list[dict]:
+        """Corpus view for §10.1 cross-document reuse: every page hash from
+        every OTHER job, each dict carrying job_id/page_index/phash/dhash."""
+        ...
+    def list_jobs_by_status(
+        self, status: str, offset: int = 0, limit: int = 50
+    ) -> tuple[list[JobRecord], int]:
+        """Page of jobs in `status` (oldest first) plus the total count —
+        backs GET /v1/review/queue."""
+        ...
     def append_audit(self, job_id: str, event_type: str, payload: dict,
                      actor: str = "system") -> AuditEvent: ...
     def list_audit(self, job_id: str) -> list[AuditEvent]: ...
@@ -110,6 +132,33 @@ class MemoryJobStore:
             job = self._jobs[job_id]
             merged = list(getattr(job, field)) + items
             self._jobs[job_id] = job.model_copy(update={field: merged})
+
+    def adjust_pending(self, job_id: str, delta: int) -> int:
+        with self._lock:
+            job = self._jobs[job_id]
+            value = job.pending_tasks + delta
+            self._jobs[job_id] = job.model_copy(update={"pending_tasks": value})
+            return value
+
+    def list_other_page_hashes(self, exclude_job_id: str) -> list[dict]:
+        with self._lock:
+            return [
+                {"job_id": job.job_id, **entry}
+                for job in self._jobs.values()
+                if job.job_id != exclude_job_id
+                for entry in job.page_hashes
+            ]
+
+    def list_jobs_by_status(
+        self, status: str, offset: int = 0, limit: int = 50
+    ) -> tuple[list[JobRecord], int]:
+        with self._lock:
+            matched = sorted(
+                (j for j in self._jobs.values() if j.status == status),
+                key=lambda j: j.created_at,
+            )
+            page = [j.model_copy(deep=True) for j in matched[offset : offset + limit]]
+            return page, len(matched)
 
     def append_audit(self, job_id: str, event_type: str, payload: dict,
                      actor: str = "system") -> AuditEvent:

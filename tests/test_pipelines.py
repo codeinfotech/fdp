@@ -383,7 +383,7 @@ def test_api_tampered_jpeg_yields_ela_mask(client, auth, tampered_jpeg):
 
     result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
     masks = result["evidence_index"]["PIXEL_MASK"]
-    assert masks and masks[0].startswith("local://")
+    assert masks and (masks[0].startswith("local://") or masks[0].startswith("s3://"))
     mask_bytes = get_blob_store().get(masks[0])
     assert mask_bytes.startswith(b"\x89PNG")
 

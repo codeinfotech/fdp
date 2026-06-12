@@ -395,7 +395,9 @@ def test_api_post_poll_native_pdf(client, auth):
     job_id = _post(client, auth, native_pdf_bytes(), "claim.pdf")
 
     result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
-    assert result["status"] == "processing"  # triage routed; pipelines are Phase 3
+    # eager mode runs the whole chain inline: triage → pipelines → synthesis
+    # (Phase 4), so the job reaches a terminal analytical state immediately.
+    assert result["status"] in {"completed", "needs_review"}
     assert result["true_format"] == "application/pdf"
     assert result["rejection"] is None
     assert result["audit_ref"] == f"audit_{job_id}_root"

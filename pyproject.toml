@@ -28,6 +28,8 @@ dependencies = [
     # Deterministic pipelines (Phase 3) run on CPU workers and in API tests.
     "numpy>=1.26.0",
     "imagehash>=4.3.0",
+    # Synthesis (Phase 4): fusion weights/calibration config lives in YAML.
+    "pyyaml>=6.0.0",
 ]
 
 [project.optional-dependencies]
@@ -49,6 +51,9 @@ ocr = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+fdp = ["synthesis/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,17 +1,35 @@
 """
-PNG Pipeline — deterministic CPU half (§9.3).
+PNG Pipeline (§9.3) — deterministic CPU half + neural half via the §7 adapter.
 
-Phase 3 ships chunk_metadata (METADATA_FLAG). The neural detectors
-(PRNU/Noiseprint++, IML-ViT, ManTraNet, CFA/TruFor, DTD+TextSleuth) run
-through the §7 model adapter on the gpu queue — Phase 4. No DCT, no ELA:
-JPEG-specific signals do not apply to lossless PNG and are never instantiated
-here (§9.3).
+CPU module: chunk_metadata (METADATA_FLAG). Neural modules (gpu queue):
+PRNU/Noiseprint++, IML-ViT, ManTraNet, CFA/TruFor, DTD+TextSleuth. No DCT, no
+ELA: JPEG-specific signals do not apply to lossless PNG and are never
+instantiated here (§9.3).
+
+Screenshot/synthetic-PNG guard: born-digital input has no sensor, so the
+PRNU/CFA modules run with confidence ≈ 0 (N/A) instead of false-positing on
+legitimate screenshots — see sensor_guard.py.
+
+SDiFL also runs here for its diffusion-inpainting signal (§13: region
+localization in the pipelines, fully-synthetic decision at synthesis). The
+PNG frozen-method list has no MLLM AI-inpainting row, so the signal is
+returned for synthesis rather than emitted as a ModuleResult; §10.5 still
+forces human review when it crosses the trigger.
 """
 
 from __future__ import annotations
 
 from fdp.pipelines.common.context import PipelineContext
-from fdp.pipelines.png import chunk_metadata
+from fdp.pipelines.common.neural import errored_neural, infer_model
+from fdp.pipelines.png import (
+    cfa_trufor,
+    chunk_metadata,
+    doctamper_textsleuth,
+    iml_vit,
+    mantranet,
+    prnu_noiseprint,
+)
+from fdp.pipelines.png.sensor_guard import NO_SENSOR_CONFIDENCE_SCALE, is_no_sensor_class
 from fdp.schemas.methods import ForgeryMethod
 from fdp.schemas.results import Evidence, ModuleResult
 
@@ -32,3 +50,39 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
             error=f"{type(exc).__name__}: {exc}",
             evidence=Evidence(tag="METADATA_FLAG"),
         )]
+
+
+def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float | None]:
+    """Neural half of the PNG pipeline (gpu queue, §7 adapter).
+
+    Returns (module results, raw SDiFL diffusion signal for synthesis).
+    Invariant #7 throughout: a failed model becomes an errored ModuleResult.
+    """
+    results: list[ModuleResult] = []
+    # §9.3 guard: no sensor → PRNU/CFA marked confidence≈0 (N/A), not skipped —
+    # the N/A result is itself evidence that those signals were unavailable.
+    sensor_scale = NO_SENSOR_CONFIDENCE_SCALE if is_no_sensor_class(data) else 1.0
+
+    for runner, module, method, tag in [
+        (lambda: prnu_noiseprint.run(data, ctx, sensor_scale),
+         prnu_noiseprint.MODULE, ForgeryMethod.SPLICING, "PIXEL_MASK"),
+        (lambda: iml_vit.run(data, ctx),
+         iml_vit.MODULE, ForgeryMethod.COPY_MOVE, "PIXEL_MASK"),
+        (lambda: mantranet.run(data, ctx),
+         mantranet.MODULE, ForgeryMethod.OBJECT_REMOVAL_BG_CLONING, "PIXEL_MASK"),
+        (lambda: cfa_trufor.run(data, ctx, sensor_scale),
+         cfa_trufor.MODULE, ForgeryMethod.CFA_BAYER_DISRUPTION, "PIXEL_MASK"),
+        (lambda: doctamper_textsleuth.run(data, ctx),
+         doctamper_textsleuth.MODULE, ForgeryMethod.TAMPERED_TEXT_PNG, "MASK_RATIONALE"),
+    ]:
+        try:
+            results.append(runner())
+        except Exception as exc:
+            results.append(errored_neural(module, method, tag, "png", ctx, exc))
+
+    aigc_signal: float | None = None
+    try:
+        aigc_signal = infer_model("SDiFL", data, ctx, "png").sub_score
+    except Exception:
+        aigc_signal = None  # signal-only — no ModuleResult to mark errored
+    return results, aigc_signal

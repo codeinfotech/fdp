@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import numpy as np
 from sqlalchemy import JSON, Column, DateTime, Integer, String, create_engine, select
 from sqlalchemy.orm import Session, declarative_base
 
@@ -41,6 +42,16 @@ class AuditRow(Base):
     at = Column(DateTime(timezone=True), nullable=False)
 
 
+def _np_fallback(value: Any) -> Any:
+    # Image-pipeline modules put numpy scalars/arrays into the job model;
+    # pydantic-core cannot serialize them natively.
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    raise TypeError(f"Unable to serialize unknown type: {type(value)}")
+
+
 def _sync_dsn(url: str) -> str:
     # Settings carry the asyncpg form for the async API health check; the
     # store uses a sync driver. Swap whatever driver is specified for psycopg2.
@@ -69,7 +80,7 @@ class SqlJobStore:
             if row is None:
                 raise KeyError(job_id)
             job = JobRecord.model_validate(row.data).model_copy(update=fields)
-            row.data = json.loads(job.model_dump_json())
+            row.data = json.loads(job.model_dump_json(fallback=_np_fallback))
             s.commit()
 
     def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
@@ -81,6 +92,46 @@ class SqlJobStore:
             merged = list(getattr(job, field)) + items
             row.data = json.loads(job.model_copy(update={field: merged}).model_dump_json())
             s.commit()
+
+    def adjust_pending(self, job_id: str, delta: int) -> int:
+        with Session(self.engine) as s:
+            row = s.get(JobRow, job_id, with_for_update=True)
+            if row is None:
+                raise KeyError(job_id)
+            job = JobRecord.model_validate(row.data)
+            value = job.pending_tasks + delta
+            row.data = json.loads(
+                job.model_copy(update={"pending_tasks": value}).model_dump_json()
+            )
+            s.commit()
+            return value
+
+    def list_other_page_hashes(self, exclude_job_id: str) -> list[dict]:
+        # Full scan of the jobs table — acceptable for v1 corpus sizes; Phase 5
+        # promotes page hashes to their own indexed table (BK-tree / pg_trgm).
+        with Session(self.engine) as s:
+            rows = s.execute(
+                select(JobRow).where(JobRow.job_id != exclude_job_id)
+            ).scalars()
+            return [
+                {"job_id": r.job_id, **entry}
+                for r in rows
+                for entry in (r.data.get("page_hashes") or [])
+            ]
+
+    def list_jobs_by_status(
+        self, status: str, offset: int = 0, limit: int = 50
+    ) -> tuple[list[JobRecord], int]:
+        # Status lives inside the JSON document for now; filter in Python.
+        # Phase 5 (Alembic migrations) lifts status into an indexed column.
+        with Session(self.engine) as s:
+            rows = s.execute(select(JobRow)).scalars()
+            matched = sorted(
+                (JobRecord.model_validate(r.data) for r in rows
+                 if r.data.get("status") == status),
+                key=lambda j: j.created_at,
+            )
+            return matched[offset : offset + limit], len(matched)
 
     def append_audit(self, job_id: str, event_type: str, payload: dict,
                      actor: str = "system") -> AuditEvent:

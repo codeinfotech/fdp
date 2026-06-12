@@ -1,0 +1,75 @@
+# Fusion configuration (ARCHITECTURE.md §10.4) — tunable without code change.
+#
+# method_weights: per-method base weight w_i for the confidence-weighted soft
+# aggregation. Deterministic structural methods get higher base weight than
+# degraded-precision neural ones (§10.4.2). Methods not listed use
+# default_weight. Keys are the verbatim Reference strings (FORGERY_METHODS.md)
+# plus the lowercase operational flags from triage.
+
+method_weights:
+  # PDF structural — deterministic, high precision
+  "Direct text/object editing": 1.5
+  "Incremental update attacks": 1.4
+  "Digital signature bypass": 1.5
+  "Metadata manipulation": 1.0
+  "Producer-tool identity forgery": 1.0
+  "Embedded image tampering": 1.0
+  "Print-and-rescan laundering": 1.0
+  # JPEG
+  "Direct pixel edit + re-save": 1.0
+  "Splicing": 1.0
+  "Copy-move": 0.9
+  "Tampered text in document JPEG": 1.1
+  "Recompression laundering": 0.7   # degraded precision by definition (§9.2)
+  "EXIF metadata forgery": 0.8
+  "AI inpainting / generative fill": 0.9
+  "Explainable / investigator-ready detection": 0.8
+  # PNG
+  "Object removal + background cloning": 0.9
+  "CFA / Bayer pattern disruption": 0.7
+  "PNG metadata / chunk tampering": 0.8
+  "Tampered text in document PNG": 1.1
+  # Synthesis
+  "Fully AI-generated PDF": 1.2
+  "Fully synthetic document image": 1.2
+  # Operational flags (weak signals, §8.1/§8.4)
+  "extension/format mismatch": 0.5
+  "polyglot file": 0.6
+  "active-content present": 0.5
+  "owner-locked pdf": 0.3
+
+default_weight: 0.8
+
+# Hard rules (§10.4.1) — applied to the CALIBRATED score so the floor/ceiling
+# values keep their stated meaning in the final risk_score.
+hard_rules:
+  valid_signature_ceiling: 0.2      # valid sig, nothing changed after signing
+  invalid_npi_floor: 0.8            # provider registry lookup fails
+  arithmetic_inconsistent_floor: 0.6
+  cross_doc_reuse_floor: 0.7        # reuse may override the signature ceiling
+
+# Conservative monotone calibration curve (§10.4.3) — piecewise-linear control
+# points [raw, calibrated]. Mid-range is compressed and the top never reaches
+# 1.0: raw model scores are ranking signals, not probabilities (DocForge-Bench).
+calibration_curve:
+  - [0.00, 0.00]
+  - [0.30, 0.18]
+  - [0.50, 0.35]
+  - [0.70, 0.55]
+  - [0.85, 0.75]
+  - [1.00, 0.92]
+
+# Decision bands (§10.4.4): clear < tau_low ≤ review ≤ tau_high < likely_forged.
+# The review band is intentionally wide (§10.5 — DocForge-Bench calibration gap).
+bands:
+  tau_low: 0.30
+  tau_high: 0.65
+
+# Forced human review (§10.5) — mandatory, regardless of point estimate.
+forced_review:
+  aigc_trigger: 0.50              # SDiFL low trigger → AIForge-Doc collapse zone
+  low_confidence_threshold: 0.40  # weighted aggregate confidence below this
+
+# Cross-document reuse (§10.1)
+cross_document:
+  hamming_threshold: 8            # max Hamming distance counting as a reuse hit

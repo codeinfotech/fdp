@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from fdp.api.documents import router as documents_router
 from fdp.api.health import router as health_router
+from fdp.api.review import router as review_router
 
 app = FastAPI(
     title="FDP — Document Forgery Detection Pipeline",
@@ -13,3 +14,4 @@ app = FastAPI(
 
 app.include_router(health_router)
 app.include_router(documents_router)
+app.include_router(review_router)

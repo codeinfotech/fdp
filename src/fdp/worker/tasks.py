@@ -6,11 +6,12 @@ RoutingPlan and audit events, then fans out one task per (page, pipeline)
 entry on the queue the RoutingPlan assigned (cpu for PDF structural work,
 gpu for image pipelines).
 
-Phase 3: the pipeline tasks run the deterministic (CPU) modules for real —
-PDF structural forensics, ELA, EXIF/chunk metadata, perceptual hashing, and
-content extraction. ModuleResults persist on the job; each module is audit-
-logged. The neural detectors join via the §7 adapter in Phase 4; synthesis
-(fusion, rollup, bands) turns these results into a DocumentResult in Phase 4.
+Pipeline tasks run the deterministic (CPU) modules and — Phase 4 — the neural
+detectors via the §7 adapter, all on the queue triage assigned. Fan-in: the
+job carries a pending-task counter (set before dispatch, incremented per
+embedded-image handoff, decremented as each task finishes); the task that
+drives it to 0 enqueues `fdp.synthesis.run` on the cpu queue, which turns the
+persisted ModuleResults into the final DocumentResult (§10).
 """
 
 from __future__ import annotations
@@ -20,9 +21,9 @@ from datetime import datetime, timezone
 from fdp.pipelines.common.content_extract import extract_content
 from fdp.pipelines.common.context import PipelineContext
 from fdp.pipelines.common.perceptual_hash import compute_hashes
-from fdp.pipelines.jpeg import run_jpeg_cpu
+from fdp.pipelines.jpeg import run_jpeg_cpu, run_jpeg_neural
 from fdp.pipelines.pdf_structural import run_pdf_structural
-from fdp.pipelines.png import run_png_cpu
+from fdp.pipelines.png import run_png_cpu, run_png_neural
 from fdp.schemas.results import ModuleResult
 from fdp.store.blobs import get_blob_store
 from fdp.store.jobs import get_job_store
@@ -68,10 +69,14 @@ def triage_document(job_id: str) -> None:
 
     plan = outcome.plan
     assert plan is not None
+    # Fan-in counter MUST be set before the first dispatch: in eager mode
+    # apply_async runs the task inline, and in distributed mode a fast worker
+    # could otherwise decrement past zero before the count exists.
     store.update_job(
         job_id,
         true_format=outcome.true_format,
         routing_plan=plan.model_dump(),
+        pending_tasks=len(plan.entries),
     )
     store.append_audit(job_id, "triage.routed", plan.model_dump())
 
@@ -80,6 +85,18 @@ def triage_document(job_id: str) -> None:
         # Queue assignment comes from the RoutingPlan and matches task_routes;
         # passing it explicitly keeps the §2 split enforced even for ad-hoc sends.
         task.apply_async(args=[job_id, entry.model_dump()], queue=entry.queue)
+
+
+def _finish_pipeline_task(job_id: str) -> None:
+    """Fan-in: the task that drives the counter to 0 triggers synthesis (§10).
+    Atomic adjust_pending guarantees exactly one winner across workers."""
+    store = get_job_store()
+    try:
+        remaining = store.adjust_pending(job_id, -1)
+    except KeyError:
+        return
+    if remaining == 0:
+        synthesize_document.apply_async(args=[job_id], queue="cpu")
 
 
 def _persist_results(job_id: str, pipeline: str, results: list[ModuleResult]) -> None:
@@ -156,6 +173,21 @@ def _is_document_level_entry(job_id: str, entry: dict) -> bool:
 @app.task(name="fdp.pipeline.pdf")
 def run_pdf_page(job_id: str, entry: dict) -> None:
     store = get_job_store()
+    try:
+        _run_pdf_page(job_id, entry)
+    except Exception as exc:
+        # Invariant #7: a crashed pipeline task never strands the job — record
+        # it and let fan-in proceed so synthesis runs on whatever signals exist.
+        store.append_audit(job_id, "pipeline.pdf.task_error", {
+            "page_index": entry.get("page_index"),
+            "error": f"{type(exc).__name__}: {exc}",
+        })
+    finally:
+        _finish_pipeline_task(job_id)
+
+
+def _run_pdf_page(job_id: str, entry: dict) -> None:
+    store = get_job_store()
     blobs = get_blob_store()
     data = blobs.get(entry["payload_uri"])
     page_index = entry["page_index"]
@@ -183,6 +215,9 @@ def run_pdf_page(job_id: str, entry: dict) -> None:
             "payload_uri": payload_uri,
             "covers_methods": ["Embedded image tampering", "Print-and-rescan laundering"],
         })
+        # Handoff spawns a task triage never counted — register it BEFORE
+        # dispatch so the fan-in counter cannot reach 0 early.
+        store.adjust_pending(job_id, 1)
         task = _PIPELINE_TASKS[handoff.codec]
         task.apply_async(args=[job_id, {
             "page_index": handoff.page_index,
@@ -194,6 +229,7 @@ def run_pdf_page(job_id: str, entry: dict) -> None:
 
 
 def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
+    store = get_job_store()
     blobs = get_blob_store()
     data = blobs.get(entry["payload_uri"])
     ctx = PipelineContext(
@@ -202,25 +238,59 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
         source_kind=entry["source_kind"],
         blob_store=blobs,
     )
-    runner = run_jpeg_cpu if pipeline == "jpeg" else run_png_cpu
-    results = runner(data, ctx)
+    cpu_runner = run_jpeg_cpu if pipeline == "jpeg" else run_png_cpu
+    results = cpu_runner(data, ctx)
     _persist_results(job_id, pipeline, results)
+
+    # Neural detectors via the §7 adapter — this task already runs on the gpu
+    # queue (§2 split), so warm in-process inference is the right place.
+    neural_runner = run_jpeg_neural if pipeline == "jpeg" else run_png_neural
+    neural_results, aigc_signal = neural_runner(data, ctx)
+    _persist_results(job_id, pipeline, neural_results)
+    if aigc_signal is not None:
+        # SDiFL region signal for the synthesis-time fully-synthetic decision
+        # (§10.2 / §13: signal collected here, decision made at synthesis).
+        store.append_list(job_id, "aigc_signals", [{
+            "page_index": entry["page_index"],
+            "pipeline": pipeline,
+            "signal": aigc_signal,
+        }])
 
     _store_page_hashes(job_id, data, entry["page_index"], entry["source_kind"])
     _extract_and_store_content(
         job_id, data, f"image/{pipeline}", entry["page_index"]
     )
-    # Neural detectors for this page run via the §7 adapter in Phase 4.
+
+
+def _image_page_task(pipeline: str, job_id: str, entry: dict) -> None:
+    try:
+        _run_image_page(pipeline, job_id, entry)
+    except Exception as exc:
+        # Invariant #7 — see run_pdf_page.
+        get_job_store().append_audit(job_id, f"pipeline.{pipeline}.task_error", {
+            "page_index": entry.get("page_index"),
+            "error": f"{type(exc).__name__}: {exc}",
+        })
+    finally:
+        _finish_pipeline_task(job_id)
 
 
 @app.task(name="fdp.pipeline.jpeg")
 def run_jpeg_page(job_id: str, entry: dict) -> None:
-    _run_image_page("jpeg", job_id, entry)
+    _image_page_task("jpeg", job_id, entry)
 
 
 @app.task(name="fdp.pipeline.png")
 def run_png_page(job_id: str, entry: dict) -> None:
-    _run_image_page("png", job_id, entry)
+    _image_page_task("png", job_id, entry)
+
+
+@app.task(name="fdp.synthesis.run")
+def synthesize_document(job_id: str) -> None:
+    """NODE 5 (§10) — runs once per job, on the cpu queue, after fan-in."""
+    from fdp.synthesis import synthesize
+
+    synthesize(job_id)
 
 
 # Module-level so triage_document can dispatch without import cycles.

@@ -1,0 +1,210 @@
+"""
+NODE 5 — Global Synthesis & Output (§10).
+
+Runs on a CPU worker once every pipeline task for a job has finished (the
+worker's fan-in counter dispatches `fdp.synthesis.run`). Turns the bag of
+persisted ModuleResults into one defensible DocumentResult:
+
+  cross-document reuse (§10.1) → fully-synthetic verdict (§10.2) →
+  per-page rollup (§10.3) → calibrated rule-based fusion (§10.4) →
+  forced-review routing (§10.5) → persisted envelope + evidence index (§10.6).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from fdp.schemas.methods import ForgeryMethod
+from fdp.store.jobs import JobStore, get_job_store
+from fdp.synthesis import cross_doc, fully_synthetic, rollup
+from fdp.synthesis.fusion import fuse, soft_aggregate
+from fdp.synthesis.weights import load_weights
+
+
+def _signature_authentic(module_results: list[dict]) -> bool:
+    """§10.4 hard rule input: signed, cryptographically valid, and nothing
+    changed after signing. An unsigned document is NOT authentic-strong."""
+    for m in module_results:
+        flag = (m.get("evidence") or {}).get("signature_flag")
+        if flag and flag.get("signed") and flag.get("valid") \
+                and not flag.get("changed_after_sign"):
+            return True
+    return False
+
+
+def _synthesis_module_result(true_format: str | None, verdict: dict,
+                             aigc_score: float | None) -> dict:
+    """ModuleResult for a fully-synthetic-suspected verdict (frozen §10 names)."""
+    method = (
+        ForgeryMethod.FULLY_AI_GENERATED_PDF
+        if true_format == "application/pdf"
+        else ForgeryMethod.FULLY_SYNTHETIC_DOCUMENT
+    )
+    return {
+        "module": "synthesis.fully_synthetic",
+        "forgery_method": method,
+        "pipeline": "synthesis",
+        "page_index": None,
+        "sub_score": max(aigc_score or 0.0, 0.8),
+        "confidence": 0.9,
+        "deterministic": True,  # registry + arithmetic are deterministic signals
+        "error": None,
+        "evidence": {"tag": "RISK_SCORE", "metadata_flag": verdict},
+    }
+
+
+def _forced_review(module_results: list[dict], aigc_signals: list[dict],
+                   aggregate_confidence: float) -> tuple[bool, str | None]:
+    """§10.5 — MANDATORY. AI-inpainting suspected OR low-confidence aggregate
+    → forced review regardless of where the point estimate lands. AIForge-Doc
+    shows AUC 0.98 → 0.56 in the inpainting collapse zone: we explicitly do
+    not trust the score there."""
+    config = load_weights().forced_review
+    reasons: list[str] = []
+
+    aigc_hit = any(
+        (s.get("signal") or 0.0) >= config.aigc_trigger for s in aigc_signals
+    ) or any(
+        m.get("forgery_method") == ForgeryMethod.AI_INPAINTING for m in module_results
+    )
+    if aigc_hit:
+        reasons.append(
+            "AI-inpainting suspected (AIForge-Doc collapse zone, AUC 0.98→0.56) "
+            "— numeric score not trusted"
+        )
+    if aggregate_confidence < config.low_confidence_threshold:
+        reasons.append(
+            f"low-confidence aggregate ({aggregate_confidence:.2f} < "
+            f"{config.low_confidence_threshold})"
+        )
+    return bool(reasons), "; ".join(reasons) or None
+
+
+def _build_evidence_index(module_results: list[dict], risk_score: float) -> dict:
+    """§10.6: populate every Reference tag — tag → [evidence pointers].
+    `module_results` here is the fused set, triage flags included."""
+    index: dict[str, object] = {}
+
+    def add(tag: str, pointer: object) -> None:
+        if pointer is not None:
+            index.setdefault(tag, []).append(pointer)  # type: ignore[union-attr]
+
+    for result in module_results:
+        evidence = result.get("evidence") or {}
+        tag = evidence.get("tag")
+        if tag in ("PIXEL_MASK", "MASK_RATIONALE"):
+            add(tag, evidence.get("pixel_mask_uri"))
+        elif tag == "BYTE_OBJECT_RANGE":
+            for entry in evidence.get("byte_object_range") or []:
+                add(tag, {"obj_id": entry.get("obj_id"), "page": entry.get("page")})
+        elif tag == "METADATA_FLAG":
+            add(tag, evidence.get("metadata_flag"))
+        elif tag == "REVISION_CHAIN":
+            add(tag, evidence.get("revision_chain"))
+        elif tag == "SIGNATURE_FLAG":
+            add(tag, evidence.get("signature_flag"))
+
+    index["RISK_SCORE"] = risk_score
+    return index
+
+
+def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
+    """Run the full Synthesis Node for one job and persist the outcome."""
+    store = store or get_job_store()
+    job = store.get_job(job_id)
+    if job is None or job.status in ("rejected", "completed", "needs_review"):
+        return None  # nothing to synthesize / already terminal
+
+    store.append_audit(job_id, "synthesis.started",
+                       {"module_results": len(job.module_results)})
+    config = load_weights()
+    module_results = list(job.module_results)
+
+    # §10.1 cross-document reuse (corpus view lives only here)
+    cross_document = cross_doc.find_reuse_hits(job_id, job.page_hashes, store)
+    store.append_audit(job_id, "synthesis.cross_document", {
+        "hits": len(cross_document["reused_image_hits"]),
+        "phash_checked": cross_document["phash_checked"],
+    })
+
+    # §10.2 fully-synthetic decision (SDiFL signal + registry + arithmetic)
+    synthetic = fully_synthetic.evaluate(job.extracted_content, job.aigc_signals)
+    store.append_audit(job_id, "synthesis.fully_synthetic", synthetic)
+    if synthetic["verdict"] == "fully_synthetic_suspected":
+        module_results.append(_synthesis_module_result(
+            job.true_format, synthetic, synthetic["aigc_score"]))
+
+    # Triage flags are weak forgery signals (§8.1) — they fuse like modules.
+    # Flags first: they were raised first chronologically, and the evidence
+    # index preserves this order.
+    fusable = list(job.triage_flags) + module_results
+
+    # §10.3 per-page rollup (worst-case escalation)
+    pages = rollup.build_pages(fusable, job.routing_plan, config)
+    by_page = {p.page_index: [m.model_dump(mode="json") for m in p.modules]
+               for p in pages}
+    raw_doc_soft = rollup.rollup_raw_risk(by_page, config)
+    _, aggregate_confidence = soft_aggregate(fusable, config)
+
+    # §10.4 calibrated rule-based fusion
+    fusion = fuse(
+        raw_doc_soft,
+        aggregate_confidence,
+        signature_authentic=_signature_authentic(module_results),
+        npi_valid=synthetic["npi_valid"],
+        arithmetic_consistent=synthetic["arithmetic_consistent"],
+        cross_doc_reuse=bool(cross_document["reused_image_hits"]),
+        config=config,
+    )
+    store.append_audit(job_id, "synthesis.fusion", {
+        "raw_soft": round(fusion.raw_soft, 4),
+        "calibrated": round(fusion.calibrated, 4),
+        "risk_score": round(fusion.risk_score, 4),
+        "risk_band": fusion.risk_band,
+        "aggregate_confidence": round(fusion.aggregate_confidence, 4),
+        "applied_rules": fusion.applied_rules,
+    })
+
+    # §10.5 forced human review — mandatory, regardless of point estimate
+    forced, forced_reason = _forced_review(
+        module_results, job.aigc_signals, fusion.aggregate_confidence)
+
+    status = "needs_review" if (forced or fusion.risk_band == "review") else "completed"
+    completed_at = datetime.now(timezone.utc)
+
+    synthesis_payload = {
+        "pages": [p.model_dump(mode="json") for p in pages],
+        "cross_document": cross_document,
+        "fully_synthetic": synthetic,
+        "risk_score": fusion.risk_score,
+        "risk_band": fusion.risk_band,
+        "forced_review": forced,
+        "forced_review_reason": forced_reason,
+        "evidence_index": _build_evidence_index(fusable, fusion.risk_score),
+        "fusion": {
+            "raw_soft": fusion.raw_soft,
+            "calibrated": fusion.calibrated,
+            "aggregate_confidence": fusion.aggregate_confidence,
+            "applied_rules": fusion.applied_rules,
+        },
+    }
+    store.update_job(job_id, status=status, synthesis=synthesis_payload,
+                     completed_at=completed_at)
+    store.append_audit(job_id, "synthesis.completed", {
+        "status": status,
+        "risk_score": round(fusion.risk_score, 4),
+        "risk_band": fusion.risk_band,
+        "forced_review": forced,
+        "forced_review_reason": forced_reason,
+    })
+    if status == "needs_review":
+        # §10.6: enqueue into the human-review queue with all evidence linked
+        # (the queue is the jobs store filtered by status — see GET /v1/review/queue).
+        store.append_audit(job_id, "review.enqueued", {
+            "forced_review": forced, "reason": forced_reason,
+            "risk_band": fusion.risk_band,
+        })
+    return synthesis_payload
+
+
+__all__ = ["synthesize"]
