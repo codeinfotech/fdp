@@ -49,8 +49,23 @@ def find_reuse_hits(
                     "dhash_distance": d_dist,
                 })
 
-    return {
+    result = {
         "reused_image_hits": hits,
         "phash_checked": bool(page_hashes),
         "hamming_threshold": hamming_threshold,
     }
+
+    # Phase 5 dedupe hook (§6/§9): exact byte-duplicates and recorded
+    # resubmissions are cross-document reuse signals too. POST-time dedupe
+    # normally folds identical content into one job; this catches duplicates
+    # that predate dedupe or arrived through another path.
+    job = store.get_job(job_id)
+    if job is not None:
+        if job.content_hash:
+            earliest = store.find_job_by_content_hash(job.content_hash)
+            if earliest is not None and earliest.job_id != job_id:
+                result["duplicate_content_of"] = earliest.job_id
+        if job.resubmissions:
+            result["resubmissions"] = list(job.resubmissions)
+            result["duplicate_submission"] = True
+    return result

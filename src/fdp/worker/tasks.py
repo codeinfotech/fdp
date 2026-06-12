@@ -116,8 +116,10 @@ def _persist_results(job_id: str, pipeline: str, results: list[ModuleResult]) ->
 
 def _extract_and_store_content(
     job_id: str, data: bytes, true_format: str, page_index: int | None
-) -> None:
+):
     """§10.2 inputs: amounts/dates/provider IDs for synthesis-time checks.
+    Returns the ExtractedContent (or None on failure) so the caller can apply
+    the §11 multilingual downweight before the text-tamper models run.
 
     raw_text is document content — PII/PHI. It stays OUT of the job record and
     audit log (invariant #8: never log document content); only the parsed
@@ -130,14 +132,24 @@ def _extract_and_store_content(
         store.append_audit(job_id, "pipeline.content_extract.error", {
             "page_index": page_index, "error": f"{type(exc).__name__}: {exc}",
         })
-        return
+        return None
     store.append_list(job_id, "extracted_content", [{
         "page_index": page_index,
         "engine": content.engine,
         "amounts": content.amounts,
         "dates": content.dates,
         "provider_ids": content.provider_ids,
+        "non_latin_ratio": content.non_latin_ratio,
+        "locale_flagged": content.locale_flagged,
     }])
+    if content.locale_flagged:
+        # §11 multilingual row — ratio only, never the text itself (PHI-safe).
+        store.append_audit(job_id, "pipeline.locale.flagged", {
+            "page_index": page_index,
+            "non_latin_ratio": round(content.non_latin_ratio, 3),
+            "handling": "text-tamper model confidence downweighted",
+        })
+    return content
 
 
 def _store_page_hashes(job_id: str, data: bytes, page_index: int | None,
@@ -242,6 +254,14 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
     results = cpu_runner(data, ctx)
     _persist_results(job_id, pipeline, results)
 
+    # Content extraction runs BEFORE the neural detectors so the §11
+    # multilingual flag can downweight the text-tamper models for this page.
+    content = _extract_and_store_content(
+        job_id, data, f"image/{pipeline}", entry["page_index"]
+    )
+    if content is not None and content.locale_flagged:
+        ctx.text_tamper_scale = 0.5
+
     # Neural detectors via the §7 adapter — this task already runs on the gpu
     # queue (§2 split), so warm in-process inference is the right place.
     neural_runner = run_jpeg_neural if pipeline == "jpeg" else run_png_neural
@@ -257,9 +277,6 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
         }])
 
     _store_page_hashes(job_id, data, entry["page_index"], entry["source_kind"])
-    _extract_and_store_content(
-        job_id, data, f"image/{pipeline}", entry["page_index"]
-    )
 
 
 def _image_page_task(pipeline: str, job_id: str, entry: dict) -> None:

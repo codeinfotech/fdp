@@ -11,12 +11,18 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import numpy as np
 from sqlalchemy import JSON, Column, DateTime, Integer, String, create_engine, select
 from sqlalchemy.orm import Session, declarative_base
 
 from fdp.config import settings
-from fdp.store.jobs import AuditEvent, JobRecord, _utcnow, chain_hash
+from fdp.store.jobs import (
+    AuditEvent,
+    JobRecord,
+    _utcnow,
+    chain_hash,
+    maybe_fire_callback,
+    np_fallback,
+)
 
 Base = declarative_base()
 
@@ -42,16 +48,6 @@ class AuditRow(Base):
     at = Column(DateTime(timezone=True), nullable=False)
 
 
-def _np_fallback(value: Any) -> Any:
-    # Image-pipeline modules put numpy scalars/arrays into the job model;
-    # pydantic-core cannot serialize them natively.
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, np.ndarray):
-        return value.tolist()
-    raise TypeError(f"Unable to serialize unknown type: {type(value)}")
-
-
 def _sync_dsn(url: str) -> str:
     # Settings carry the asyncpg form for the async API health check; the
     # store uses a sync driver. Swap whatever driver is specified for psycopg2.
@@ -66,7 +62,7 @@ class SqlJobStore:
 
     def create_job(self, job: JobRecord) -> None:
         with Session(self.engine) as s:
-            s.add(JobRow(job_id=job.job_id, data=json.loads(job.model_dump_json())))
+            s.add(JobRow(job_id=job.job_id, data=json.loads(job.model_dump_json(fallback=np_fallback))))
             s.commit()
 
     def get_job(self, job_id: str) -> JobRecord | None:
@@ -80,8 +76,30 @@ class SqlJobStore:
             if row is None:
                 raise KeyError(job_id)
             job = JobRecord.model_validate(row.data).model_copy(update=fields)
-            row.data = json.loads(job.model_dump_json(fallback=_np_fallback))
+            row.data = json.loads(job.model_dump_json(fallback=np_fallback))
             s.commit()
+        # After commit, outside the session — hook re-enters update_job.
+        maybe_fire_callback(self, job_id, fields)
+
+    def find_job_by_content_hash(self, content_hash: str) -> JobRecord | None:
+        # JSON-field scan — same Phase 5 note as list_jobs_by_status: an
+        # indexed column lands with the Alembic migration work.
+        with Session(self.engine) as s:
+            rows = s.execute(select(JobRow)).scalars()
+            matched = sorted(
+                (JobRecord.model_validate(r.data) for r in rows
+                 if r.data.get("content_hash") == content_hash),
+                key=lambda j: j.created_at,
+            )
+            return matched[0] if matched else None
+
+    def find_job_by_idempotency_key(self, key: str) -> JobRecord | None:
+        with Session(self.engine) as s:
+            rows = s.execute(select(JobRow)).scalars()
+            for r in rows:
+                if r.data.get("idempotency_key") == key:
+                    return JobRecord.model_validate(r.data)
+            return None
 
     def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
         with Session(self.engine) as s:
@@ -90,7 +108,7 @@ class SqlJobStore:
                 raise KeyError(job_id)
             job = JobRecord.model_validate(row.data)
             merged = list(getattr(job, field)) + items
-            row.data = json.loads(job.model_copy(update={field: merged}).model_dump_json())
+            row.data = json.loads(job.model_copy(update={field: merged}).model_dump_json(fallback=np_fallback))
             s.commit()
 
     def adjust_pending(self, job_id: str, delta: int) -> int:
@@ -101,7 +119,7 @@ class SqlJobStore:
             job = JobRecord.model_validate(row.data)
             value = job.pending_tasks + delta
             row.data = json.loads(
-                job.model_copy(update={"pending_tasks": value}).model_dump_json()
+                job.model_copy(update={"pending_tasks": value}).model_dump_json(fallback=np_fallback)
             )
             s.commit()
             return value

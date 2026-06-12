@@ -54,10 +54,10 @@ deterministic pipelines → synthesis → review/edge cases).
 - **Demo:** full POST→poll→envelope with RISK SCORE, band, and a forced-review case.
 
 ## Phase 5 — Edge-case matrix + audit (§11, chain of custody)
-- [ ] every row of the §11 matrix has a test fixture + handling
-- [ ] `audit/`: hash-chained events, access logging, reviewer verdict appended
-- [ ] callback/webhook path + idempotency/dedupe
-- [ ] `tests/test_e2e_stub.py`: POST→poll→full envelope across all formats
+- [x] every row of the §11 matrix has a test fixture + handling
+- [x] `audit/`: hash-chained events, access logging, reviewer verdict appended
+- [x] callback/webhook path + idempotency/dedupe
+- [x] `tests/test_e2e_stub.py`: POST→poll→full envelope across all formats
 - **Demo:** run the edge-case suite green; show the tamper-evident audit chain for one job.
 
 ---

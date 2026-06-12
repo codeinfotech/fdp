@@ -18,9 +18,17 @@ from __future__ import annotations
 
 import io
 import re
+import unicodedata
 from decimal import Decimal, InvalidOperation
 
 from pydantic import BaseModel, Field
+
+# §11 multilingual row: flag the locale when the page text is substantially
+# non-Latin (text-tamper detectors trained on Latin-script documents may
+# underperform there). Thresholds: enough letters to be meaningful, and a
+# non-Latin share well past incidental symbols.
+_LOCALE_MIN_ALPHA_CHARS = 20
+_LOCALE_NON_LATIN_THRESHOLD = 0.30
 
 _AMOUNT_RE = re.compile(
     r"(?:[$€£₹]|Rs\.?|INR|USD|EUR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)"
@@ -41,6 +49,21 @@ class ExtractedContent(BaseModel):
     dates: list[str] = Field(default_factory=list)
     provider_ids: list[str] = Field(default_factory=list)
     engine: str = "none"  # pdf_text_layer | paddleocr | tesseract | none
+    # §11 multilingual: share of letters outside Latin script, and the flag
+    # the worker uses to downweight text-tamper models for this page.
+    non_latin_ratio: float = 0.0
+    locale_flagged: bool = False
+
+
+def non_latin_ratio(text: str) -> float:
+    """Fraction of alphabetic characters that are not Latin-script."""
+    alpha = [c for c in text if c.isalpha()]
+    if len(alpha) < _LOCALE_MIN_ALPHA_CHARS:
+        return 0.0
+    non_latin = sum(
+        1 for c in alpha if not unicodedata.name(c, "").startswith("LATIN")
+    )
+    return non_latin / len(alpha)
 
 
 def npi_checksum_valid(npi: str) -> bool:
@@ -135,7 +158,10 @@ def extract_content(
         text, engine = "", "none"
 
     amounts, dates, provider_ids = parse_fields(text)
+    ratio = non_latin_ratio(text)
     return ExtractedContent(
         raw_text=text, amounts=amounts, dates=dates,
         provider_ids=provider_ids, engine=engine,
+        non_latin_ratio=ratio,
+        locale_flagged=ratio >= _LOCALE_NON_LATIN_THRESHOLD,
     )

@@ -24,6 +24,11 @@ class PipelineContext:
     page_index: int | None
     source_kind: str
     blob_store: BlobStore | None = None
+    # §11 multilingual row: < 1.0 when the page's extracted text is majority
+    # non-Latin — text-tamper models trained on Latin-script documents may
+    # underperform, so their confidence is downweighted (applied in
+    # pipelines/common/neural.py; default 1.0 changes nothing).
+    text_tamper_scale: float = 1.0
 
     def save_mask(self, name: str, mask: np.ndarray) -> str | None:
         """Persist an HxW float [0,1] mask as a grayscale PNG; return its URI.

@@ -15,11 +15,59 @@ re-encodes).
 
 from __future__ import annotations
 
+import concurrent.futures
+import io
+import os
+
+from PIL import Image
+
 from fdp.models.base import ImageInput, InferContext, NeuralOutput
 from fdp.models.registry import get_model
 from fdp.pipelines.common.context import PipelineContext
 from fdp.pipelines.common.image_normalize import normalize
 from fdp.schemas.results import Evidence, ModuleResult
+
+# §11 guards, applied at this choke point so every neural module gets them.
+# Module-level (not config.py) to keep Phase 5 additive; env-overridable.
+_MIN_MODEL_DIM = int(os.environ.get("FDP_MIN_MODEL_DIM", "32"))
+_MAX_ASPECT_RATIO = float(os.environ.get("FDP_MAX_ASPECT_RATIO", "25"))
+_MODEL_TIMEOUT_S = float(os.environ.get("FDP_MODEL_TIMEOUT_S", "30"))
+
+# §11 multilingual row: only the text-tamper detectors are downweighted —
+# pixel/noise detectors are script-agnostic.
+_TEXT_TAMPER_MODULES = {"jpeg.doctamper", "png.doctamper_textsleuth"}
+
+
+def size_guard_reason(data: bytes) -> str | None:
+    """§11 tiny/extreme-aspect row: reason string when the image is below the
+    model minimum or beyond the aspect cap, else None. Header-only read — the
+    pixels are never decoded here."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            width, height = img.size
+    except Exception:
+        return None  # undecodable — the model call will fail and be recorded
+    if min(width, height) < _MIN_MODEL_DIM:
+        return f"image {width}x{height} below model minimum {_MIN_MODEL_DIM}px"
+    if max(width, height) / max(1, min(width, height)) > _MAX_ASPECT_RATIO:
+        return f"aspect ratio {width}x{height} exceeds cap {_MAX_ASPECT_RATIO}"
+    return None
+
+
+def _infer_with_timeout(model, image: ImageInput, infer_ctx: InferContext) -> NeuralOutput:
+    """§11 adversarial-hang row: per-module inference timeout. On expiry the
+    worker thread is abandoned (Python can't kill it) but the pipeline task
+    marks the module errored and continues — never the whole job."""
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    future = pool.submit(model.infer, image, infer_ctx)
+    try:
+        return future.result(timeout=_MODEL_TIMEOUT_S)
+    except concurrent.futures.TimeoutError:
+        raise TimeoutError(
+            f"model inference exceeded per-module timeout {_MODEL_TIMEOUT_S}s"
+        ) from None
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 def infer_model(model_name: str, data: bytes, ctx: PipelineContext,
@@ -38,7 +86,7 @@ def infer_model(model_name: str, data: bytes, ctx: PipelineContext,
         pipeline=pipeline,
         is_compression_history_model=model.reads_compression_history,
     )
-    return model.infer(image, infer_ctx)
+    return _infer_with_timeout(model, image, infer_ctx)
 
 
 def run_neural_module(
@@ -59,6 +107,26 @@ def run_neural_module(
     §9.3 no-sensor guard sets PRNU/CFA confidence ≈ 0 instead of letting them
     false-positive on screenshots).
     """
+    # §11 tiny/extreme-aspect: below the model minimum, the module reports
+    # confidence=0 (N/A) without running inference — never a spurious score.
+    guard = size_guard_reason(data)
+    if guard is not None:
+        return ModuleResult(
+            module=module,
+            forgery_method=forgery_method,
+            pipeline=pipeline,  # type: ignore[arg-type]
+            page_index=ctx.page_index,
+            sub_score=0.0,
+            confidence=0.0,
+            deterministic=False,
+            error=f"size_guard: {guard}",
+            evidence=Evidence(tag=tag),  # type: ignore[arg-type]
+        )
+
+    # §11 multilingual: non-Latin pages downweight text-tamper models only.
+    if module in _TEXT_TAMPER_MODULES:
+        confidence_scale *= ctx.text_tamper_scale
+
     output = infer_model(model_name, data, ctx, pipeline)
 
     mask_uri = None

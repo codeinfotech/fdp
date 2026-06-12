@@ -397,7 +397,12 @@ def test_api_forced_review_ai_inpainting(client, auth, jpeg_above_trigger):
 
 
 def test_api_cross_document_reuse_floor(client, auth):
-    """§10.1: the same image under two claims → reuse hit + risk floor."""
+    """§10.1: the same image under two claims → reuse hit + risk floor.
+
+    The second submission is a RECOMPRESSED copy (different bytes, same
+    picture): byte-identical resubmission is handled by §6 content-hash
+    dedupe (Phase 5, tested separately) and never reaches perceptual hashing.
+    """
     img = Image.new("RGB", (80, 80), (10, 200, 60))
     for x in range(80):
         img.putpixel((x, 40), (0, 0, 0))
@@ -405,8 +410,13 @@ def test_api_cross_document_reuse_floor(client, auth):
     img.save(buf, format="JPEG", quality=90)
     data = buf.getvalue()
 
+    rebuf = io.BytesIO()
+    Image.open(io.BytesIO(data)).save(rebuf, format="JPEG", quality=85)
+    recompressed = rebuf.getvalue()
+    assert recompressed != data
+
     _post(client, auth, data, "receipt_claim_A.jpg")
-    second = _post(client, auth, data, "receipt_claim_B.jpg")
+    second = _post(client, auth, recompressed, "receipt_claim_B.jpg")
 
     result = client.get(f"/v1/documents/{second}", headers=auth).json()
     assert result["cross_document"]["reused_image_hits"]

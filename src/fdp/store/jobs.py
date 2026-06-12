@@ -24,6 +24,7 @@ from functools import lru_cache
 from threading import Lock
 from typing import Any, Protocol
 
+import numpy as np
 from pydantic import BaseModel, Field
 
 from fdp.config import settings
@@ -31,6 +32,16 @@ from fdp.config import settings
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def np_fallback(value: Any) -> Any:
+    """Serialization fallback: image-pipeline modules put numpy scalars/arrays
+    into evidence dicts; pydantic-core cannot serialize them natively."""
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    raise TypeError(f"Unable to serialize unknown type: {type(value)}")
 
 
 class JobRecord(BaseModel):
@@ -54,6 +65,11 @@ class JobRecord(BaseModel):
     pending_tasks: int = 0     # outstanding pipeline tasks; 0 → synthesis fires
     synthesis: dict | None = None   # DocumentResult fields computed by Node 5
     review: dict | None = None      # human reviewer verdict (§10.6)
+    # Phase 5 (§6): signed webhook on terminal state + idempotency/dedupe.
+    callback_url: str | None = None
+    callback_fired: bool = False
+    idempotency_key: str | None = None
+    resubmissions: list[dict] = Field(default_factory=list)  # dedupe hits (§6/§9)
     created_at: datetime = Field(default_factory=_utcnow)
     completed_at: datetime | None = None
 
@@ -79,10 +95,36 @@ def chain_hash(prev_hash: str, job_id: str, seq: int, event_type: str,
     return hashlib.sha256(body.encode()).hexdigest()
 
 
+def maybe_fire_callback(store: "JobStore", job_id: str, fields: dict) -> None:
+    """§6 webhook hook — call after every update_job, OUTSIDE any store lock.
+
+    update_job is the single choke point every terminal transition passes
+    through (triage REJECT, synthesis verdict, reviewer completion), so this
+    is where the callback decision lives. Only a write that carries a `status`
+    field can fire, which also makes the callback_fired marking update (no
+    status key) recursion-safe. Fires at most once per job.
+    """
+    from fdp.api.callbacks import TERMINAL_STATUSES, fire_terminal_callback
+
+    if fields.get("status") not in TERMINAL_STATUSES:
+        return
+    job = store.get_job(job_id)
+    if job is None or not job.callback_url or job.callback_fired:
+        return
+    store.update_job(job_id, callback_fired=True)
+    fire_terminal_callback(job)
+
+
 class JobStore(Protocol):
     def create_job(self, job: JobRecord) -> None: ...
     def get_job(self, job_id: str) -> JobRecord | None: ...
     def update_job(self, job_id: str, **fields: Any) -> None: ...
+    def find_job_by_content_hash(self, content_hash: str) -> JobRecord | None:
+        """Dedupe lookup (§6 idempotency): earliest job with this SHA-256."""
+        ...
+    def find_job_by_idempotency_key(self, key: str) -> JobRecord | None:
+        """Idempotency-Key lookup (§6): the job created under this key."""
+        ...
     def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
         """Atomically extend a list field (module_results, page_hashes, ...) —
         pipeline tasks for one job may run concurrently on different workers."""
@@ -107,6 +149,14 @@ class JobStore(Protocol):
     def list_audit(self, job_id: str) -> list[AuditEvent]: ...
 
 
+def _jsonable(job: JobRecord) -> JobRecord:
+    """JSON round-trip a record so stored state never carries numpy types.
+    Gives MemoryJobStore the same semantics as the Postgres store (which
+    round-trips through a JSON column) — backends must not differ in what
+    survives a write, or bugs hide behind the backend choice."""
+    return JobRecord.model_validate(json.loads(job.model_dump_json(fallback=np_fallback)))
+
+
 class MemoryJobStore:
     def __init__(self) -> None:
         self._jobs: dict[str, JobRecord] = {}
@@ -115,7 +165,7 @@ class MemoryJobStore:
 
     def create_job(self, job: JobRecord) -> None:
         with self._lock:
-            self._jobs[job.job_id] = job
+            self._jobs[job.job_id] = _jsonable(job)
             self._audit.setdefault(job.job_id, [])
 
     def get_job(self, job_id: str) -> JobRecord | None:
@@ -125,13 +175,30 @@ class MemoryJobStore:
     def update_job(self, job_id: str, **fields: Any) -> None:
         with self._lock:
             job = self._jobs[job_id]
-            self._jobs[job_id] = job.model_copy(update=fields)
+            self._jobs[job_id] = _jsonable(job.model_copy(update=fields))
+        # Outside the lock — the hook re-enters update_job to mark fired.
+        maybe_fire_callback(self, job_id, fields)
+
+    def find_job_by_content_hash(self, content_hash: str) -> JobRecord | None:
+        with self._lock:
+            matched = sorted(
+                (j for j in self._jobs.values() if j.content_hash == content_hash),
+                key=lambda j: j.created_at,
+            )
+            return matched[0].model_copy(deep=True) if matched else None
+
+    def find_job_by_idempotency_key(self, key: str) -> JobRecord | None:
+        with self._lock:
+            for job in self._jobs.values():
+                if job.idempotency_key == key:
+                    return job.model_copy(deep=True)
+            return None
 
     def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
         with self._lock:
             job = self._jobs[job_id]
             merged = list(getattr(job, field)) + items
-            self._jobs[job_id] = job.model_copy(update={field: merged})
+            self._jobs[job_id] = _jsonable(job.model_copy(update={field: merged}))
 
     def adjust_pending(self, job_id: str, delta: int) -> int:
         with self._lock:
