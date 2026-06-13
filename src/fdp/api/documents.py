@@ -81,6 +81,28 @@ async def submit_document(
         store.append_audit(job_id, "triage.rejected", job.rejection or {}, actor=caller)
         return {"job_id": job_id, "status_url": f"/v1/documents/{job_id}"}
 
+    # §6 idempotency conflict: an Idempotency-Key is a promise that "this key
+    # means this body". Reusing it for DIFFERENT content is a client error
+    # (a retry whose payload changed), not a dedupe — we must neither serve the
+    # old job nor mint a new one under a key that already means something else.
+    # 409 forces the caller to fix the key, preserving idempotency's contract.
+    if idempotency_key:
+        keyed = store.find_job_by_idempotency_key(idempotency_key)
+        if keyed is not None and keyed.content_hash != content_hash:
+            store.append_audit(keyed.job_id, "idempotency.conflict", {
+                "idempotency_key": idempotency_key,
+                "existing_content_hash": keyed.content_hash,
+                "submitted_content_hash": content_hash,
+                "filename": file.filename,
+            }, actor=caller)
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Idempotency-Key {idempotency_key!r} was already used for "
+                    f"different content (job {keyed.job_id})"
+                ),
+            )
+
     # §6 idempotency/dedupe: identical key or content hash → return the
     # existing job_id AND record the resubmission as cross-document reuse
     # tracking (§9) — one receipt photo submitted under multiple claims is a

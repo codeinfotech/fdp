@@ -38,13 +38,15 @@ FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 # helpers — note the headers-merge avoids the double-headers TypeError from the
 # first batch (auth + extra_headers are merged, never passed twice).
 # --------------------------------------------------------------------------- #
-def _post(client, auth, data: bytes, filename: str, *, extra_headers: dict | None = None):
+def _post(client, auth, data: bytes, filename: str, *,
+          extra_headers: dict | None = None, form: dict | None = None):
     headers = dict(auth)
     if extra_headers:
         headers.update(extra_headers)
     return client.post(
         "/v1/documents",
         files={"file": (filename, data, "application/octet-stream")},
+        data=form or {},
         headers=headers,
     )
 
@@ -117,10 +119,14 @@ def test_same_idempotency_key_same_content_returns_same_job(client, auth):
 
 def test_idempotency_key_reused_with_different_content_conflicts(client, auth):
     h = {"Idempotency-Key": "key-stable-2"}
-    _post(client, auth, (FIXTURES / "sample.pdf").read_bytes(), "x.pdf", extra_headers=h)
+    # First body is unique so it binds the key to fresh content rather than
+    # content-deduping onto another test's job (the session store is shared);
+    # without this the key would never bind and the conflict couldn't be seen.
+    first = _unique((FIXTURES / "sample.pdf").read_bytes())
+    _post(client, auth, first, "x.pdf", extra_headers=h)
     resp = _post(client, auth, (FIXTURES / "sample.png").read_bytes(), "y.png", extra_headers=h)
-    # ADJUST status: a reused key with a different body must NOT silently return
-    # the old job nor create a new one — it's a client error (conflict).
+    # RESOLVED status 409: a reused key with a different body must NOT silently
+    # return the old job nor create a new one — it's a client error (conflict).
     assert resp.status_code == 409
 
 
@@ -158,13 +164,16 @@ def test_webhook_signature_is_bound_to_body(client, auth, monkeypatch):
     monkeypatch.setattr(callbacks, "_post_once", _capture)
 
     job_id = _job_id(_post(
-        client, auth, (FIXTURES / "sample.pdf").read_bytes(), "sig.pdf",
-        extra_headers={"X-FDP-Callback": "https://example.test/hook"},  # ADJUST: real callback intake
+        client, auth, _unique((FIXTURES / "sample.pdf").read_bytes()), "sig.pdf",
+        # RESOLVED: callback intake is the multipart form field `callback_url`
+        # (documents.py submit_document), not a header. Unique content so the
+        # job is fresh (not a dedupe hit) and the terminal callback actually fires.
+        form={"callback_url": "https://example.test/hook"},
     ))
     _poll(client, auth, job_id)
 
     if not captured:
-        pytest.skip("callback intake not via this header; ADJUST and re-run")
+        pytest.skip("callback intake not via this field; ADJUST and re-run")
 
     sent = captured[0]
     sig = sent["headers"].get("X-FDP-Signature")
@@ -190,17 +199,20 @@ def test_rejected_job_still_has_valid_audit_chain(client, auth):
 
 
 def test_cannot_review_a_job_that_is_not_needs_review(client, auth):
-    # A completed/clear job is not reviewable.
-    _, result = _submit(client, auth, _unique((FIXTURES / "clean.jpg").read_bytes()), "ok.jpg")
-    job_id = result["job_id"] if "job_id" in result else None
-    # fall back to re-fetch id if envelope omits it
-    if job_id is None:
-        pytest.skip("envelope did not expose job_id; use returned id")
+    # A job that never entered the review band is not reviewable. A rejected
+    # job is the deterministic non-needs_review terminal state in stub mode
+    # (stub scores are content-seeded, so "clear" can't be pinned, but an
+    # unsupported-format REJECT always lands the same way — §11).
+    buf = io.BytesIO(); Image.new("RGB", (64, 64)).save(buf, format="TIFF")
+    job_id, result = _submit(client, auth, buf.getvalue(), "notreview.tiff")
+    assert result["status"] == "rejected"
     resp = client.post(
         f"/v1/documents/{job_id}/review", headers=auth,
         json={"verdict": "confirmed_forged"},
     )
-    assert resp.status_code in (409, 400)  # ADJUST to the chosen guard code
+    # RESOLVED: the guard (review.py submit_review) returns 409 for any status
+    # other than needs_review.
+    assert resp.status_code == 409
 
 
 def test_double_review_is_rejected(client, auth):
