@@ -14,6 +14,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, UploadFile
+from fastapi.responses import Response
 
 from fdp.api.auth import require_api_key
 from fdp.audit import log_access, verify_chain
@@ -21,6 +22,7 @@ from fdp.config import settings
 from fdp.schemas.results import DocumentResult, RejectionReason
 from fdp.store.blobs import get_blob_store
 from fdp.store.jobs import JobRecord, get_job_store
+from fdp.synthesis.overlay import OverlayManifest, build_overlay_manifest
 
 router = APIRouter(prefix="/v1/documents", tags=["documents"])
 
@@ -190,12 +192,9 @@ def _get_job_or_404(job_id: str) -> JobRecord:
     return job
 
 
-@router.get("/{job_id}")
-async def get_document(job_id: str, caller: str = Depends(require_api_key)) -> DocumentResult:
-    job = _get_job_or_404(job_id)
-    store = get_job_store()
-    log_access(store, job_id, "get_document", caller)
-
+def _assemble_document_result(job: JobRecord) -> DocumentResult:
+    """Build the §5 envelope from a job's persisted state — the single source
+    used by both the poll route and the derived overlay read-model (§6)."""
     # After the Synthesis Node ran, the full §5 envelope comes from its
     # persisted output; before that (queued/processing/rejected) the envelope
     # carries job state and whatever evidence has accumulated so far.
@@ -227,6 +226,139 @@ async def get_document(job_id: str, caller: str = Depends(require_api_key)) -> D
         audit_ref=f"audit_{job.job_id}_root",
         created_at=job.created_at,
         completed_at=job.completed_at,
+    )
+
+
+@router.get("/{job_id}")
+async def get_document(job_id: str, caller: str = Depends(require_api_key)) -> DocumentResult:
+    job = _get_job_or_404(job_id)
+    log_access(get_job_store(), job_id, "get_document", caller)
+    return _assemble_document_result(job)
+
+
+def _enrich_raster_dims(manifest: OverlayManifest) -> OverlayManifest:
+    """Stamp each page's raster_w/raster_h from its mask PNG dimensions (§6.6).
+
+    The pure manifest builder has no blob access; here at the HTTP layer we read
+    the first mask on each page and record its pixel size so the frontend can
+    stretch full-page masks to the page rect. Best-effort — a missing/unreadable
+    mask just leaves the dims None; never fails the request.
+    """
+    import io as _io
+
+    from PIL import Image
+
+    blob_store = get_blob_store()
+    for page in manifest.pages:
+        if page.raster_w is not None:
+            continue
+        for overlay in page.overlays:
+            if overlay.kind != "mask" or not overlay.mask_url:
+                continue
+            try:
+                with Image.open(_io.BytesIO(blob_store.get(overlay.mask_url))) as img:
+                    page.raster_w, page.raster_h = img.size
+            except Exception:
+                continue
+            break
+    return manifest
+
+
+@router.get("/{job_id}/overlay")
+async def get_overlay(job_id: str, caller: str = Depends(require_api_key)) -> OverlayManifest:
+    """Derived overlay read-model (PHASE6_VISUAL_REVIEW.md §2) — render-ready
+    geometry for the review UI. Read-only; access is audit-logged (§11)."""
+    job = _get_job_or_404(job_id)
+    log_access(get_job_store(), job_id, "get_overlay", caller)
+    manifest = build_overlay_manifest(_assemble_document_result(job))
+    return _enrich_raster_dims(manifest)
+
+
+@router.get("/{job_id}/source")
+async def get_source(job_id: str, caller: str = Depends(require_api_key)) -> Response:
+    """Stream the original stored blob verbatim — never re-encoded (§7).
+
+    Content-Type is the detected true_format (ARCHITECTURE.md §8.1).
+    Cache headers prevent public caching (PII/PHI — CLAUDE.md invariant #8).
+    Every fetch appends a chain-of-custody access event with the caller
+    identity and action "source_viewed" (§11).
+    """
+    job = _get_job_or_404(job_id)
+    if job.blob_uri is None:
+        raise HTTPException(status_code=404, detail="no source blob (job rejected before storage)")
+
+    data = get_blob_store().get(job.blob_uri)
+
+    content_type = job.true_format or "application/octet-stream"
+    store = get_job_store()
+    store.append_audit(job_id, "source.accessed", {
+        "action": "source_viewed",
+        "endpoint": "get_source",
+        "content_type": content_type,
+        "size_bytes": len(data),
+    }, actor=caller)
+
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={
+            "Cache-Control": "no-store, private",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def _find_overlay(manifest: OverlayManifest, overlay_id: str):
+    """Locate an overlay by its stable id across page overlays and doc flags."""
+    for page in manifest.pages:
+        for overlay in page.overlays:
+            if overlay.id == overlay_id:
+                return overlay
+    for overlay in manifest.doc_flags:
+        if overlay.id == overlay_id:
+            return overlay
+    return None
+
+
+@router.get("/{job_id}/evidence/{overlay_id}")
+async def get_evidence(
+    job_id: str, overlay_id: str, caller: str = Depends(require_api_key)
+) -> Response:
+    """Stream a specific overlay's evidence artifact — the mask PNG addressed by
+    its stable manifest id (PHASE6_VISUAL_REVIEW.md §2).
+
+    Keyed by overlay id (not just tag) so multiple masks on one page are each
+    fetchable. Read-only; access is audit-logged with caller identity (§11).
+    Masks are derived artifacts (PNG), never the original document bytes, so the
+    no-re-encode invariant (§7) does not apply to them.
+    """
+    job = _get_job_or_404(job_id)
+    manifest = build_overlay_manifest(_assemble_document_result(job))
+    overlay = _find_overlay(manifest, overlay_id)
+    if overlay is None or overlay.kind != "mask" or not overlay.mask_url:
+        raise HTTPException(
+            status_code=404, detail=f"no mask artifact for overlay: {overlay_id}"
+        )
+
+    data = get_blob_store().get(overlay.mask_url)
+    get_job_store().append_audit(job_id, "evidence.accessed", {
+        "action": "mask_viewed",
+        "endpoint": "get_evidence",
+        "overlay_id": overlay_id,
+        "tag": overlay.tag,
+        "module": overlay.module,
+        "size_bytes": len(data),
+    }, actor=caller)
+
+    return Response(
+        content=data,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store, private",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

@@ -117,6 +117,52 @@ def test_clean_pdf_is_quiet():
         assert result.sub_score == 0.0
 
 
+def test_plausible_text_boxes_picks_rightmost_word_in_pdf_space():
+    """§6.6: pdfplumber fallback puts the box on the page's rightmost real word
+    (a number/amount — the plausible tamper target), in PDF user space."""
+    import pdfplumber
+    from fdp.pipelines.pdf_structural.object_tree import _plausible_text_boxes
+
+    data = (FIXTURES / "discharge_13pg.pdf").read_bytes()
+    boxes = _plausible_text_boxes(data)
+    assert 0 in boxes
+
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        page = pdf.pages[0]
+        rm = max(page.extract_words(), key=lambda w: w["x1"])
+        h = float(page.height)
+        expected = [float(rm["x0"]), h - float(rm["top"]),
+                    float(rm["x1"]), h - float(rm["bottom"])]
+    assert boxes[0] == pytest.approx(expected)
+
+
+def test_object_tree_uses_text_box_when_object_has_no_rect():
+    """A native-text content edit carries no /Rect → coords come from a real
+    word box so the overlay box sits on the page (not on arbitrary numbers)."""
+    import io as _io
+
+    from pypdf import PdfWriter
+
+    base = (FIXTURES / "discharge_13pg.pdf").read_bytes()
+    writer = PdfWriter(_io.BytesIO(base), incremental=True)
+    writer.add_metadata({"/Producer": "edited"})
+    out = _io.BytesIO()
+    writer.write(out)
+    forged = out.getvalue()
+
+    results, _ = run_pdf_structural(forged, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.object_tree")
+    # The incremental edit touches page objects (no /Rect of their own); each
+    # such page-linked entry gets a real word-box coord from the pdfplumber
+    # fallback so the overlay box sits on the page.
+    with_coords = [e for e in (result.evidence.byte_object_range or [])
+                   if e["page"] is not None and e["coords"]]
+    assert with_coords, "expected at least one page-linked box with coords"
+    for e in with_coords:
+        assert len(e["coords"]) == 4
+        assert e["width_pt"] and e["height_pt"]
+
+
 def test_metadata_regex_timestamp_incoherence(edited_pdf):
     results, _ = run_pdf_structural(edited_pdf, 0, document_level=True)
     timestamp = next(

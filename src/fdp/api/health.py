@@ -38,13 +38,14 @@ async def readiness() -> dict:
     except Exception as exc:
         checks["postgres"] = f"error: {exc}"
 
-    # MinIO
+    # S3/MinIO — endpoint check (MinIO: /minio/health/live; generic S3 probes
+    # will fail this path, which is acceptable for cloud deployments).
     try:
         async with httpx.AsyncClient(timeout=2.0) as client:
-            resp = await client.get(f"{settings.minio_endpoint}/minio/health/live")
-            checks["minio"] = "ok" if resp.status_code == 200 else f"http {resp.status_code}"
+            resp = await client.get(f"{settings.s3_endpoint_url}/minio/health/live")
+            checks["s3"] = "ok" if resp.status_code == 200 else f"http {resp.status_code}"
     except Exception as exc:
-        checks["minio"] = f"error: {exc}"
+        checks["s3"] = f"error: {exc}"
 
     failed = [k for k, v in checks.items() if v != "ok"]
     if failed:

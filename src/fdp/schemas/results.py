@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class RejectionReason(BaseModel):
@@ -46,6 +46,14 @@ class ModuleResult(BaseModel):
     evidence: Evidence
     deterministic: bool
     error: str | None = None
+    explanation: str | None = None
+
+    @model_validator(mode="after")
+    def _populate_explanation(self) -> "ModuleResult":
+        if self.explanation is None:
+            from fdp.schemas.methods import METHOD_EXPLANATIONS
+            self.explanation = METHOD_EXPLANATIONS.get(self.forgery_method)
+        return self
 
 
 class PageResult(BaseModel):

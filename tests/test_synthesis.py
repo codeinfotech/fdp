@@ -268,11 +268,54 @@ def test_cross_doc_reuse_hit():
               "phash": "a" * 16, "dhash": "b" * 16}
     store.create_job(JobRecord(job_id="xdoc_prior", page_hashes=[hashes]))
 
-    result = find_reuse_hits("xdoc_new", [dict(hashes)], store)
+    # stub_mode=False: exercise the REAL corpus-matching path, not fabrication.
+    result = find_reuse_hits("xdoc_new", [dict(hashes)], store, stub_mode=False)
     hits = [h for h in result["reused_image_hits"]
             if h["matched_job_id"] == "xdoc_prior"]
     assert hits and hits[0]["phash_distance"] == 0
     assert result["phash_checked"] is True
+
+
+def test_cross_doc_dedupes_and_caps_noisy_corpus():
+    """§6.6: a corpus full of identical pages collapses to ≤5 distinct hits,
+    one (closest) per matched job — not a cartesian explosion of phash:0 rows."""
+    store = get_job_store()
+    mine = {"page_index": 0, "source_kind": "native_image",
+            "phash": "c" * 16, "dhash": "d" * 16}
+    # 12 prior jobs, each with 3 identical pages → 36 raw matches pre-dedupe.
+    for j in range(12):
+        store.create_job(JobRecord(
+            job_id=f"dup_prior_{j}",
+            page_hashes=[dict(mine, page_index=p) for p in range(3)],
+        ))
+    store.create_job(JobRecord(job_id="dup_new", content_hash="f" * 64))
+
+    result = find_reuse_hits("dup_new", [dict(mine)], store, stub_mode=False)
+    hits = result["reused_image_hits"]
+    assert len(hits) <= 5                                   # hard cap
+    matched = [h["matched_job_id"] for h in hits]
+    assert len(matched) == len(set(matched))               # one per matched job
+
+
+def test_stub_mode_fabricates_plausible_hits_when_corpus_empty():
+    """§6.6: in stub mode, an empty corpus yields a small deterministic set of
+    plausible hits (non-zero distances, ≤5, unique ids) so the demo UI is live."""
+    store = get_job_store()
+    store.create_job(JobRecord(job_id="stubx", content_hash="ab12cd34" * 8))
+
+    result = find_reuse_hits("stubx", [], store, stub_mode=True)
+    hits = result["reused_image_hits"]
+    assert 1 <= len(hits) <= 5
+    assert len({h["matched_job_id"] for h in hits}) == len(hits)   # unique
+    assert all(h["phash_distance"] > 0 for h in hits)              # non-zero
+    assert all(h.get("stub_generated") for h in hits)
+
+    # Deterministic: same content hash → identical fabricated hits.
+    again = find_reuse_hits("stubx", [], store, stub_mode=True)
+    assert again["reused_image_hits"] == hits
+
+    # And NOT fabricated when stub mode is off.
+    assert find_reuse_hits("stubx", [], store, stub_mode=False)["reused_image_hits"] == []
 
 
 # ---------------------------------------------------------------------------

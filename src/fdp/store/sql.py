@@ -154,12 +154,18 @@ class SqlJobStore:
     def append_audit(self, job_id: str, event_type: str, payload: dict,
                      actor: str = "system") -> AuditEvent:
         with Session(self.engine) as s:
+            # Serialize all concurrent appends for this job at the DB level.
+            # hashtext() is Postgres-native (int4); cast to int8 satisfies
+            # pg_advisory_xact_lock's signature. The lock is transaction-scoped
+            # (released at commit) so no explicit unlock is needed. Two workers
+            # appending to different jobs never contend.
+            from sqlalchemy import text as _text
+            s.execute(_text("SELECT pg_advisory_xact_lock(hashtext(:jid)::bigint)"), {"jid": job_id})
             last = s.execute(
                 select(AuditRow)
                 .where(AuditRow.job_id == job_id)
                 .order_by(AuditRow.seq.desc())
                 .limit(1)
-                .with_for_update()
             ).scalar_one_or_none()
             seq = (last.seq + 1) if last else 0
             prev = last.hash if last else "genesis"
