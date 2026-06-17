@@ -1,0 +1,13 @@
+# ForensicHub config — DocTamper / DTD (ARCHITECTURE.md §7, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: doctamper
+logical_name: "DocTamper/DTD"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  # Frequency Perception Head reads the 8x8 block grid: original bytes on JPEG.
+  expects_original_bytes: true
+notes: >
+  Tampered-text localization in document images (character level). Pixel-mask
+  output. On PNG, reads noise inconsistency instead of JPEG artifacts.

@@ -7,3 +7,5 @@ __pycache__/
 .env
 .fdp_blobs/
 *.egg-info/
+# Real model checkpoints for FDP_MODEL_BACKEND=mps (downloaded per WEIGHTS.md).
+src/fdp/models/weights/

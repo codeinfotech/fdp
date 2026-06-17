@@ -1,0 +1,11 @@
+# ForensicHub config — ManTraNet (ARCHITECTURE.md §7, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: mantranet
+logical_name: "ManTraNet"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  expects_original_bytes: false  # uses normalized RGB tensor
+notes: >
+  End-to-end manipulation tracing (copy-move, object removal). Pixel-mask output.

@@ -1,0 +1,14 @@
+# ForensicHub config — TextSleuth (ARCHITECTURE.md §7/§9.3, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: textsleuth
+logical_name: "TextSleuth"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  expects_original_bytes: false  # uses normalized RGB tensor
+runtime:
+  mllm: true
+notes: >
+  Explainable tampered-text detection for document PNG (mask + rationale),
+  paired with DTD in the PNG pipeline (doctamper_textsleuth.py).

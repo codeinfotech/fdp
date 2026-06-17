@@ -1,0 +1,12 @@
+# ForensicHub config — TruFor / Noiseprint++ (ARCHITECTURE.md §7, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: trufor
+logical_name: "TruFor/Noiseprint++"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  expects_original_bytes: false  # uses normalized RGB tensor
+notes: >
+  Multi-scale noise / Noiseprint++ sensor fingerprint. Most robust to 2-4x
+  recompression (degraded precision). Pixel-mask output.

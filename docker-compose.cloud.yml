@@ -1,0 +1,74 @@
+# Cloud override — use with:
+#   docker compose -f docker-compose.yml -f docker-compose.cloud.yml up
+#
+# Removes the local redis, postgres, and minio services so those can live in
+# the cloud (Upstash Redis, Supabase Postgres, Cloudflare R2).  The api and
+# worker services stay; point them at cloud infra via the env vars below.
+#
+# Minimal required secrets (set in your shell or a .env file before running):
+#   FDP_CELERY_BROKER_URL   — Upstash Redis URL (rediss://...)
+#   FDP_CELERY_RESULT_BACKEND — same Upstash URL (or a different one)
+#   FDP_REDIS_URL            — same as broker URL (used by health check)
+#   FDP_DATABASE_URL         — Supabase / managed Postgres connection string
+#   FDP_S3_ENDPOINT_URL      — Cloudflare R2 / AWS S3 endpoint
+#   FDP_S3_ACCESS_KEY_ID     — R2 / IAM access key
+#   FDP_S3_SECRET_ACCESS_KEY — R2 / IAM secret key
+#   FDP_S3_BUCKET            — bucket name
+#   FDP_API_KEY              — production API key
+
+services:
+  api:
+    depends_on: {}            # cloud infra has no local health deps
+    environment:
+      FDP_STORE_BACKEND: postgres
+      FDP_BLOB_BACKEND: s3
+      # Cloud-infra URLs injected at runtime from the host environment:
+      FDP_REDIS_URL: ${FDP_REDIS_URL}
+      FDP_CELERY_BROKER_URL: ${FDP_CELERY_BROKER_URL}
+      FDP_CELERY_RESULT_BACKEND: ${FDP_CELERY_RESULT_BACKEND}
+      FDP_DATABASE_URL: ${FDP_DATABASE_URL}
+      FDP_S3_ENDPOINT_URL: ${FDP_S3_ENDPOINT_URL}
+      FDP_S3_ACCESS_KEY_ID: ${FDP_S3_ACCESS_KEY_ID}
+      FDP_S3_SECRET_ACCESS_KEY: ${FDP_S3_SECRET_ACCESS_KEY}
+      FDP_S3_BUCKET: ${FDP_S3_BUCKET}
+      FDP_API_KEY: ${FDP_API_KEY}
+
+  worker-cpu:
+    depends_on: {}
+    environment:
+      FDP_STORE_BACKEND: postgres
+      FDP_BLOB_BACKEND: s3
+      FDP_REDIS_URL: ${FDP_REDIS_URL}
+      FDP_CELERY_BROKER_URL: ${FDP_CELERY_BROKER_URL}
+      FDP_CELERY_RESULT_BACKEND: ${FDP_CELERY_RESULT_BACKEND}
+      FDP_DATABASE_URL: ${FDP_DATABASE_URL}
+      FDP_S3_ENDPOINT_URL: ${FDP_S3_ENDPOINT_URL}
+      FDP_S3_ACCESS_KEY_ID: ${FDP_S3_ACCESS_KEY_ID}
+      FDP_S3_SECRET_ACCESS_KEY: ${FDP_S3_SECRET_ACCESS_KEY}
+      FDP_S3_BUCKET: ${FDP_S3_BUCKET}
+
+  worker-gpu:
+    depends_on: {}
+    environment:
+      FDP_STORE_BACKEND: postgres
+      FDP_BLOB_BACKEND: s3
+      FDP_MODEL_BACKEND: forensichub
+      FDP_WARMUP_ON_BOOT: "true"
+      FDP_REDIS_URL: ${FDP_REDIS_URL}
+      FDP_CELERY_BROKER_URL: ${FDP_CELERY_BROKER_URL}
+      FDP_CELERY_RESULT_BACKEND: ${FDP_CELERY_RESULT_BACKEND}
+      FDP_DATABASE_URL: ${FDP_DATABASE_URL}
+      FDP_S3_ENDPOINT_URL: ${FDP_S3_ENDPOINT_URL}
+      FDP_S3_ACCESS_KEY_ID: ${FDP_S3_ACCESS_KEY_ID}
+      FDP_S3_SECRET_ACCESS_KEY: ${FDP_S3_SECRET_ACCESS_KEY}
+      FDP_S3_BUCKET: ${FDP_S3_BUCKET}
+
+  # Remove local infra — these are provided by cloud services.
+  redis:
+    profiles: ["local-only"]
+
+  postgres:
+    profiles: ["local-only"]
+
+  minio:
+    profiles: ["local-only"]

@@ -1,0 +1,14 @@
+# ForensicHub config — FakeShield (ARCHITECTURE.md §7/§9.4, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: fakeshield
+logical_name: "FakeShield"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  expects_original_bytes: false  # uses normalized RGB tensor
+runtime:
+  # MLLM model — heavier than the CNN/ViT detectors (≥16 GB VRAM, WEIGHTS.md).
+  mllm: true
+notes: >
+  Explainable IFDL (mask + rationale). Works across JPEG and PNG (§9.4).

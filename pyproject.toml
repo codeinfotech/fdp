@@ -24,9 +24,13 @@ dependencies = [
     # Triage (Phase 2) runs in API tests and CPU workers — core deps, not extras.
     "pikepdf>=8.0.0",
     "pypdf>=4.0.0",
+    # Real word-box coords for pdf.object_tree overlay boxes (§6.6).
+    "pdfplumber>=0.11.0",
     "pillow>=10.0.0",
     "psycopg2-binary>=2.9.0",
     # Deterministic pipelines (Phase 3) run on CPU workers and in API tests.
+    # cv2 is used by StubForensicModel and ELA — needed at test time, not just forensic extras.
+    "opencv-python-headless>=4.9.0",
     "numpy>=1.26.0",
     "imagehash>=4.3.0",
     # Synthesis (Phase 4): fusion weights/calibration config lives in YAML.
@@ -41,7 +45,6 @@ dev = [
     "mypy>=1.10.0",
 ]
 forensic = [
-    "opencv-python-headless>=4.9.0",
     "pyexiftool>=0.5.0",
     "python-magic>=0.4.27",
 ]
@@ -49,12 +52,23 @@ ocr = [
     "paddleocr>=2.7.0",
     "pytesseract>=0.3.10",
 ]
+# Real-weights neural backend on Apple Silicon (FDP_MODEL_BACKEND=mps, §7 / Phase 6).
+# Kept optional so the default install + hermetic stub test-suite stay light and
+# torch-free. On an M1/M2/M3, `pip install -e '.[mps]'` pulls the MPS-enabled
+# wheels; runs the 6 CNN/ViT detectors, never the 7B MLLMs (16 GB budget).
+mps = [
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "timm>=0.9.0",
+    "einops>=0.7.0",
+    "scipy>=1.11.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-fdp = ["synthesis/*.yaml"]
+fdp = ["synthesis/*.yaml", "models/configs/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
