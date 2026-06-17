@@ -139,6 +139,9 @@ def _extract_and_store_content(
         "amounts": content.amounts,
         "dates": content.dates,
         "provider_ids": content.provider_ids,
+        # Structured line-item rows for the §10.2.3 arithmetic check (7.1).
+        # Cell text only — no raw paragraph content, no coordinates (PII-safe).
+        "rows": [r.model_dump() for r in content.rows],
         "non_latin_ratio": content.non_latin_ratio,
         "locale_flagged": content.locale_flagged,
     }])

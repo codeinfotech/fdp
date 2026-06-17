@@ -1,0 +1,196 @@
+"""
+Arithmetic / internal-consistency checker (§10.2.3, PHASE7 7.1 — Change A).
+
+Pure, deterministic, CPU; identical under `stub` and `forensichub`. Consumes the
+structured line-item rows from `content_extract` (7.0) and decides whether the
+document's own numbers are internally consistent. A definite inconsistency drives
+the §10.4 hard rule "arithmetic inconsistent → risk floor 0.6"; an *indeterminate*
+result (no checkable table) must NOT floor — that would punish clean scans.
+
+Three checks (each finding carries its own human-readable argument — no
+coordinates, PHASE7 §0):
+  1. row_mismatch       — quantity × rate ≠ total
+  2. nonnumeric_token   — letters in a numeric column (e.g. "6ffuy.00")
+  3. column_incoherent  — negative value where a count/price/total can't be
+
+PII rule (CLAUDE.md §8): a finding names only the disputed numbers and the row
+label — never raw document prose.
+"""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal, InvalidOperation
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from fdp.synthesis.weights import load_weights
+
+# A cell that is wholly a number: currency, thousands separators, percent, and
+# parenthesised negatives. Letters are NOT allowed (that is check #2).
+_STRICT_NUMBER_RE = re.compile(r"^\(?[-+]?[$€£₹]?\d[\d,]*(?:\.\d+)?\)?%?$")
+_ALPHA_RE = re.compile(r"[A-Za-z]")
+
+# Column-role resolution by normalized header name. Quantity is priority-ordered
+# (the column that multiplies rate to make the total). "billable" wins for the
+# Azure usage invoice; "qty"/"quantity" for ordinary invoices.
+_TOTAL_HINTS = ("total", "amount", "linetotal")
+_RATE_HINTS = ("rate", "unitprice", "price")
+_QTY_HINTS = ("billable", "quantity", "qty", "units", "consumed")
+
+
+class ArithmeticFinding(BaseModel):
+    kind: Literal["row_mismatch", "nonnumeric_token", "column_incoherent"]
+    page: int
+    row_label: str | None = None
+    claimed: str
+    expected: str | None = None
+    check: str  # the argument, e.g. "9.00 × 41.61"
+
+
+class ArithmeticResult(BaseModel):
+    consistent: bool
+    determinate: bool  # False → not enough table structure to judge → do NOT floor
+    confidence: float = 1.0  # lowered for low-confidence extraction (7.3 / OCR)
+    findings: list[ArithmeticFinding] = Field(default_factory=list)
+
+
+def _norm(name: str) -> str:
+    return re.sub(r"[^a-z]", "", name.lower())
+
+
+def _parse(cell: str) -> Decimal | None:
+    """Strict: the WHOLE cell must be a number. 'a 6ffuy.00 1.00 2/13' → None."""
+    s = (cell or "").strip()
+    if not s or not _STRICT_NUMBER_RE.match(s):
+        return None
+    neg = s.startswith("(") and s.endswith(")")
+    s = s.strip("()").lstrip("+-$€£₹").rstrip("%").replace(",", "")
+    sign = -1 if (neg or cell.strip().startswith("-")) else 1
+    try:
+        return Decimal(s) * sign
+    except InvalidOperation:
+        return None
+
+
+def _resolve_role(names: list[str], hints: tuple[str, ...]) -> str | None:
+    norm = {n: _norm(n) for n in names}
+    for hint in hints:  # priority order
+        for n in names:
+            if hint in norm[n]:
+                return n
+    return None
+
+
+def _numeric_columns(names: list[str], rows: list[dict]) -> set[str]:
+    """A column is numeric if the majority of its non-empty cells parse as a
+    number — so 'Consumed' (one tampered '6ffuy.00' among numbers) still counts,
+    and label columns never do."""
+    numeric: set[str] = set()
+    for n in names:
+        vals = [r["cells"].get(n, "") for r in rows]
+        nonempty = [v for v in vals if (v or "").strip()]
+        if not nonempty:
+            continue
+        parsed = sum(1 for v in nonempty if _parse(v) is not None)
+        if parsed >= len(nonempty) / 2:
+            numeric.add(n)
+    return numeric
+
+
+def _normalize_rows(rows: list[Any]) -> list[dict]:
+    """Accept LineItemRow models or plain {cells, page, confidence} dicts."""
+    out: list[dict] = []
+    for r in rows:
+        if hasattr(r, "cells"):
+            out.append({"cells": dict(r.cells), "page": r.page,
+                        "confidence": getattr(r, "confidence", 1.0)})
+        elif isinstance(r, dict) and "cells" in r:
+            out.append({"cells": dict(r["cells"]), "page": int(r.get("page", 0)),
+                        "confidence": float(r.get("confidence", 1.0))})
+    return out
+
+
+def _fmt(d: Decimal) -> str:
+    return f"{d:.2f}"
+
+
+def check_rows(
+    rows: list[Any], abs_tol: float | None = None, rel_tol: float | None = None
+) -> ArithmeticResult:
+    """Pure (rows) -> ArithmeticResult. Never raises. Tolerances default to
+    config (synthesis/weights.yaml `arithmetic`)."""
+    cfg = load_weights().arithmetic
+    abs_t = Decimal(str(cfg.abs_tol if abs_tol is None else abs_tol))
+    rel_t = Decimal(str(cfg.rel_tol if rel_tol is None else rel_tol))
+
+    norm_rows = _normalize_rows(rows)
+    if not norm_rows:
+        return ArithmeticResult(consistent=True, determinate=False)
+
+    names = list(norm_rows[0]["cells"].keys())
+    numeric_cols = _numeric_columns(names, norm_rows)
+    if not numeric_cols:
+        return ArithmeticResult(consistent=True, determinate=False)
+
+    qty_col = _resolve_role(names, _QTY_HINTS)
+    rate_col = _resolve_role(names, _RATE_HINTS)
+    total_col = _resolve_role(names, _TOTAL_HINTS)
+
+    findings: list[ArithmeticFinding] = []
+    flagged_conf: list[float] = []  # confidence of rows that produced a finding
+
+    def _flag(f: ArithmeticFinding, row_conf: float) -> None:
+        findings.append(f)
+        flagged_conf.append(row_conf)
+
+    for r in norm_rows:
+        cells, page, conf = r["cells"], r["page"], r["confidence"]
+        label = (cells.get(names[0]) or "").strip() or None
+
+        # 2. non-numeric token in a numeric column (letters = unambiguous).
+        for col in numeric_cols:
+            val = (cells.get(col) or "").strip()
+            if val and _ALPHA_RE.search(val):
+                _flag(ArithmeticFinding(
+                    kind="nonnumeric_token", page=page, row_label=label,
+                    claimed=val, expected=None,
+                    check=f"non-numeric token in {col} column",
+                ), conf)
+
+        # 1. row mismatch: quantity × rate ≠ total.
+        if qty_col and rate_col and total_col:
+            q, ra, t = _parse(cells.get(qty_col, "")), _parse(cells.get(rate_col, "")), \
+                _parse(cells.get(total_col, ""))
+            if q is not None and ra is not None and t is not None:
+                expected = q * ra
+                if abs(expected - t) > max(abs_t, rel_t * abs(t)):
+                    _flag(ArithmeticFinding(
+                        kind="row_mismatch", page=page, row_label=label,
+                        claimed=_fmt(t), expected=_fmt(expected),
+                        check=f"{_fmt(q)} × {_fmt(ra)}",
+                    ), conf)
+
+        # 3. column incoherence: a negative count/price/total is impossible.
+        for col in (qty_col, rate_col, total_col):
+            if not col:
+                continue
+            v = _parse(cells.get(col, ""))
+            if v is not None and v < 0:
+                _flag(ArithmeticFinding(
+                    kind="column_incoherent", page=page, row_label=label,
+                    claimed=cells.get(col, ""), expected=None,
+                    check=f"negative value in {col} column",
+                ), conf)
+
+    # Confidence of the verdict = the LEAST confident row that produced a finding
+    # (7.3): a mismatch seen only on a garbled-OCR row should not hard-floor.
+    confidence = min(flagged_conf) if flagged_conf else 1.0
+    return ArithmeticResult(
+        consistent=not findings, determinate=True,
+        confidence=confidence, findings=findings,
+    )
+
+
+__all__ = ["ArithmeticFinding", "ArithmeticResult", "check_rows"]

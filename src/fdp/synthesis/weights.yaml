@@ -7,12 +7,22 @@
 # plus the lowercase operational flags from triage.
 
 method_weights:
-  # PDF structural — deterministic, high precision
-  "Direct text/object editing": 1.5
-  "Incremental update attacks": 1.4
-  "Digital signature bypass": 1.5
-  "Metadata manipulation": 1.0
-  "Producer-tool identity forgery": 1.0
+  # PDF structural — deterministic, high precision.
+  # object_tree and xref_revisions are the primary active forgery signals;
+  # they must dominate the denominator when they fire.
+  # signature_bypass weight is reduced from 1.5: for unsigned documents (the
+  # common case) the module returns sub_score=0 at conf≈0.99, which at w=1.5
+  # owned 24% of the denominator and diluted genuine hits below the review
+  # threshold. A signed-and-bypassed document is still caught (sub_score high →
+  # contributes meaningfully at w=0.7), and _signature_authentic() ensures the
+  # 0.2 ceiling never applies to unsigned docs regardless of this weight.
+  # metadata checks are downweighted symmetrically: clean metadata is a weak
+  # "absence of a specific attack", not active corroboration of cleanliness.
+  "Direct text/object editing": 3.0
+  "Incremental update attacks": 2.5
+  "Digital signature bypass": 0.7
+  "Metadata manipulation": 0.8
+  "Producer-tool identity forgery": 0.8
   "Embedded image tampering": 1.0
   "Print-and-rescan laundering": 1.0
   # JPEG
@@ -73,3 +83,14 @@ forced_review:
 # Cross-document reuse (§10.1)
 cross_document:
   hamming_threshold: 8            # max Hamming distance counting as a reuse hit
+
+# Arithmetic / internal-consistency check (§10.2.3, PHASE7 7.1/7.3).
+# A row mismatch fires when |quantity×rate − total| exceeds BOTH an absolute
+# (penny) and a relative (rounding) tolerance — so legitimate rounding never
+# flags, but a 100× edit always does. min_confidence: below this extraction
+# confidence an inconsistency routes to human review instead of a hard floor
+# (a garbled OCR scan must not read "likely_forged").
+arithmetic:
+  abs_tol: 0.01
+  rel_tol: 0.01
+  min_confidence: 0.50

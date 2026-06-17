@@ -54,11 +54,12 @@ def _synthesis_module_result(true_format: str | None, verdict: dict,
 
 
 def _forced_review(module_results: list[dict], aigc_signals: list[dict],
-                   aggregate_confidence: float) -> tuple[bool, str | None]:
-    """§10.5 — MANDATORY. AI-inpainting suspected OR low-confidence aggregate
-    → forced review regardless of where the point estimate lands. AIForge-Doc
-    shows AUC 0.98 → 0.56 in the inpainting collapse zone: we explicitly do
-    not trust the score there."""
+                   aggregate_confidence: float,
+                   arithmetic_low_confidence: bool = False) -> tuple[bool, str | None]:
+    """§10.5 — MANDATORY. AI-inpainting suspected OR low-confidence aggregate OR
+    a low-confidence arithmetic inconsistency → forced review regardless of where
+    the point estimate lands. AIForge-Doc shows AUC 0.98 → 0.56 in the inpainting
+    collapse zone: we explicitly do not trust the score there."""
     config = load_weights().forced_review
     reasons: list[str] = []
 
@@ -76,6 +77,13 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
         reasons.append(
             f"low-confidence aggregate ({aggregate_confidence:.2f} < "
             f"{config.low_confidence_threshold})"
+        )
+    if arithmetic_low_confidence:
+        # 7.3: arithmetic looked inconsistent but extraction was low-confidence
+        # (e.g. garbled OCR) — route to a human instead of asserting forgery.
+        reasons.append(
+            "arithmetic inconsistent under low-confidence extraction "
+            "— routed to review, not floored"
         )
     return bool(reasons), "; ".join(reasons) or None
 
@@ -122,8 +130,14 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
 
     # §10.1 cross-document reuse (corpus view lives only here)
     cross_document = cross_doc.find_reuse_hits(job_id, job.page_hashes, store)
+    # Stub-mode fabricated hits (§6.6) populate the review UI panel but are NOT a
+    # real fraud signal — only genuine corpus matches drive the §10.4 risk floor.
+    real_reuse = any(
+        not h.get("stub_generated") for h in cross_document["reused_image_hits"]
+    )
     store.append_audit(job_id, "synthesis.cross_document", {
         "hits": len(cross_document["reused_image_hits"]),
+        "real_reuse": real_reuse,
         "phash_checked": cross_document["phash_checked"],
     })
 
@@ -153,7 +167,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         signature_authentic=_signature_authentic(module_results),
         npi_valid=synthetic["npi_valid"],
         arithmetic_consistent=synthetic["arithmetic_consistent"],
-        cross_doc_reuse=bool(cross_document["reused_image_hits"]),
+        cross_doc_reuse=real_reuse,
         config=config,
     )
     store.append_audit(job_id, "synthesis.fusion", {
@@ -167,7 +181,8 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
 
     # §10.5 forced human review — mandatory, regardless of point estimate
     forced, forced_reason = _forced_review(
-        module_results, job.aigc_signals, fusion.aggregate_confidence)
+        module_results, job.aigc_signals, fusion.aggregate_confidence,
+        arithmetic_low_confidence=synthetic.get("arithmetic_low_confidence", False))
 
     status = "needs_review" if (forced or fusion.risk_band == "review") else "completed"
     completed_at = datetime.now(timezone.utc)

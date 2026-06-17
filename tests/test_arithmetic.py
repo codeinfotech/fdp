@@ -1,0 +1,209 @@
+"""
+PHASE 7.1 — arithmetic checker + fusion floor (Change A: flag it).
+
+Covers:
+  - check_rows on the real tampered Azure invoice → inconsistent + ≥3 findings
+    (two row mismatches + the non-numeric "6ffuy.00" token), clean control row
+    NOT flagged.
+  - synthetic clean / non-numeric / negative cases (deterministic).
+  - the §10.4 fusion floor fires on `False`, not on `None`/`True`.
+  - fully_synthetic.evaluate populates arithmetic_consistent from the rows.
+
+Scope 7.1 only: no ModuleResult/Evidence changes, no forgery-method literals,
+no findings panel (7.2).
+"""
+from __future__ import annotations
+
+import pathlib
+
+import pytest
+
+from fdp.pipelines.common.content_extract import extract_content
+from fdp.synthesis.arithmetic import ArithmeticResult, check_rows
+from fdp.synthesis.fully_synthetic import evaluate
+from fdp.synthesis.fusion import fuse
+from fdp.synthesis.weights import load_weights
+
+FIXTURES = pathlib.Path(__file__).parent / "fixtures"
+TAMPERED = FIXTURES / "tampered43.pdf"
+CONFIG = load_weights()
+
+
+def _row(**cells) -> dict:
+    return {"cells": cells, "page": 0}
+
+
+# --------------------------------------------------------------------------- #
+# checker — synthetic (deterministic)
+# --------------------------------------------------------------------------- #
+def test_clean_table_is_consistent():
+    rows = [
+        _row(Item="Widget", Qty="2", Rate="10.00", Total="20.00"),
+        _row(Item="Gadget", Qty="3", Rate="5.00", Total="15.00"),
+    ]
+    res = check_rows(rows)
+    assert res.consistent is True
+    assert res.determinate is True
+    assert res.findings == []
+
+
+def test_row_mismatch_detected_with_argument():
+    rows = [_row(Item="X", Qty="9", Rate="41.61", Total="37004.49")]
+    res = check_rows(rows)
+    assert res.consistent is False
+    (f,) = [x for x in res.findings if x.kind == "row_mismatch"]
+    assert f.claimed == "37004.49"
+    assert f.expected == "374.49"          # 9 × 41.61
+    assert f.check == "9.00 × 41.61"
+    assert f.row_label == "X"
+
+
+def test_nonnumeric_token_detected():
+    # a numeric column is established by the majority of its cells; one tampered
+    # token among them ("6ffuy.00") is the unambiguous catch.
+    rows = [
+        _row(Item="A", Qty="1", Rate="5.00", Total="5.00"),
+        _row(Item="B", Qty="6ffuy.00", Rate="5.00", Total="5.00"),
+        _row(Item="C", Qty="2", Rate="5.00", Total="10.00"),
+    ]
+    res = check_rows(rows)
+    bad = [f for f in res.findings if f.kind == "nonnumeric_token"]
+    assert bad and bad[0].claimed == "6ffuy.00"
+    assert res.consistent is False
+
+
+def test_negative_value_is_column_incoherent():
+    rows = [_row(Item="X", Qty="-2", Rate="5.00", Total="-10.00")]  # -2×5 = -10
+    res = check_rows(rows)
+    kinds = [f.kind for f in res.findings]
+    assert "column_incoherent" in kinds      # negatives, not a mismatch
+    assert "row_mismatch" not in kinds
+
+
+def test_empty_rows_are_indeterminate():
+    res = check_rows([])
+    assert res.determinate is False          # → must NOT floor
+    assert isinstance(res, ArithmeticResult)
+
+
+def test_no_numeric_columns_is_indeterminate():
+    res = check_rows([_row(A="foo", B="bar")])
+    assert res.determinate is False
+
+
+# --------------------------------------------------------------------------- #
+# checker — the real tampered invoice
+# --------------------------------------------------------------------------- #
+@pytest.mark.skipif(not TAMPERED.exists(), reason="tampered43.pdf not present")
+def test_real_invoice_flagged_with_three_findings():
+    rows = extract_content(TAMPERED.read_bytes(), "application/pdf").rows
+    res = check_rows(rows)
+    assert res.consistent is False
+    assert res.determinate is True
+    assert len(res.findings) >= 3            # 2 mismatches + ≥1 nonnumeric token
+
+    mism = {f.row_label: f for f in res.findings if f.kind == "row_mismatch"}
+    e2s = next(v for k, v in mism.items() if "Standard_E2s_v3" in (k or ""))
+    assert (e2s.claimed, e2s.expected, e2s.check) == ("37004.49", "374.49", "9.00 × 41.61")
+    e4s = next(v for k, v in mism.items() if "Standard_E4s_v3" in (k or ""))
+    assert (e4s.claimed, e4s.expected, e4s.check) == ("24019.69", "249.69", "3.00 × 83.23")
+
+    # the non-numeric token is caught
+    assert any(f.kind == "nonnumeric_token" and "6ffuy.00" in f.claimed
+               for f in res.findings)
+
+    # the genuinely-consistent control row is NOT a mismatch
+    assert not any("Standard_E32s_v3" in (f.row_label or "")
+                   and f.kind == "row_mismatch" for f in res.findings)
+
+
+# --------------------------------------------------------------------------- #
+# fusion floor — fires on False, not on None/True
+# --------------------------------------------------------------------------- #
+def _fuse(arith):
+    return fuse(
+        raw_soft=0.0, aggregate_confidence=1.0,
+        signature_authentic=False, npi_valid=None,
+        arithmetic_consistent=arith, cross_doc_reuse=False, config=CONFIG,
+    )
+
+
+def test_floor_fires_only_on_false():
+    floor = CONFIG.hard_rules.arithmetic_inconsistent_floor
+    assert _fuse(False).risk_score >= floor          # inconsistent → floor
+    assert _fuse(None).risk_score < floor            # indeterminate → no floor
+    assert _fuse(True).risk_score < floor            # consistent → no floor
+    assert _fuse(False).risk_band != "clear"         # band escalates
+
+
+# --------------------------------------------------------------------------- #
+# evaluate() populates arithmetic_consistent from rows (was always None before)
+# --------------------------------------------------------------------------- #
+def test_evaluate_populates_arithmetic_from_rows():
+    tampered = [{"rows": [_row(Item="X", Qty="9", Rate="41.61", Total="37004.49")]}]
+    assert evaluate(tampered, [])["arithmetic_consistent"] is False
+
+    clean = [{"rows": [_row(Item="X", Qty="2", Rate="10.00", Total="20.00")]}]
+    assert evaluate(clean, [])["arithmetic_consistent"] is True
+
+    # no rows, no amounts → indeterminate (None), so the floor won't fire
+    assert evaluate([{"amounts": []}], [])["arithmetic_consistent"] is None
+
+
+# --------------------------------------------------------------------------- #
+# 7.2 — findings surfaced in the fully_synthetic dict (the FindingsPanel data)
+# --------------------------------------------------------------------------- #
+def test_evaluate_carries_arithmetic_findings():
+    tampered = [{"rows": [
+        _row(Item="A", Qty="9", Rate="41.61", Total="37004.49"),
+        _row(Item="B", Qty="3", Rate="83.23", Total="24019.69"),
+    ]}]
+    out = evaluate(tampered, [])
+    findings = out["arithmetic_findings"]
+    assert len(findings) >= 2
+    f = findings[0]
+    assert {"kind", "page", "row_label", "claimed", "expected", "check"} <= set(f)
+    # clean doc → empty findings list (panel shows nothing)
+    assert evaluate([{"rows": [_row(Item="X", Qty="2", Rate="10.00", Total="20.00")]}],
+                    [])["arithmetic_findings"] == []
+
+
+# --------------------------------------------------------------------------- #
+# 7.3 — tolerance (rounding) + OCR-confidence routing
+# --------------------------------------------------------------------------- #
+def test_rounding_within_tolerance_is_consistent():
+    # 3 × 33.33 = 99.99, claimed 100.00 — a 0.01 rounding gap, not tampering.
+    res = check_rows([_row(Item="X", Qty="3", Rate="33.33", Total="100.00")])
+    assert res.consistent is True
+    assert res.findings == []
+
+
+def test_low_confidence_mismatch_does_not_hard_floor():
+    # same mismatch, but the row came from a garbled OCR scan (low confidence):
+    # evaluate must NOT assert a hard False (which floors at 0.6) — it routes to
+    # review instead (arithmetic_consistent=None, low_confidence flag set).
+    low = [{"rows": [{"cells": {"Item": "X", "Qty": "9", "Rate": "41.61",
+                                "Total": "37004.49"}, "page": 0, "confidence": 0.2}]}]
+    out = evaluate(low, [])
+    assert out["arithmetic_consistent"] is None        # not False → no hard floor
+    assert out["arithmetic_low_confidence"] is True
+    assert out["arithmetic_findings"]                  # still surfaced for the panel
+
+    # the floor stays off for the indeterminate result
+    assert _fuse(out["arithmetic_consistent"]).risk_score < \
+        CONFIG.hard_rules.arithmetic_inconsistent_floor
+
+
+def test_high_confidence_mismatch_still_hard_floors():
+    high = [{"rows": [{"cells": {"Item": "X", "Qty": "9", "Rate": "41.61",
+                                 "Total": "37004.49"}, "page": 0, "confidence": 1.0}]}]
+    out = evaluate(high, [])
+    assert out["arithmetic_consistent"] is False
+    assert out["arithmetic_low_confidence"] is False
+
+
+def test_forced_review_on_low_confidence_arithmetic():
+    from fdp.synthesis import _forced_review
+    forced, reason = _forced_review([], [], 1.0, arithmetic_low_confidence=True)
+    assert forced is True
+    assert "low-confidence extraction" in reason

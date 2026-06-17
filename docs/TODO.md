@@ -60,6 +60,42 @@ deterministic pipelines → synthesis → review/edge cases).
 - [x] `tests/test_e2e_stub.py`: POST→poll→full envelope across all formats
 - **Demo:** run the edge-case suite green; show the tamper-evident audit chain for one job.
 
+## Phase 6 — Real-weights (ForensicHub) transition (§7) — weight-free seams DONE
+Seams built now (no weights, no GPU — CLAUDE.md §0/§7):
+- [x] per-model `forensichub_key` in `registry._MODEL_CONFIGS` (single source)
+- [x] `models/configs/<key>.yaml` for all nine models + loader in `forensichub.py`
+- [x] `warmup()` resolves+validates config before the honest weight-load raise
+- [x] GPU-worker boot warmup hook (`worker/app.py`, `FDP_WARMUP_ON_BOOT`)
+- [x] registry↔settings backend resolution consistency (`_active_backend()`)
+- [x] `tests/test_forensichub_boundary.py`: selectable, fails-clean, config, parity
+
+Remaining (next session, requires a GPU + weights — DO NOT do in sandbox):
+- [ ] implement real `ForensicHubModel.infer()` (ImageInput→ForensicHub I/O,
+      NeuralOutput mapping incl. pixel_mask HxW float32 + MLLM rationale)
+- [ ] implement real weight load in `warmup()` from the YAML config
+- [ ] download weights per `models/WEIGHTS.md`; on-GPU end-to-end validation
+- **Demo:** with `FDP_MODEL_BACKEND=forensichub` on a GPU host, POST a real
+  image → poll → envelope with model-produced masks/rationales.
+
+### Phase 6 (Apple Silicon track) — `FDP_MODEL_BACKEND=mps` lean direct-PyTorch
+Real backend for Apple Silicon — runs the 6 light CNN/ViT detectors; the 3
+7B-class MLLMs fall back to the stub (16 GB budget). Plan:
+`~/.claude/plans/we-re-starting-phase-7-sleepy-gray.md`.
+- [x] `[mps]` optional extra (torch/torchvision/timm/einops/scipy) + `weights_dir`
+      setting + git-ignored `models/weights/`
+- [x] registry seam: `mps_capable` per model + `backend == "mps"` route
+      (light → `MpsForensicModel`, MLLM → stub); `tests/test_models.py` routing tests
+- [x] `models/mps.py`: `MpsForensicModel` + adapter framework + device resolver
+      (mps→cpu fallback) + `models/_jpeg_dct.py`; CAT-Net adapter scaffolded
+- [x] WEIGHTS.md M1/MPS section (setup, per-model weight sources, macOS-14 note)
+- [ ] **BLOCKER (GPU):** torch's MPS needs **macOS 14+**; this box is 13.6.7, so
+      MPS is unavailable → real models run on the M1 **CPU** (works, slower).
+      GPU acceleration needs a macOS upgrade. CPU path verified.
+- [ ] implement the 6 per-model adapters (CAT-Net first) + download weights +
+      end-to-end validation on `tampered.jpg` / `sample.png`
+- **Demo:** host-native `FDP_MODEL_BACKEND=mps`, POST a real image → real mask in
+  the envelope (CPU now; GPU once on macOS 14+).
+
 ---
 
 ## Kickoff prompt for Claude Code (session 1)

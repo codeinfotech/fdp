@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
+from fdp.synthesis.arithmetic import check_rows
 from fdp.synthesis.registry_client import ProviderRegistry, get_registry
 from fdp.synthesis.weights import load_weights
 
@@ -88,12 +89,35 @@ def evaluate(
 
     amounts: list[str] = []
     provider_ids: list[str] = []
+    rows: list[dict] = []
     for entry in extracted_content:
         amounts.extend(entry.get("amounts") or [])
         provider_ids.extend(entry.get("provider_ids") or [])
+        rows.extend(entry.get("rows") or [])
 
     npi_valid = validate_providers(list(dict.fromkeys(provider_ids)), registry)
-    arithmetic_consistent = check_arithmetic(amounts)
+
+    # §10.2.3 — structured row-level check (PHASE7 7.1) is the real signal:
+    # quantity × rate = total, non-numeric tokens, column incoherence. It only
+    # speaks when there is a checkable table (`determinate`); otherwise fall back
+    # to the flat subset-sum heuristic on extracted amounts. An indeterminate
+    # result stays None so the §10.4 floor does NOT fire on clean scans.
+    arith = check_rows(rows)
+    arithmetic_findings: list[dict] = []
+    arithmetic_low_confidence = False
+    if arith.determinate:
+        arithmetic_findings = [f.model_dump() for f in arith.findings]
+        # 7.3: an inconsistency seen only on low-confidence (e.g. garbled-OCR)
+        # rows is NOT asserted as a hard False (which would floor at 0.6). It is
+        # left indeterminate here and routed to human review by §10.5 instead, so
+        # a bad scan never reads "likely_forged" on extraction noise alone.
+        if not arith.consistent and arith.confidence < config.arithmetic.min_confidence:
+            arithmetic_consistent = None
+            arithmetic_low_confidence = True
+        else:
+            arithmetic_consistent = arith.consistent
+    else:
+        arithmetic_consistent = check_arithmetic(amounts)
 
     # Transparent decision rule (auditable, like fusion): registry failure is
     # the Reference's most reliable single signal; otherwise require diffusion
@@ -112,5 +136,12 @@ def evaluate(
         "aigc_score": aigc_score,
         "npi_valid": npi_valid,
         "arithmetic_consistent": arithmetic_consistent,
+        # PHASE7 7.2 — the self-justifying findings carried in the unfrozen
+        # fully_synthetic dict (row_label / claimed / expected / check / page),
+        # no coordinates. The review UI renders these as the FindingsPanel.
+        "arithmetic_findings": arithmetic_findings,
+        # PHASE7 7.3 — set when an inconsistency was downweighted for low
+        # extraction confidence; §10.5 turns this into a forced review.
+        "arithmetic_low_confidence": arithmetic_low_confidence,
         "verdict": verdict,
     }

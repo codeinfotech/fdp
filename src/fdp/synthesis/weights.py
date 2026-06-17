@@ -39,6 +39,12 @@ class CrossDocument(BaseModel):
     hamming_threshold: int = 8
 
 
+class Arithmetic(BaseModel):
+    abs_tol: float = 0.01
+    rel_tol: float = 0.01
+    min_confidence: float = 0.50
+
+
 class FusionConfig(BaseModel):
     method_weights: dict[str, float] = Field(default_factory=dict)
     default_weight: float = 0.8
@@ -49,6 +55,7 @@ class FusionConfig(BaseModel):
     bands: Bands = Field(default_factory=Bands)
     forced_review: ForcedReview = Field(default_factory=ForcedReview)
     cross_document: CrossDocument = Field(default_factory=CrossDocument)
+    arithmetic: Arithmetic = Field(default_factory=Arithmetic)
 
     def weight_for(self, forgery_method: str) -> float:
         return self.method_weights.get(forgery_method, self.default_weight)
