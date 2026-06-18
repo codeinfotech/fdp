@@ -27,7 +27,17 @@ from fdp.pipelines.common.perceptual_hash import (
     hamming_distance,
     is_reuse_hit,
 )
-from fdp.pipelines.jpeg import run_jpeg_cpu
+from fdp.pipelines.jpeg import (
+    _laundering_confidence_scale,
+    catnet as _catnet,
+    doctamper as _doctamper,
+    ela as _ela,
+    mantranet as _mantranet,
+    mllm_rationale as _mllm_rationale,
+    run_jpeg_cpu,
+    run_jpeg_neural,
+    trufor as _trufor,
+)
 from fdp.pipelines.pdf_structural import run_pdf_structural
 from fdp.pipelines.pdf_structural.embedded_images import extract_page_images
 from fdp.pipelines.png import run_png_cpu
@@ -35,10 +45,22 @@ from fdp.schemas.methods import ALL_FORGERY_METHODS, ForgeryMethod
 from fdp.store.blobs import LocalBlobStore
 from tests.fixture_builders import (
     FIXTURES,
+    build_ai_generated_pdf,
     build_clean_jpeg,
+    build_clean_single_font_pdf,
     build_edited_pdf,
+    build_exif_camera_no_captime_jpeg,
+    build_exif_datetime_mismatch_jpeg,
+    build_font_edited_pdf,
+    build_high_quality_jpeg,
+    build_hostile_editor_pdf,
+    build_laundered_jpeg,
+    build_localized_edit_pdf,
+    build_mixed_font_pdf,
+    build_orphaned_font_pdf,
     build_suspicious_png,
     build_tampered_jpeg,
+    build_tiny_jpeg,
 )
 
 
@@ -208,6 +230,327 @@ def test_module_error_never_fails_the_pipeline():
     assert handoffs == []
 
 
+# ---------------------------------------------------------------------------
+# PDF font analysis (pdf.font_analysis)
+# ---------------------------------------------------------------------------
+
+def test_font_analysis_clean_single_origin_scores_zero():
+    """Single-origin PDF with one Type1 font → no font inconsistencies detected."""
+    data = build_clean_single_font_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.font_analysis")
+    assert result.error is None
+    assert result.sub_score == 0.0
+    flag = result.evidence.metadata_flag
+    assert flag["coherent"] is True
+
+
+def test_font_analysis_mixed_origins_fires():
+    """PDF with Calibri/Carlito/Helvetica → mixed-origin signal fires."""
+    data = build_mixed_font_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.font_analysis")
+    assert result.error is None
+    assert result.sub_score > 0.3
+    assert result.evidence.metadata_flag["coherent"] is False
+    origins = result.evidence.metadata_flag["details"]["mixed_origins"]
+    # Calibri=word_windows, Carlito=libreoffice_linux, Helvetica=postscript_classic
+    assert len(origins) >= 2
+    assert "word_windows" in origins
+    assert "libreoffice_linux" in origins
+    assert "postscript_classic" in origins
+
+
+def test_font_analysis_embedding_inconsistency_fires():
+    """Mixed-font PDF has embedded subsets alongside an unembedded Helvetica."""
+    data = build_mixed_font_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.font_analysis")
+    inconsistent = result.evidence.metadata_flag["details"]["embedding_inconsistency"]
+    assert inconsistent
+    # Helvetica (F3) is used in content but not embedded
+    base_fonts = {e["base_font"] for e in inconsistent}
+    assert "Helvetica" in base_fonts
+
+
+def test_font_analysis_font_in_extra_revision_fires():
+    """Incremental-save PDF where /F2=Calibri was added in revision 2."""
+    data = build_font_edited_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.font_analysis")
+    assert result.error is None
+    hits = result.evidence.metadata_flag["details"]["fonts_in_extra_revisions"]
+    assert hits  # at least one font object in the extra revision
+    assert result.sub_score >= 0.7
+
+
+def test_font_analysis_orphaned_font_fires():
+    """PDF with /F2=Courier declared in Resources but never referenced by Tf."""
+    data = build_orphaned_font_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.font_analysis")
+    assert result.error is None
+    orphans = result.evidence.metadata_flag["details"]["orphaned_fonts"]
+    assert orphans
+    assert any(o["font"] == "F2" for o in orphans)
+    assert result.sub_score > 0.0
+
+
+def test_font_analysis_tampered43_catches_mixed_origins():
+    """Integration: tampered43.pdf (real fixture) has Word+LibreOffice+PostScript fonts."""
+    data = (FIXTURES / "tampered43.pdf").read_bytes()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.font_analysis")
+    assert result.error is None
+    assert result.sub_score > 0.3
+    details = result.evidence.metadata_flag["details"]
+    assert len(details["mixed_origins"]) >= 2
+    # Embedding inconsistency: Helvetica is unembedded while Calibri/Carlito are embedded
+    assert details["embedding_inconsistency"]
+
+
+def test_font_analysis_result_in_all_structural_modules(edited_pdf):
+    """pdf.font_analysis always runs alongside the other structural modules."""
+    results, _ = run_pdf_structural(edited_pdf, 0, document_level=True)
+    modules = {r.module for r in results}
+    assert "pdf.font_analysis" in modules
+
+
+def test_font_analysis_method_name_in_frozen_set():
+    assert ForgeryMethod.FONT_RESOURCE_TAMPERING in ALL_FORGERY_METHODS
+
+
+# ---------------------------------------------------------------------------
+# Online-editor / re-export forgery — the "Sejda flattening" gap
+# ---------------------------------------------------------------------------
+
+def test_classify_hostile_editor_known_and_bare_version():
+    from fdp.pipelines.pdf_structural.coding_style_rules import classify_hostile_editor
+    assert classify_hostile_editor("Sejda", None) == "Sejda"
+    assert classify_hostile_editor("iLovePDF", None) == "iLovePDF"
+    assert classify_hostile_editor("Smallpdf", None) == "Smallpdf"
+    # Sejda's real fingerprint: a bare version string with no tool name.
+    assert classify_hostile_editor("3.0.35 (5.1.21)", None) is not None
+
+
+def test_classify_hostile_editor_legit_producers_not_flagged():
+    """False-positive guard: real authoring tools name themselves → not hostile."""
+    from fdp.pipelines.pdf_structural.coding_style_rules import classify_hostile_editor
+    assert classify_hostile_editor("Microsoft Word for Microsoft 365", None) is None
+    assert classify_hostile_editor("LibreOffice 7.5", None) is None
+    assert classify_hostile_editor("Adobe PDF Library 17.0", None) is None
+    assert classify_hostile_editor("pdfTeX-1.40", None) is None
+
+
+def test_hostile_editor_producer_flagged_on_synthetic():
+    data = build_hostile_editor_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    producer = [r for r in results if r.module == "pdf.metadata_regex"
+                and r.forgery_method == ForgeryMethod.PRODUCER_TOOL_IDENTITY_FORGERY][0]
+    assert producer.evidence.metadata_flag["hostile_editor"]
+    assert producer.evidence.metadata_flag["coherent"] is False
+    assert producer.sub_score >= 0.7
+
+
+def test_missing_creationdate_with_moddate_is_flagged():
+    data = build_hostile_editor_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    timestamp = [r for r in results if r.module == "pdf.metadata_regex"
+                 and r.forgery_method == ForgeryMethod.METADATA_MANIPULATION][0]
+    assert "CreationDate missing" in timestamp.evidence.metadata_flag["observed"]
+    assert timestamp.sub_score >= 0.4
+
+
+def test_placeholder_subset_font_detected():
+    data = build_hostile_editor_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (font,) = _by_module(results, "pdf.font_analysis")
+    assert font.evidence.metadata_flag["details"]["placeholder_subsets"]
+    assert font.sub_score > 0.0
+
+
+def test_anomalous_fonts_for_localization_picks_placeholder():
+    from fdp.pipelines.pdf_structural.font_analysis import anomalous_fonts_for_localization
+    data = build_hostile_editor_pdf()
+    anomalous = anomalous_fonts_for_localization(data)
+    assert "AAAAAA+ArialMT" in anomalous
+
+
+def test_real_sejda_file_escalates_to_likely_forged(client, auth):
+    """Headline regression: the user's real Sejda-edited PDF must NOT read clear."""
+    data = (FIXTURES / "sejda_edited.pdf").read_bytes()
+    job_id = _post(client, auth, data, "claim.pdf")
+    result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
+    assert result["risk_band"] == "likely_forged"
+    # the hostile-editor hard rule is what defeats the dilution trap
+    modules = client.get(f"/v1/documents/{job_id}/modules", headers=auth).json()
+    producer = [m for m in modules["module_results"]
+                if m["module"] == "pdf.metadata_regex"
+                and m["forgery_method"] == ForgeryMethod.PRODUCER_TOOL_IDENTITY_FORGERY][0]
+    assert producer["evidence"]["metadata_flag"]["hostile_editor"]
+
+
+def test_localized_edit_coords_emitted_when_pdfplumber_available():
+    """Prong 2: a localized edit (unembedded placeholder font amid embedded text)
+    localizes to BYTE_OBJECT_RANGE coordinates."""
+    pytest.importorskip("pdfplumber")
+    data = build_localized_edit_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    (obj_tree,) = _by_module(results, "pdf.object_tree")
+    entries = obj_tree.evidence.byte_object_range or []
+    localized = [e for e in entries if e.get("kind") == "content_font_anomaly"]
+    assert localized, "expected the editor-inserted run to be localized"
+    e = localized[0]
+    assert e["page"] == 0
+    assert e["coords"] and len(e["coords"]) == 4
+    assert "placeholder" in (e["anomaly"] or "")
+    assert obj_tree.sub_score > 0.0
+
+
+def test_clean_pdf_no_hostile_editor_flag():
+    """Negative control: a clean single-font PDF raises no hostile-editor flag."""
+    data = build_clean_single_font_pdf()
+    results, _ = run_pdf_structural(data, 0, document_level=True)
+    for r in results:
+        if r.module == "pdf.metadata_regex":
+            assert not (r.evidence.metadata_flag or {}).get("hostile_editor")
+
+
+# ---------------------------------------------------------------------------
+# Born-digital / AI-generated PDF detection (generation engine + font tell)
+# ---------------------------------------------------------------------------
+
+def test_classify_generation_engine_known_producers():
+    from fdp.pipelines.pdf_structural.coding_style_rules import classify_generation_engine
+    assert classify_generation_engine("WeasyPrint 62.3", None) == "WeasyPrint"
+    assert classify_generation_engine("wkhtmltopdf 0.12", None) == "wkhtmltopdf"
+    assert classify_generation_engine("ReportLab PDF Library 3.6.12", None) == "ReportLab"
+    assert classify_generation_engine(None, "dompdf") == "dompdf"
+
+
+def test_classify_generation_engine_legit_producers_not_flagged():
+    """False-positive guard: real authoring tools must not be flagged as engines."""
+    from fdp.pipelines.pdf_structural.coding_style_rules import classify_generation_engine
+    assert classify_generation_engine("Microsoft Word for Microsoft 365", None) is None
+    assert classify_generation_engine("Adobe PDF Library 17.0", None) is None
+    assert classify_generation_engine("LibreOffice 7.5", None) is None
+    assert classify_generation_engine("Ghostscript 9.55.0", None) is None
+
+
+def test_generation_engine_flag_in_metadata_no_score_increase():
+    """Generation engine alone must NOT raise sub_score — corroboration required."""
+    from fdp.pipelines.pdf_structural.metadata_regex import run as run_meta
+    data = build_ai_generated_pdf()
+    results = run_meta(data)
+    producer_result = next(r for r in results
+                           if r.module == "pdf.metadata_regex"
+                           and "Producer" in (r.evidence.metadata_flag or {}).get("field", ""))
+    flag = producer_result.evidence.metadata_flag
+    # Engine label is attached
+    assert flag.get("generation_engine") == "WeasyPrint"
+    # Score NOT raised for engine alone (not a forgery signal without font tell)
+    assert producer_result.sub_score < 0.5
+
+
+def test_font_analysis_renderer_default_fonts_signal():
+    """font_analysis detects Nimbus/URW renderer-default fonts as Signal 7."""
+    from fdp.pipelines.pdf_structural.font_analysis import run as run_font
+    data = build_ai_generated_pdf()
+    result = run_font(data)
+    details = result.evidence.metadata_flag["details"]
+    assert details["renderer_default_fonts"], "expected Nimbus-Sans in renderer_default_fonts"
+    families = [e["family"] for e in details["renderer_default_fonts"]]
+    assert any("nimbus" in f for f in families)
+    assert result.sub_score > 0.0
+
+
+def test_font_analysis_real_invoice_renderer_defaults():
+    """The real insurance_invoice_example.pdf must fire the renderer_default_fonts signal."""
+    from fdp.pipelines.pdf_structural.font_analysis import run as run_font
+    path = FIXTURES / "ai_generated_invoice.pdf"
+    if not path.exists():
+        pytest.skip("ai_generated_invoice.pdf not present in fixtures")
+    data = path.read_bytes()
+    result = run_font(data)
+    details = result.evidence.metadata_flag["details"]
+    assert details["renderer_default_fonts"] or details["unembedded_composite_fonts"], \
+        "expected renderer_default_fonts or unembedded_composite_fonts"
+
+
+def test_born_digital_synthetic_requires_corroboration():
+    """_born_digital_synthetic() must require engine AND font tell (both, not either)."""
+    from fdp.synthesis import _born_digital_synthetic
+
+    def _meta_with_engine(engine):
+        return {"module": "pdf.metadata_regex", "evidence": {
+            "metadata_flag": {"generation_engine": engine}}}
+
+    def _font_with_tell(field):
+        return {"module": "pdf.font_analysis", "evidence": {
+            "metadata_flag": {"details": {field: [{"base_font": "Nimbus-Sans"}]}}}}
+
+    # Both → True
+    assert _born_digital_synthetic([
+        _meta_with_engine("WeasyPrint"),
+        _font_with_tell("renderer_default_fonts"),
+    ]) is True
+    assert _born_digital_synthetic([
+        _meta_with_engine("WeasyPrint"),
+        _font_with_tell("unembedded_composite_fonts"),
+    ]) is True
+
+    # Engine alone → False
+    assert _born_digital_synthetic([_meta_with_engine("WeasyPrint")]) is False
+
+    # Font tell alone → False
+    assert _born_digital_synthetic([_font_with_tell("renderer_default_fonts")]) is False
+
+    # Neither → False
+    assert _born_digital_synthetic([]) is False
+
+
+def test_ai_generated_invoice_headline_regression(client, auth):
+    """Headline regression: the real AI-generated invoice must score likely_forged."""
+    path = FIXTURES / "ai_generated_invoice.pdf"
+    if not path.exists():
+        pytest.skip("ai_generated_invoice.pdf not present in fixtures")
+    data = path.read_bytes()
+    job_id = _post(client, auth, data, "insurance_invoice.pdf")
+    result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
+    assert result["risk_band"] == "likely_forged", (
+        f"expected likely_forged but got {result['risk_band']} "
+        f"(score={result['risk_score']:.3f})"
+    )
+    assert result["fully_synthetic"]["verdict"] == "fully_synthetic_suspected"
+
+
+def test_discharge_pdf_not_flagged_as_born_digital_synthetic(client, auth):
+    """False-positive guard: a real PyFPDF-generated EHR doc must remain clean."""
+    path = FIXTURES / "discharge_13pg.pdf"
+    if not path.exists():
+        pytest.skip("discharge_13pg.pdf not present in fixtures")
+    data = path.read_bytes()
+    job_id = _post(client, auth, data, "discharge.pdf")
+    result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
+    # Must NOT be bumped to likely_forged by the born-digital rule
+    assert result["risk_band"] != "likely_forged" or result["risk_score"] < 0.85, (
+        f"discharge_13pg.pdf falsely flagged as born-digital synthetic "
+        f"(score={result['risk_score']:.3f}, band={result['risk_band']})"
+    )
+    assert result["fully_synthetic"]["verdict"] != "fully_synthetic_suspected", \
+        "discharge_13pg.pdf should not be fully_synthetic_suspected"
+
+
+def test_edited_pdf_not_flagged_as_born_digital_synthetic(client, auth, edited_pdf):
+    """False-positive guard: a Word-edited PDF must not trigger the born-digital rule."""
+    job_id = _post(client, auth, edited_pdf, "edited.pdf")
+    result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
+    # The edited PDF may score high for other reasons (structural edits)
+    # but must NOT be marked fully_synthetic_suspected
+    assert result["fully_synthetic"]["verdict"] != "fully_synthetic_suspected", \
+        "Word-edited PDF should not be fully_synthetic_suspected"
+
+
 def test_embedded_image_handoff_routes_by_codec():
     # scanned.pdf wraps a JPEG (DCTDecode): the handoff must extract the
     # ORIGINAL bitstream (starts with JPEG magic — never re-encoded).
@@ -271,6 +614,212 @@ def test_exif_absent_lowers_confidence(clean_jpeg, ctx):
     (result,) = [r for r in results if r.module == "jpeg.exif_metadata"]
     assert result.evidence.metadata_flag["coherent"] is True
     assert result.confidence <= 0.3  # nothing to cross-check
+
+
+# ---------------------------------------------------------------------------
+# JPEG EXIF edge cases (§9.2, §11)
+# ---------------------------------------------------------------------------
+
+def test_exif_datetime_reversed_flagged(ctx):
+    # ModifyDate earlier than DateTimeOriginal — hallmark of forged timestamp.
+    from fdp.pipelines.jpeg import exif_metadata
+    result = exif_metadata.run(build_exif_datetime_mismatch_jpeg(), ctx)
+    flag = result.evidence.metadata_flag
+    assert flag["coherent"] is False
+    assert "ModifyDate" in flag["observed"]
+    assert result.sub_score >= 0.6
+
+
+def test_exif_camera_model_without_capture_time_flagged(ctx):
+    # Camera model present but no DateTimeOriginal — partial EXIF strip.
+    from fdp.pipelines.jpeg import exif_metadata
+    result = exif_metadata.run(build_exif_camera_no_captime_jpeg(), ctx)
+    flag = result.evidence.metadata_flag
+    assert flag["coherent"] is False
+    assert "camera model" in flag["observed"]
+    assert result.sub_score >= 0.3
+
+
+# ---------------------------------------------------------------------------
+# JPEG neural module contracts — stub mode (§9.2, FDP_MODEL_BACKEND=stub)
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def laundered_jpeg() -> bytes:
+    return build_laundered_jpeg()
+
+
+@pytest.fixture(scope="module")
+def high_quality_jpeg() -> bytes:
+    return build_high_quality_jpeg()
+
+
+@pytest.fixture(scope="module")
+def tiny_jpeg() -> bytes:
+    return build_tiny_jpeg()
+
+
+def test_catnet_returns_pixel_mask_result(tampered_jpeg, ctx):
+    result = _catnet.run(tampered_jpeg, ctx)
+    assert result.module == "jpeg.catnet"
+    assert result.forgery_method == ForgeryMethod.DIRECT_PIXEL_EDIT_RESAVE
+    assert result.evidence.tag == "PIXEL_MASK"
+    assert 0.0 <= result.sub_score <= 1.0
+    assert 0.0 <= result.confidence <= 1.0
+    assert result.deterministic is False
+    assert result.error is None
+
+
+def test_doctamper_returns_pixel_mask_result(tampered_jpeg, ctx):
+    result = _doctamper.run(tampered_jpeg, ctx)
+    assert result.module == "jpeg.doctamper"
+    assert result.forgery_method == ForgeryMethod.TAMPERED_TEXT_JPEG
+    assert result.evidence.tag == "PIXEL_MASK"
+    assert 0.0 <= result.sub_score <= 1.0
+    assert 0.0 <= result.confidence <= 1.0
+    assert result.deterministic is False
+    assert result.error is None
+
+
+def test_mantranet_returns_pixel_mask_result(tampered_jpeg, ctx):
+    result = _mantranet.run(tampered_jpeg, ctx)
+    assert result.module == "jpeg.mantranet"
+    assert result.forgery_method == ForgeryMethod.COPY_MOVE
+    assert result.evidence.tag == "PIXEL_MASK"
+    assert 0.0 <= result.sub_score <= 1.0
+    assert 0.0 <= result.confidence <= 1.0
+    assert result.deterministic is False
+    assert result.error is None
+
+
+def test_trufor_returns_pixel_mask_result(tampered_jpeg, ctx):
+    result = _trufor.run(tampered_jpeg, ctx)
+    assert result.module == "jpeg.trufor"
+    assert result.forgery_method == ForgeryMethod.RECOMPRESSION_LAUNDERING
+    assert result.evidence.tag == "PIXEL_MASK"
+    assert 0.0 <= result.sub_score <= 1.0
+    assert 0.0 <= result.confidence <= 1.0
+    assert result.deterministic is False
+    assert result.error is None
+
+
+# ---------------------------------------------------------------------------
+# MLLM rationale (§9.2, §13)
+# ---------------------------------------------------------------------------
+
+def test_mllm_rationale_returns_tuple_and_sdifl_float(tampered_jpeg, ctx):
+    result, sdifl_score = _mllm_rationale.run(tampered_jpeg, ctx)
+    assert isinstance(sdifl_score, float)
+    assert 0.0 <= sdifl_score <= 1.0
+    assert result.module == "jpeg.mllm_rationale"
+    assert result.evidence.tag == "MASK_RATIONALE"
+    assert result.evidence.rationale  # non-empty written explanation
+
+
+def test_mllm_rationale_method_is_valid_frozen_name(tampered_jpeg, ctx):
+    # Stub seeding determines whether SDiFL crosses the trigger; either path is valid.
+    result, _ = _mllm_rationale.run(tampered_jpeg, ctx)
+    valid = {ForgeryMethod.AI_INPAINTING, ForgeryMethod.EXPLAINABLE_DETECTION}
+    assert result.forgery_method in valid
+    assert result.forgery_method in ALL_FORGERY_METHODS
+
+
+# ---------------------------------------------------------------------------
+# Laundering confidence scale (§9.2 recompression reality)
+# ---------------------------------------------------------------------------
+
+def test_laundering_scale_high_quality_is_1():
+    assert _laundering_confidence_scale(build_high_quality_jpeg()) == 1.0
+
+
+def test_laundering_scale_mid_quality_is_0_7():
+    # build_clean_jpeg() is q75 — mid-quality tier.
+    assert _laundering_confidence_scale(build_clean_jpeg()) == pytest.approx(0.7)
+
+
+def test_laundering_scale_low_quality_is_0_4():
+    # build_laundered_jpeg() is 3×q55 — deep laundering tier.
+    assert _laundering_confidence_scale(build_laundered_jpeg()) == pytest.approx(0.4)
+
+
+def test_catnet_confidence_downscaled_on_laundered_jpeg(ctx):
+    # Confidence×0.4 on laundered vs confidence×1.0 on high-quality.
+    # Stub confidence ∈ [0.55, 0.95]: max(laundered)=0.38 < min(high)=0.55 always.
+    laundered = _catnet.run(build_laundered_jpeg(), ctx, confidence_scale=0.4)
+    high = _catnet.run(build_high_quality_jpeg(), ctx, confidence_scale=1.0)
+    assert laundered.confidence < high.confidence
+
+
+def test_trufor_confidence_unaffected_by_laundering(laundered_jpeg, ctx):
+    # On a laundered JPEG, CAT-Net gets scale 0.4 applied; TruFor does not.
+    # CAT-Net confidence ∈ [0.22, 0.38]; TruFor ∈ [0.55, 0.95] — ranges never overlap.
+    results, _ = run_jpeg_neural(laundered_jpeg, ctx)
+    catnet_r = next(r for r in results if r.module == "jpeg.catnet")
+    trufor_r = next(r for r in results if r.module == "jpeg.trufor")
+    assert catnet_r.confidence < trufor_r.confidence
+
+
+# ---------------------------------------------------------------------------
+# Orchestrator: run_jpeg_cpu / run_jpeg_neural (§9.2)
+# ---------------------------------------------------------------------------
+
+def test_run_jpeg_cpu_returns_exactly_two_results(tampered_jpeg, ctx):
+    results = run_jpeg_cpu(tampered_jpeg, ctx)
+    assert len(results) == 2
+    assert {r.module for r in results} == {"jpeg.ela", "jpeg.exif_metadata"}
+
+
+def test_run_jpeg_neural_returns_five_results_and_float(tampered_jpeg, ctx):
+    results, sdifl = run_jpeg_neural(tampered_jpeg, ctx)
+    assert len(results) == 5
+    assert {r.module for r in results} == {
+        "jpeg.catnet", "jpeg.doctamper", "jpeg.mantranet",
+        "jpeg.trufor", "jpeg.mllm_rationale",
+    }
+    assert sdifl is None or isinstance(sdifl, float)
+
+
+def test_run_jpeg_cpu_isolates_module_error(ctx, monkeypatch):
+    # Invariant #7: a crashed ELA must not lose the EXIF result.
+    monkeypatch.setattr(_ela, "run", lambda d, c: (_ for _ in ()).throw(RuntimeError("sim")))
+    results = run_jpeg_cpu(build_clean_jpeg(), ctx)
+    assert len(results) == 2
+    ela_r = next(r for r in results if r.module == "jpeg.ela")
+    exif_r = next(r for r in results if r.module == "jpeg.exif_metadata")
+    assert ela_r.error is not None
+    assert ela_r.confidence == 0.0
+    assert exif_r.error is None
+
+
+def test_run_jpeg_neural_isolates_module_error(ctx, monkeypatch):
+    # Invariant #7: a crashed CAT-Net must not lose the other four neural results.
+    monkeypatch.setattr(_catnet, "run", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sim")))
+    results, _ = run_jpeg_neural(build_clean_jpeg(), ctx)
+    assert len(results) == 5
+    catnet_r = next(r for r in results if r.module == "jpeg.catnet")
+    others = [r for r in results if r.module != "jpeg.catnet"]
+    assert catnet_r.error is not None
+    assert catnet_r.confidence == 0.0
+    assert all(r.error is None for r in others)
+
+
+# ---------------------------------------------------------------------------
+# §11 edge cases: tiny image + corrupt bytes
+# ---------------------------------------------------------------------------
+
+def test_jpeg_pipeline_tiny_image_confidence_zero(tiny_jpeg, ctx):
+    # Neural size guard: image below 32px min → confidence=0, no spurious score.
+    result = _catnet.run(tiny_jpeg, ctx)
+    assert result.confidence == 0.0
+    assert result.error is not None  # size_guard reason recorded
+
+
+def test_jpeg_pipeline_corrupt_bytes_does_not_crash(ctx):
+    # Invariant #7 via orchestrator: corrupt input → error recorded, not raised.
+    results = run_jpeg_cpu(b"not a jpeg at all", ctx)
+    ela_r = next(r for r in results if r.module == "jpeg.ela")
+    assert ela_r.error is not None
+    assert ela_r.confidence == 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -408,7 +957,7 @@ def test_api_edited_pdf_full_structural_evidence(client, auth, edited_pdf):
     modules = client.get(f"/v1/documents/{job_id}/modules", headers=auth).json()
     names = {m["module"] for m in modules["module_results"]}
     assert {"pdf.object_tree", "pdf.xref_revisions", "pdf.metadata_regex",
-            "pdf.signature"} <= names
+            "pdf.signature", "pdf.font_analysis"} <= names
 
     result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
     index = result["evidence_index"]
