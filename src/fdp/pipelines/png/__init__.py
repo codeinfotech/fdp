@@ -52,7 +52,7 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
         )]
 
 
-def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float | None]:
+def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float]:
     """Neural half of the PNG pipeline (gpu queue, §7 adapter).
 
     Returns (module results, raw SDiFL diffusion signal for synthesis).
@@ -80,9 +80,11 @@ def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult
         except Exception as exc:
             results.append(errored_neural(module, method, tag, "png", ctx, exc))
 
-    aigc_signal: float | None = None
+    # SDiFL is signal-only here (§13): no ModuleResult, just the float for synthesis.
+    # Return 0.0 rather than None on failure so synthesis always gets a numeric value.
+    aigc_signal: float = 0.0
     try:
         aigc_signal = infer_model("SDiFL", data, ctx, "png").sub_score
     except Exception:
-        aigc_signal = None  # signal-only — no ModuleResult to mark errored
+        pass
     return results, aigc_signal

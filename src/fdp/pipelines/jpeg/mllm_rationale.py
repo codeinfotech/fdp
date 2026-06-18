@@ -32,34 +32,52 @@ SDIFL_MODEL = "SDiFL"
 
 
 def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float]:
-    """Returns (module result, raw SDiFL diffusion signal for synthesis)."""
+    """Returns (module result, raw SDiFL diffusion signal for synthesis).
+
+    SDiFL and ForgerySleuth are isolated: a ForgerySleuth failure never loses
+    the SDiFL signal (which synthesis needs for the forced-review decision).
+    """
+    from fdp.pipelines.common.neural import errored_neural
+
     trigger = load_weights().forced_review.aigc_trigger
 
-    sdifl = infer_model(SDIFL_MODEL, data, ctx, "jpeg")
-    diffusion_driven = sdifl.sub_score >= trigger
+    # SDiFL runs first and independently. If it fails, treat as no diffusion
+    # signal and continue — synthesis gets 0.0 rather than None.
+    sdifl_score: float = 0.0
+    try:
+        sdifl = infer_model(SDIFL_MODEL, data, ctx, "jpeg")
+        sdifl_score = sdifl.sub_score
+    except Exception:
+        pass
 
-    if diffusion_driven:
-        method = ForgeryMethod.AI_INPAINTING
-        rationale_prefix = (
-            f"SDiFL diffusion-signature signal {sdifl.sub_score:.2f} ≥ trigger "
-            f"{trigger:.2f} — AIForge-Doc collapse zone, score not trusted, "
-            "human review forced. "
-        )
-    else:
-        method = ForgeryMethod.EXPLAINABLE_DETECTION
-        rationale_prefix = ""
-
-    result = run_neural_module(
-        module=MODULE,
-        model_name=MLLM_MODEL,
-        forgery_method=method,
-        tag="MASK_RATIONALE",
-        pipeline="jpeg",
-        data=data,
-        ctx=ctx,
+    diffusion_driven = sdifl_score >= trigger
+    method = ForgeryMethod.AI_INPAINTING if diffusion_driven else ForgeryMethod.EXPLAINABLE_DETECTION
+    rationale_prefix = (
+        f"SDiFL diffusion-signature signal {sdifl_score:.2f} ≥ trigger "
+        f"{trigger:.2f} — AIForge-Doc collapse zone, score not trusted, "
+        "human review forced. "
+        if diffusion_driven else ""
     )
+
+    # ForgerySleuth wrapped separately so its failure doesn't lose sdifl_score.
+    try:
+        result = run_neural_module(
+            module=MODULE,
+            model_name=MLLM_MODEL,
+            forgery_method=method,
+            tag="MASK_RATIONALE",
+            pipeline="jpeg",
+            data=data,
+            ctx=ctx,
+        )
+    except Exception as exc:
+        result = errored_neural(MODULE, method, "MASK_RATIONALE", "jpeg", ctx, exc)
+
+    # Always write rationale text when the diffusion signal drove the finding,
+    # even if ForgerySleuth errored — so evidence.rationale carries the signal.
     if rationale_prefix:
         result.evidence.rationale = rationale_prefix + (result.evidence.rationale or "")
-        # The diffusion signal drives the finding, not the MLLM's own score.
-        result.sub_score = max(result.sub_score, sdifl.sub_score)
-    return result, sdifl.sub_score
+    if diffusion_driven and result.error is None:
+        result.sub_score = max(result.sub_score, sdifl_score)
+
+    return result, sdifl_score
