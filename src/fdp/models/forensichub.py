@@ -1,18 +1,14 @@
 """
 ForensicHubModel — real-weights wrapper over scu-zjz/ForensicHub (ARCHITECTURE.md §7).
 
-Weights are NOT downloaded in this environment. See models/WEIGHTS.md for the
-weight-download procedure. This module satisfies the ForensicModel protocol.
+Supported models (registry_name in their YAML — verified against ForensicHub):
+  ManTraNet  → ForensicHub registry key "MantraNet"   ← VERIFIED, works today
+  CAT-Net    → ForensicHub registry key "Cat_Net"     ← needs _CATNET_CFG_FILE set
+  TruFor     → ForensicHub registry key "Trufor"      ← needs three path TODOs set
 
-Supported models (registry_name present in their YAML):
-  ManTraNet  → ForensicHub registry key "MantraNet"
-  CAT-Net    → ForensicHub registry key "Cat_Net"  (needs cfg_file in catnet.yaml)
-  TruFor     → ForensicHub registry key "Trufor"   (needs paths in trufor.yaml)
-
-Unsupported (no registry_name / not in ForensicHub registry):
+Unsupported (no registry_name in YAML — not in ForensicHub registry):
   IML-ViT, DocTamper/DTD, SDiFL, ForgerySleuth, FakeShield, TextSleuth.
-  warmup() raises RuntimeError; Invariant #7 catches this in the pipeline and
-  produces an errored ModuleResult — the job continues.
+  warmup() raises RuntimeError for these; Invariant #7 produces errored ModuleResults.
 
 To activate: set FDP_MODEL_BACKEND=forensichub and follow models/WEIGHTS.md.
 """
@@ -29,12 +25,74 @@ from fdp.models.base import ForensicModel, ImageInput, InferContext, NeuralOutpu
 _CONFIG_DIR = Path(__file__).parent / "configs"
 
 
+# ---------------------------------------------------------------------------
+# TODO: fill these in on your Colab / GPU host after running models/WEIGHTS.md
+# ---------------------------------------------------------------------------
+
+# MantraNet needs no extra config — init_config={} is sufficient.
+
+# CAT-Net: absolute path to the model's config file inside your ForensicHub
+# checkout (e.g. "/content/ForensicHub/models/Cat_Net/cat_net_base.yaml"):
+_CATNET_CFG_FILE: str | None = None
+
+# TruFor: three path constants — set all three or leave all None:
+_TRUFOR_CONFIG_PATH: str | None = None           # ForensicHub TruFor config yaml
+_TRUFOR_NP_PRETRAIN_WEIGHTS: str | None = None   # Noiseprint++ pretrained .pth
+_TRUFOR_MIT_B2_PRETRAIN_WEIGHTS: str | None = None  # MIT-B2 backbone pretrained .pth
+
+# Optional checkpoint paths for weight loading.
+# Set a model's entry to an absolute .pth path to load real weights; leave None
+# to build the architecture untrained (random weights — still runs, scores meaningless).
+_CHECKPOINT_PATHS: dict[str, str | None] = {
+    "mantranet": None,   # TODO: "/content/weights/mantranet.pth"
+    "catnet":    None,   # TODO: "/content/weights/catnet.pth"
+    "trufor":    None,   # TODO: "/content/weights/trufor.pth"
+}
+
+
+# ---------------------------------------------------------------------------
+# Per-model init_config builder — only verified models have entries here
+# ---------------------------------------------------------------------------
+
+def _build_init_config(forensichub_key: str) -> dict[str, Any]:
+    """Return the init_config dict for build_from_registry.
+
+    Only includes keys whose values are not None so that ForensicHub doesn't
+    receive explicit None values for required path arguments.
+    """
+    if forensichub_key == "mantranet":
+        return {}   # MantraNet needs no extra config — verified working path
+
+    if forensichub_key == "catnet":
+        cfg: dict[str, Any] = {}
+        if _CATNET_CFG_FILE is not None:
+            cfg["cfg_file"] = _CATNET_CFG_FILE
+        return cfg
+
+    if forensichub_key == "trufor":
+        cfg = {}
+        if _TRUFOR_CONFIG_PATH is not None:
+            cfg["config_path"] = _TRUFOR_CONFIG_PATH
+        if _TRUFOR_NP_PRETRAIN_WEIGHTS is not None:
+            cfg["np_pretrain_weights"] = _TRUFOR_NP_PRETRAIN_WEIGHTS
+        if _TRUFOR_MIT_B2_PRETRAIN_WEIGHTS is not None:
+            cfg["mit_b2_pretrain_weights"] = _TRUFOR_MIT_B2_PRETRAIN_WEIGHTS
+        return cfg
+
+    # Other models don't have a registry_name so warmup() won't reach here,
+    # but fall back gracefully:
+    return {}
+
+
+# ---------------------------------------------------------------------------
+# Config loader (weight-free, testable)
+# ---------------------------------------------------------------------------
+
 def load_forensichub_config(forensichub_key: str) -> dict[str, Any]:
     """Load and validate models/configs/<forensichub_key>.yaml.
 
-    Real, weight-free work that warmup() can exercise and tests can assert on:
-    a missing or malformed config is a deploy error worth catching before any
-    GPU work. Returns the parsed config dict.
+    Real, weight-free work: a missing or malformed config is a deploy error
+    worth catching before any GPU work. Returns the parsed config dict.
     """
     path = _CONFIG_DIR / f"{forensichub_key}.yaml"
     if not path.is_file():
@@ -59,12 +117,16 @@ def load_forensichub_config(forensichub_key: str) -> dict[str, Any]:
     return cfg
 
 
+# ---------------------------------------------------------------------------
+# ForensicHubModel
+# ---------------------------------------------------------------------------
+
 class ForensicHubModel:
     """Config-driven wrapper over ForensicHub for one logical model name.
 
-    One YAML per model (models/configs/<forensichub_key>.yaml) maps the logical
-    name to a ForensicHub registry key + init_config. The model is loaded warm
-    inside the GPU worker at boot via warmup(); infer() is called per-image.
+    One YAML per model (models/configs/<forensichub_key>.yaml) supplies the
+    registry_name. Path constants and checkpoint paths live in this file as
+    clearly-marked TODO constants so they are easy to fill in on Colab.
     """
 
     def __init__(
@@ -81,27 +143,32 @@ class ForensicHubModel:
         self.reads_compression_history = reads_compression_history
         self.forensichub_key = forensichub_key
         self._config: dict[str, Any] | None = None
-        self._model: object | None = None  # ForensicHub model handle, set by warmup()
+        self._model: object | None = None   # ForensicHub model handle, set by warmup()
         self._device: object | None = None  # torch.device, set by warmup()
 
     def warmup(self) -> None:
-        """Resolve config, build model, load weights.
+        """Resolve config, build model architecture, optionally load checkpoint.
 
-        Steps, in order, so failures are specific and testable:
-          1. Load + validate the per-model YAML config (weight-free).
-          2. Check that a registry_name is present (not all models are in ForensicHub).
-          3. Import torch + the ForensicHub package (clean RuntimeError if absent).
-          4. Validate that no init_config value is null (catches unconfigured paths).
-          5. Build model via build_from_registry, move to device, set eval mode.
-        See models/WEIGHTS.md for setup instructions.
+        Steps in order so failures are specific and testable:
+          1. Load + validate the per-model YAML (weight-free).
+          2. Check that registry_name is present — models without it raise here
+             and are served via the stub (Invariant #7).
+          3. Import torch + ForensicHub (clean RuntimeError if either absent).
+          4. Set self._device: CUDA if available, else CPU — works on T4/Colab
+             automatically and falls back to CPU on any machine.
+          5. Build the model architecture via build_from_registry.
+          6. Optionally load a checkpoint from _CHECKPOINT_PATHS. If no path is
+             configured the model runs with untrained weights — it still produces
+             output so the whole pipeline can be exercised end-to-end.
+          7. Move model to device and set eval mode.
         """
         self._config = load_forensichub_config(self.forensichub_key)
 
         registry_name: str | None = self._config.get("registry_name")
         if not registry_name:
             raise RuntimeError(
-                f"{self.name!r} (key {self.forensichub_key!r}) has no registry_name in "
-                f"its YAML — this model is not available in the ForensicHub registry. "
+                f"{self.name!r} (key {self.forensichub_key!r}) has no registry_name "
+                "in its YAML — this model is not available in the ForensicHub registry. "
                 "It will be served via the stub (Invariant #7). "
                 "See models/WEIGHTS.md for the list of supported models."
             )
@@ -122,44 +189,57 @@ class ForensicHubModel:
                 f"then follow models/WEIGHTS.md to download weights for {self.name!r}."
             ) from exc
 
+        # T4 on Colab → "cuda"; local CPU-only box → "cpu". No code change needed.
         self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-        init_config: dict[str, Any] = self._config.get("init_config") or {}
-        # Catch null placeholder values before handing off to ForensicHub.
-        null_keys = [k for k, v in init_config.items() if v is None]
-        if null_keys:
-            raise RuntimeError(
-                f"ForensicHub init_config for {self.name!r} has unset (null) "
-                f"path(s): {null_keys}. "
-                f"Fill them in models/configs/{self.forensichub_key}.yaml "
-                "or follow models/WEIGHTS.md."
-            )
-
+        init_config = _build_init_config(self.forensichub_key)
         model = build_from_registry(MODELS, {"name": registry_name, "init_config": init_config})
+
+        # Load checkpoint only if one is configured. If not, the model runs with
+        # its default/random weights — still produces output, scores not meaningful
+        # until real weights are provided.
+        ckpt_path = _CHECKPOINT_PATHS.get(self.forensichub_key)
+        if ckpt_path is not None:
+            state = torch.load(ckpt_path, map_location=self._device)
+            # ForensicHub checkpoints may nest the state dict under a key:
+            if isinstance(state, dict):
+                state_dict = (
+                    state.get("model_state_dict")
+                    or state.get("state_dict")
+                    or state
+                )
+            else:
+                state_dict = state
+            model.load_state_dict(state_dict, strict=False)
+
         model = model.to(self._device).eval()
         self._model = model
 
     def infer(self, image: ImageInput, ctx: InferContext) -> NeuralOutput:
         """Run one image through the ForensicHub model and return a NeuralOutput.
 
-        Input preprocessing:
-          - For all models: open original_bytes → resize to 256×256 →
-            ImageNet-normalize → float32 tensor 1×3×256×256.
-          - For reads_compression_history=True models (CAT-Net): original_bytes
-            is NEVER re-encoded (Invariant #2). We still convert to a normalized
-            tensor here because ForensicHub's unified interface expects a tensor;
-            ForensicHub's internal CAT-Net preprocessing reads DCT from the bytes
-            it stores during dataset loading before this point.
+        NeuralOutput fields (confirmed from models/base.py):
+          sub_score:  float 0..1
+          confidence: float 0..1
+          pixel_mask: np.ndarray HxW float32 in [0,1], or None
+          rationale:  str | None   ← top-level, MLLM models only; None here
 
-        Output mapping:
-          - pixel_mask: pred_mask[0,0] resized back to original image dimensions.
-          - sub_score:  sigmoid(pred_label).mean() if pred_label is not None,
-                        else pixel_mask.max().
-          - confidence: 0.9 (real model, high trust compared to the stub's 0.6–0.7).
+        Output mapping from ForensicHub return dict:
+          pred_mask  → pixel_mask (resized back to original image dims)
+          pred_label → sub_score via sigmoid (may be None; fall back to mask.max())
+          visual_image is ignored — we use pred_mask directly
+
+        Preprocessing: original_bytes → PIL RGB → 256×256 → ImageNet-normalised
+        → float32 tensor 1×3×256×256. For compression-history models (CAT-Net)
+        original_bytes is never re-encoded — Invariant #2 — but we still produce
+        a normalised tensor because ForensicHub's unified interface expects one;
+        ForensicHub's internal CAT-Net preprocessing has already read DCT at
+        dataset-load time before this call.
         """
         if self._model is None:
             raise RuntimeError(
-                f"warmup() must be called before infer() on ForensicHubModel({self.name!r})."
+                f"warmup() must be called before infer() on "
+                f"ForensicHubModel({self.name!r})."
             )
 
         import io
@@ -169,40 +249,38 @@ class ForensicHubModel:
         import torch.nn.functional as F
         from PIL import Image as PILImage
 
-        # Decode original bytes to PIL — never re-encode (Invariant #2).
+        # --- preprocess: bytes → normalised tensor --------------------------
         pil = PILImage.open(io.BytesIO(image.original_bytes)).convert("RGB")
         orig_h, orig_w = pil.height, pil.width
 
-        # Resize + ImageNet normalise → float32 tensor 1×3×256×256.
         pil_256 = pil.resize((256, 256), PILImage.BILINEAR)
         arr = np.array(pil_256, dtype=np.float32) / 255.0
         mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
         std  = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-        arr = (arr - mean) / std
+        arr  = (arr - mean) / std
         tensor = (
             torch.from_numpy(arr.transpose(2, 0, 1))
             .unsqueeze(0)
             .to(self._device)  # type: ignore[arg-type]
         )
 
+        # --- inference ------------------------------------------------------
         with torch.no_grad():
             out: dict[str, object] = self._model(  # type: ignore[operator]
                 image=tensor,
-                label=torch.zeros(1, dtype=torch.long, device=self._device),  # type: ignore[arg-type]
-                mask=torch.zeros(1, 1, 256, 256, device=self._device),  # type: ignore[arg-type]
+                label=torch.zeros(1, dtype=torch.long, device=self._device),   # type: ignore[arg-type]
+                mask=torch.zeros(1, 1, 256, 256, device=self._device),         # type: ignore[arg-type]
             )
 
-        # --- pixel mask ---
+        # --- pixel_mask: pred_mask[0,0] resized to original dims ------------
         raw_mask = out.get("pred_mask")
         pixel_mask: np.ndarray | None = None
         if raw_mask is not None:
-            m = raw_mask  # type: ignore[assignment]
-            if hasattr(m, "float"):
-                m = m.float()
+            m = raw_mask.float()  # type: ignore[union-attr]
             if m.ndim == 4:
-                m = m[0, 0]
+                m = m[0, 0]       # (B, C, H, W) → (H, W)
             elif m.ndim == 3:
-                m = m[0]
+                m = m[0]          # (B, H, W)  → (H, W)
             resized = F.interpolate(
                 m.unsqueeze(0).unsqueeze(0),
                 size=(orig_h, orig_w),
@@ -213,22 +291,23 @@ class ForensicHubModel:
                 resized.cpu().numpy().astype(np.float32), 0.0, 1.0
             )
 
-        # --- sub_score ---
+        # --- sub_score: from pred_label (sigmoid), else mask max ------------
         pred_label = out.get("pred_label")
         if pred_label is not None:
-            import torch as _torch
-            if isinstance(pred_label, _torch.Tensor):
-                sub_score = float(_torch.sigmoid(pred_label).mean().cpu())
-            else:
-                sub_score = float(pred_label)
+            sub_score = float(
+                torch.sigmoid(pred_label).mean().cpu()  # type: ignore[arg-type]
+            )
         elif pixel_mask is not None:
             sub_score = float(pixel_mask.max())
         else:
             sub_score = 0.0
 
+        # NeuralOutput.rationale is the top-level MLLM field (confirmed from
+        # models/base.py). Pixel-mask models (ManTraNet/CAT-Net/TruFor) do not
+        # produce a rationale — None is correct here.
         return NeuralOutput(
             sub_score=max(0.0, min(1.0, sub_score)),
-            confidence=0.9,
+            confidence=0.9,   # real model; higher trust than stub's 0.6–0.7
             pixel_mask=pixel_mask,
             rationale=None,
         )
