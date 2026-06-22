@@ -31,6 +31,9 @@ from fdp.synthesis.weights import load_weights
 # parenthesised negatives. Letters are NOT allowed (that is check #2).
 _STRICT_NUMBER_RE = re.compile(r"^\(?[-+]?[$€£₹]?\d[\d,]*(?:\.\d+)?\)?%?$")
 _ALPHA_RE = re.compile(r"[A-Za-z]")
+# W2/1099-style form-box codes ("12a", "12b", "3c") are field identifiers, not
+# numeric-column violations — skip them in the nonnumeric_token check.
+_FORM_BOX_CODE_RE = re.compile(r"^\d{1,2}[a-dA-D]$")
 
 # Column-role resolution by normalized header name. Quantity is priority-ordered
 # (the column that multiplies rate to make the total). "billable" wins for the
@@ -94,7 +97,7 @@ def _numeric_columns(names: list[str], rows: list[dict]) -> set[str]:
         if not nonempty:
             continue
         parsed = sum(1 for v in nonempty if _parse(v) is not None)
-        if parsed >= len(nonempty) / 2:
+        if parsed / len(nonempty) >= 0.8:
             numeric.add(n)
     return numeric
 
@@ -152,7 +155,7 @@ def check_rows(
         # 2. non-numeric token in a numeric column (letters = unambiguous).
         for col in numeric_cols:
             val = (cells.get(col) or "").strip()
-            if val and _ALPHA_RE.search(val):
+            if val and _ALPHA_RE.search(val) and not _FORM_BOX_CODE_RE.match(val):
                 _flag(ArithmeticFinding(
                     kind="nonnumeric_token", page=page, row_label=label,
                     claimed=val, expected=None,
@@ -187,8 +190,16 @@ def check_rows(
     # Confidence of the verdict = the LEAST confident row that produced a finding
     # (7.3): a mismatch seen only on a garbled-OCR row should not hard-floor.
     confidence = min(flagged_conf) if flagged_conf else 1.0
+    # determinate=True only when a genuine invoice structure is present (a total
+    # column was resolved) OR findings are structural (row mismatch, negative
+    # values). A pure nonnumeric_token result on a form without a total column
+    # is indeterminate — do NOT apply the hard floor in fusion.
+    has_invoice_structure = total_col is not None or any(
+        f.kind in ("row_mismatch", "column_incoherent") for f in findings
+    )
     return ArithmeticResult(
-        consistent=not findings, determinate=True,
+        consistent=not findings,
+        determinate=bool(findings) and has_invoice_structure,
         confidence=confidence, findings=findings,
     )
 

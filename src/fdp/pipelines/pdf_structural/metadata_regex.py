@@ -20,11 +20,16 @@ import io
 import re
 from datetime import datetime, timedelta, timezone
 
-import pikepdf
+try:
+    import pikepdf
+except ImportError:  # optional native dep; PDF modules degrade per §11 if absent
+    pikepdf = None  # type: ignore[assignment]
 
 from fdp.pipelines.pdf_structural.coding_style_rules import (
     CLAIMED_GENERATOR_KEYWORDS,
     RULES,
+    classify_generation_engine,
+    classify_hostile_editor,
 )
 from fdp.pipelines.pdf_structural.xref_revisions import (
     expected_revisions,
@@ -90,16 +95,33 @@ def _timestamp_check(data: bytes) -> ModuleResult:
         if creation_tz and mod_tz and creation_tz != mod_tz:
             findings.append(f"timezone mismatch: created {creation_tz}, modified {mod_tz}")
             sub_score = max(sub_score, 0.4)
-        extra_saves = len(revision_boundaries(data)) > expected_revisions(data)
-        if mod == creation and extra_saves:
+        num_extra = len(revision_boundaries(data)) - expected_revisions(data)
+        if mod == creation and num_extra >= 2:
             findings.append(
                 "ModDate equals CreationDate but the xref chain shows extra save rounds"
             )
             sub_score = max(sub_score, 0.6)
+        elif mod == creation and num_extra == 1:
+            # A single incremental save is normal for Office/Excel exports that
+            # stamp creation and modification time identically. Flag softly.
+            findings.append(
+                "ModDate equals CreationDate with one incremental save "
+                "(possibly normal Office/Excel export)"
+            )
+            sub_score = max(sub_score, 0.2)
     elif creation_raw or mod_raw:
         if (creation_raw and creation is None) or (mod_raw and mod is None):
             findings.append("malformed PDF date string")
             sub_score = max(sub_score, 0.3)
+
+    # Re-export / "flatten" tell: a document carrying a ModDate but NO
+    # CreationDate. A normally-authored PDF stamps both at creation; an editor
+    # that re-emits the file (Sejda et al.) commonly writes only the modify
+    # time. Observed on the user's Sejda reproduction. Runs independently of the
+    # both-present comparison above.
+    if mod_raw and not creation_raw:
+        findings.append("ModDate present but CreationDate missing (re-export/flatten signature)")
+        sub_score = max(sub_score, 0.4)
 
     return ModuleResult(
         module="pdf.metadata_regex",
@@ -147,8 +169,28 @@ def _producer_check(data: bytes) -> ModuleResult:
 
     observed, votes = fingerprint_generator(data)
     claimed = _claimed_generator(producer, creator)
+    # Prong 1: was the file produced/flattened by a consumer/online PDF editor?
+    # This is the document-level "an editor was used" verdict and it drives the
+    # hostile-editor hard floor (synthesis/fusion.py) — the only signal that
+    # survives a full re-export, where no per-edit diff is recoverable.
+    hostile = classify_hostile_editor(producer, creator)
 
-    if claimed and observed and claimed != observed:
+    flag: dict = {
+        "field": "Producer",
+        "claimed": producer or creator,
+        "votes": votes,
+    }
+
+    if hostile:
+        coherent = False
+        observed_desc = (
+            f"produced/flattened by a consumer or online PDF editor: {hostile}. "
+            "Such tools re-export the file as one clean revision, erasing the "
+            "structural edit history — a localized diff may not be recoverable."
+        )
+        sub_score = 0.7
+        flag["hostile_editor"] = hostile
+    elif claimed and observed and claimed != observed:
         coherent = False
         observed_desc = f"coding-style fingerprint = {observed}"
         sub_score = 0.66
@@ -165,6 +207,17 @@ def _producer_check(data: bytes) -> ModuleResult:
         )
         sub_score = 0.0
 
+    flag["observed"] = observed_desc
+    flag["coherent"] = coherent
+
+    # Detect programmatic generation engines (WeasyPrint, wkhtmltopdf, etc.).
+    # This is NOT a standalone forgery signal — it is a soft label that
+    # synthesis._born_digital_synthetic() combines with a font tell to decide
+    # whether this is a born-digital AI/template document. Score unchanged here.
+    engine = classify_generation_engine(producer, creator)
+    if engine:
+        flag["generation_engine"] = engine
+
     return ModuleResult(
         module="pdf.metadata_regex",
         forgery_method=ForgeryMethod.PRODUCER_TOOL_IDENTITY_FORGERY,
@@ -173,13 +226,7 @@ def _producer_check(data: bytes) -> ModuleResult:
         sub_score=sub_score,
         confidence=0.9,
         deterministic=True,
-        evidence=Evidence(tag="METADATA_FLAG", metadata_flag={
-            "field": "Producer",
-            "claimed": producer or creator,
-            "observed": observed_desc,
-            "votes": votes,
-            "coherent": coherent,
-        }),
+        evidence=Evidence(tag="METADATA_FLAG", metadata_flag=flag),
     )
 
 

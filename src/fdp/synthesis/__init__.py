@@ -32,6 +32,46 @@ def _signature_authentic(module_results: list[dict]) -> bool:
     return False
 
 
+def _hostile_editor_detected(module_results: list[dict]) -> bool:
+    """§10.4 hard rule input: the file was produced/flattened by a consumer or
+    online PDF editor (Sejda, iLovePDF, …) or a bare-version re-export engine.
+
+    These tools re-emit the file as one clean revision, erasing the structural
+    edit trace the deterministic modules rely on, so the producer fingerprint is
+    the tamper signal. Surfaced by pdf.metadata_regex's producer check (Prong 1).
+    """
+    for m in module_results:
+        if m.get("module") != "pdf.metadata_regex":
+            continue
+        flag = (m.get("evidence") or {}).get("metadata_flag")
+        if flag and flag.get("hostile_editor"):
+            return True
+    return False
+
+
+def _born_digital_synthetic(module_results: list[dict]) -> bool:
+    """§10.4 hard rule input: the file was generated from scratch by a
+    programmatic generation engine (WeasyPrint, wkhtmltopdf, …) AND carries a
+    synthetic font tell (unembedded Type0/CID or renderer-default substitutes).
+
+    Both signals are required — the corroboration guard prevents false-positives
+    on legitimate PyFPDF/ReportLab-generated EHR documents that happen to use
+    these engines but carry normal, correctly-embedded fonts.
+    """
+    engine_detected = False
+    font_tell_detected = False
+    for m in module_results:
+        module = m.get("module", "")
+        flag = (m.get("evidence") or {}).get("metadata_flag") or {}
+        if module == "pdf.metadata_regex" and flag.get("generation_engine"):
+            engine_detected = True
+        if module == "pdf.font_analysis":
+            details = flag.get("details") or {}
+            if details.get("unembedded_composite_fonts") or details.get("renderer_default_fonts"):
+                font_tell_detected = True
+    return engine_detected and font_tell_detected
+
+
 def _synthesis_module_result(true_format: str | None, verdict: dict,
                              aigc_score: float | None) -> dict:
     """ModuleResult for a fully-synthetic-suspected verdict (frozen §10 names)."""
@@ -55,7 +95,8 @@ def _synthesis_module_result(true_format: str | None, verdict: dict,
 
 def _forced_review(module_results: list[dict], aigc_signals: list[dict],
                    aggregate_confidence: float,
-                   arithmetic_low_confidence: bool = False) -> tuple[bool, str | None]:
+                   arithmetic_low_confidence: bool = False,
+                   risk_band: str = "review") -> tuple[bool, str | None]:
     """§10.5 — MANDATORY. AI-inpainting suspected OR low-confidence aggregate OR
     a low-confidence arithmetic inconsistency → forced review regardless of where
     the point estimate lands. AIForge-Doc shows AUC 0.98 → 0.56 in the inpainting
@@ -72,6 +113,20 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
         reasons.append(
             "AI-inpainting suspected (AIForge-Doc collapse zone, AUC 0.98→0.56) "
             "— numeric score not trusted"
+        )
+
+    # The diffusion detector (SDiFL) was unavailable on this backend (e.g. mps —
+    # too large for 16 GB), so we are blind in EXACTLY the AIForge-Doc collapse
+    # zone. Per §10.5 we do not trust a clean reading there: route to a human
+    # rather than let a possibly AI-generated document pass as clear.
+    aigc_unavailable = bool(aigc_signals) and not any(
+        s.get("available", True) for s in aigc_signals
+    )
+    if aigc_unavailable and not aigc_hit and risk_band != "clear":
+        reasons.append(
+            "AIGC/diffusion detector (SDiFL) unavailable on this backend — "
+            "cannot rule out AI generation (AIForge-Doc collapse zone); "
+            "routed to review"
         )
     if aggregate_confidence < config.low_confidence_threshold:
         reasons.append(
@@ -142,7 +197,10 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     })
 
     # §10.2 fully-synthetic decision (SDiFL signal + registry + arithmetic)
-    synthetic = fully_synthetic.evaluate(job.extracted_content, job.aigc_signals)
+    born_digital = _born_digital_synthetic(module_results)
+    synthetic = fully_synthetic.evaluate(
+        job.extracted_content, job.aigc_signals, born_digital_synthetic=born_digital
+    )
     store.append_audit(job_id, "synthesis.fully_synthetic", synthetic)
     if synthetic["verdict"] == "fully_synthetic_suspected":
         module_results.append(_synthesis_module_result(
@@ -168,6 +226,8 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         npi_valid=synthetic["npi_valid"],
         arithmetic_consistent=synthetic["arithmetic_consistent"],
         cross_doc_reuse=real_reuse,
+        hostile_editor_detected=_hostile_editor_detected(module_results),
+        fully_synthetic_detected=born_digital,
         config=config,
     )
     store.append_audit(job_id, "synthesis.fusion", {
@@ -182,7 +242,8 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     # §10.5 forced human review — mandatory, regardless of point estimate
     forced, forced_reason = _forced_review(
         module_results, job.aigc_signals, fusion.aggregate_confidence,
-        arithmetic_low_confidence=synthetic.get("arithmetic_low_confidence", False))
+        arithmetic_low_confidence=synthetic.get("arithmetic_low_confidence", False),
+        risk_band=fusion.risk_band)
 
     status = "needs_review" if (forced or fusion.risk_band == "review") else "completed"
     completed_at = datetime.now(timezone.utc)

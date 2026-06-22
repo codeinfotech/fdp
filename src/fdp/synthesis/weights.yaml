@@ -23,22 +23,23 @@ method_weights:
   "Digital signature bypass": 0.7
   "Metadata manipulation": 0.8
   "Producer-tool identity forgery": 0.8
+  "Font resource tampering": 0.8   # font-origin/embedding inconsistency (re-export tell)
   "Embedded image tampering": 1.0
   "Print-and-rescan laundering": 1.0
   # JPEG
   "Direct pixel edit + re-save": 1.0
   "Splicing": 1.0
-  "Copy-move": 0.9
-  "Tampered text in document JPEG": 1.1
+  "Copy-move": 0.4
+  "Tampered text in document JPEG": 0.6
   "Recompression laundering": 0.7   # degraded precision by definition (§9.2)
   "EXIF metadata forgery": 0.8
   "AI inpainting / generative fill": 0.9
   "Explainable / investigator-ready detection": 0.8
   # PNG
-  "Object removal + background cloning": 0.9
+  "Object removal + background cloning": 0.4
   "CFA / Bayer pattern disruption": 0.7
   "PNG metadata / chunk tampering": 0.8
-  "Tampered text in document PNG": 1.1
+  "Tampered text in document PNG": 0.5
   # Synthesis
   "Fully AI-generated PDF": 1.2
   "Fully synthetic document image": 1.2
@@ -57,6 +58,16 @@ hard_rules:
   invalid_npi_floor: 0.8            # provider registry lookup fails
   arithmetic_inconsistent_floor: 0.6
   cross_doc_reuse_floor: 0.7        # reuse may override the signature ceiling
+  hostile_editor_floor: 0.85        # consumer/online editor / re-export engine
+                                    # (the "Sejda flattening" class) -> likely_forged.
+                                    # A hard rule because a flattened re-export makes
+                                    # the structural modules score a confident 0, which
+                                    # otherwise dilutes the editor signal to "clear".
+  fully_synthetic_floor: 0.85      # born-digital generation engine (WeasyPrint etc.)
+                                    # + synthetic font tell (unembedded Type0/CID or
+                                    # renderer-default Nimbus/URW fonts) -> likely_forged.
+                                    # Corroboration required: engine alone does NOT fire
+                                    # (false-positive guard for legitimate PyFPDF EHR docs).
 
 # Conservative monotone calibration curve (§10.4.3) — piecewise-linear control
 # points [raw, calibrated]. Mid-range is compressed and the top never reaches
