@@ -166,6 +166,17 @@ def _used_fonts_on_page(page: pikepdf.Page) -> set[str]:
     return used
 
 
+def _descriptor_has_fontfile(pdf: pikepdf.Pdf, desc: pikepdf.Object | None) -> bool:
+    """True if a /FontDescriptor carries an embedded font program (/FontFile*)."""
+    if desc is None:
+        return False
+    if desc.is_indirect:
+        desc = pdf.get_object(desc.objgen)
+    return any(
+        desc.get(k) is not None for k in ("/FontFile", "/FontFile2", "/FontFile3")
+    )
+
+
 def _font_info(pdf: pikepdf.Pdf, fo: pikepdf.Object) -> dict:
     """Extract font metadata from a font dictionary object."""
     if fo.is_indirect:
@@ -174,15 +185,21 @@ def _font_info(pdf: pikepdf.Pdf, fo: pikepdf.Object) -> dict:
     base_clean = _clean_base_font(base_raw)
     subtype = str(fo.get("/Subtype", "")).lstrip("/")
     has_desc = fo.get("/FontDescriptor") is not None
-    embedded = False
-    if has_desc:
-        desc = fo.get("/FontDescriptor")
-        if desc.is_indirect:
-            desc = pdf.get_object(desc.objgen)
-        embedded = any(
-            desc.get(k) is not None
-            for k in ["/FontFile", "/FontFile2", "/FontFile3"]
-        )
+    embedded = _descriptor_has_fontfile(pdf, fo.get("/FontDescriptor"))
+    # Type0 (composite/CID) fonts — the standard way modern Word/Office embeds
+    # fonts — carry the FontFile on the DESCENDANT CIDFont's descriptor, not the
+    # top-level font dict. Without this, every Word-embedded subset (BCDEEE+Calibri)
+    # is misread as unembedded → false "re-export anomaly" + a wall of boxes.
+    if not embedded and subtype == "Type0":
+        df = fo.get("/DescendantFonts")
+        if df is not None:
+            try:
+                cid = df[0]
+                if cid.is_indirect:
+                    cid = pdf.get_object(cid.objgen)
+                embedded = _descriptor_has_fontfile(pdf, cid.get("/FontDescriptor"))
+            except Exception:
+                pass
     return {
         "base_font": base_clean,
         "base_font_raw": base_raw.lstrip("/"),

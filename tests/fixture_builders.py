@@ -184,17 +184,27 @@ def build_mixed_font_pdf() -> bytes:
             Encoding=pikepdf.Name("/Identity-H"),
             DescendantFonts=pikepdf.Array([cidfont]),
         ))
-        # Helvetica — classic Type1, no FontDescriptor, no embedding
+        # Helvetica — classic Type1 base-14, no FontDescriptor, no embedding.
+        # Legal unembedded (whitelisted) → exercises the mixed-origin signal only.
         f_helv = pdf.make_indirect(pikepdf.Dictionary(
             Type=pikepdf.Name("/Font"),
             Subtype=pikepdf.Name("/Type1"),
             BaseFont=pikepdf.Name("/Helvetica"),
         ))
+        # ProprietarySans — a genuinely-unembedded NON-standard font (not base-14,
+        # no FontDescriptor). This is the real embedding-inconsistency tell: a
+        # custom font used but not embedded alongside embedded ones.
+        f_prop = pdf.make_indirect(pikepdf.Dictionary(
+            Type=pikepdf.Name("/Font"),
+            Subtype=pikepdf.Name("/Type1"),
+            BaseFont=pikepdf.Name("/ProprietarySans"),
+        ))
 
         content = (
             b"BT /F1 12 Tf 100 700 Td (Word text in Calibri) Tj "
             b"/F2 12 Tf 0 -20 Td (LibreOffice text in Carlito) Tj "
-            b"/F3 12 Tf 0 -20 Td (Classic text in Helvetica) Tj ET"
+            b"/F3 12 Tf 0 -20 Td (Classic text in Helvetica) Tj "
+            b"/F4 12 Tf 0 -20 Td (Custom text in ProprietarySans) Tj ET"
         )
         page_dict = pdf.make_indirect(pikepdf.Dictionary(
             Type=pikepdf.Name("/Page"),
@@ -204,6 +214,7 @@ def build_mixed_font_pdf() -> bytes:
                     "/F1": f_calibri,
                     "/F2": f_carlito,
                     "/F3": f_helv,
+                    "/F4": f_prop,
                 })
             ),
             Contents=pdf.make_indirect(pdf.make_stream(content)),

@@ -128,7 +128,10 @@ def test_xref_revisions_counts_the_extra_save_round(edited_pdf):
     assert chain["xref_revisions"] == 2
     assert chain["expected_revisions"] == 1
     assert chain["changed_objects"]
-    assert result.sub_score > 0.4
+    # A single extra save (extra=1) is softly scored 0.30: one incremental update
+    # is normal for Office/Excel exports and must not hit the arithmetic floor.
+    # Multiple extra saves escalate (0.15 + 0.15*extra).
+    assert result.sub_score == 0.3
 
 
 def test_clean_pdf_is_quiet():
@@ -262,15 +265,23 @@ def test_font_analysis_mixed_origins_fires():
 
 
 def test_font_analysis_embedding_inconsistency_fires():
-    """Mixed-font PDF has embedded subsets alongside an unembedded Helvetica."""
+    """Mixed-font PDF has embedded subsets alongside an unembedded non-standard font.
+
+    A base-14 Helvetica left unembedded is legal (whitelisted) and a Type0 font
+    embedded via its descendant CIDFont is correctly embedded — neither is an
+    anomaly. The real tell is a custom (non-standard) font used but not embedded.
+    """
     data = build_mixed_font_pdf()
     results, _ = run_pdf_structural(data, 0, document_level=True)
     (result,) = _by_module(results, "pdf.font_analysis")
     inconsistent = result.evidence.metadata_flag["details"]["embedding_inconsistency"]
     assert inconsistent
-    # Helvetica (F3) is used in content but not embedded
+    # ProprietarySans (F4) is used in content but not embedded and not base-14
     base_fonts = {e["base_font"] for e in inconsistent}
-    assert "Helvetica" in base_fonts
+    assert "ProprietarySans" in base_fonts
+    # base-14 Helvetica and descendant-embedded Carlito must NOT be flagged
+    assert "Helvetica" not in base_fonts
+    assert "Carlito" not in base_fonts
 
 
 def test_font_analysis_font_in_extra_revision_fires():
@@ -297,7 +308,12 @@ def test_font_analysis_orphaned_font_fires():
 
 
 def test_font_analysis_tampered43_catches_mixed_origins():
-    """Integration: tampered43.pdf (real fixture) has Word+LibreOffice+PostScript fonts."""
+    """Integration: tampered43.pdf (real fixture) has Word+LibreOffice+PostScript fonts.
+
+    The file is correctly all-embedded (Carlito embedded via descendant CIDFont,
+    Helvetica is whitelisted base-14), so the tamper signal here is MIXED ORIGINS
+    — content pasted across three generator families — not embedding inconsistency.
+    """
     data = (FIXTURES / "tampered43.pdf").read_bytes()
     results, _ = run_pdf_structural(data, 0, document_level=True)
     (result,) = _by_module(results, "pdf.font_analysis")
@@ -305,8 +321,6 @@ def test_font_analysis_tampered43_catches_mixed_origins():
     assert result.sub_score > 0.3
     details = result.evidence.metadata_flag["details"]
     assert len(details["mixed_origins"]) >= 2
-    # Embedding inconsistency: Helvetica is unembedded while Calibri/Carlito are embedded
-    assert details["embedding_inconsistency"]
 
 
 def test_font_analysis_result_in_all_structural_modules(edited_pdf):
