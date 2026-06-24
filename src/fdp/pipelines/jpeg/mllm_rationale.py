@@ -31,22 +31,31 @@ MLLM_MODEL = "ForgerySleuth"   # shared MLLM instance — see §9.4
 SDIFL_MODEL = "SDiFL"
 
 
-def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float]:
+def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float | None]:
     """Returns (module result, raw SDiFL diffusion signal for synthesis).
 
     SDiFL and ForgerySleuth are isolated: a ForgerySleuth failure never loses
     the SDiFL signal (which synthesis needs for the forced-review decision).
+    The returned signal is None when SDiFL is UNAVAILABLE on this backend (e.g.
+    mps — it does not fit 16 GB), so synthesis does not read its absence as clean.
     """
     from fdp.pipelines.common.neural import errored_neural
 
     trigger = load_weights().forced_review.aigc_trigger
 
-    # SDiFL runs first and independently. If it fails, treat as no diffusion
-    # signal and continue — synthesis gets 0.0 rather than None.
+    # SDiFL runs first and independently. sdifl_score (local, for the rationale/
+    # method choice) stays 0.0 on failure OR unavailability; sdifl_signal (returned
+    # to synthesis) is None ONLY when the detector was unavailable — distinct from
+    # a 0.0 "ran, no diffusion signal".
     sdifl_score: float = 0.0
+    sdifl_signal: float | None = 0.0
     try:
         sdifl = infer_model(SDIFL_MODEL, data, ctx, "jpeg")
-        sdifl_score = sdifl.sub_score
+        if sdifl.unavailable:
+            sdifl_signal = None
+        else:
+            sdifl_score = sdifl.sub_score
+            sdifl_signal = sdifl.sub_score
     except Exception:
         pass
 
@@ -80,4 +89,4 @@ def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float]:
     if diffusion_driven and result.error is None:
         result.sub_score = max(result.sub_score, sdifl_score)
 
-    return result, sdifl_score
+    return result, sdifl_signal

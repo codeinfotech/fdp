@@ -23,6 +23,9 @@ class HardRules(BaseModel):
     invalid_npi_floor: float = 0.8
     arithmetic_inconsistent_floor: float = 0.6
     cross_doc_reuse_floor: float = 0.7
+    hostile_editor_floor: float = 0.85     # consumer/online editor / re-export engine
+    fully_synthetic_floor: float = 0.85   # born-digital engine + synthetic font tell
+    care_critical_floor: float = 0.65     # CARE critical rule fired (GST math, QR, words≠figures)
 
 
 class Bands(BaseModel):
@@ -33,6 +36,7 @@ class Bands(BaseModel):
 class ForcedReview(BaseModel):
     aigc_trigger: float = 0.50
     low_confidence_threshold: float = 0.40
+    text_tamper_trigger: float = 0.85  # DocTamper/DTD high fire → route to human (§10.5)
 
 
 class CrossDocument(BaseModel):

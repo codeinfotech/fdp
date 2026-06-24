@@ -78,6 +78,8 @@ class JobRecord(BaseModel):
     resubmissions: list[dict] = Field(default_factory=list)  # dedupe hits (§6/§9)
     created_at: datetime = Field(default_factory=_utcnow)
     completed_at: datetime | None = None
+    # CARE: optional external policy master record — enables needs_reference rules.
+    reference_record: dict | None = None
 
 
 class AuditEvent(BaseModel):

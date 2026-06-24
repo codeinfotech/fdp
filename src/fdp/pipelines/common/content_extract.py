@@ -82,6 +82,13 @@ class ExtractedContent(BaseModel):
     # ModDate) — populated for PDF documents; empty for image inputs.  Feeds the
     # CARE metadata-analysis rules (rules 1–11) without requiring a re-parse.
     pdf_docinfo: dict = Field(default_factory=dict)
+    # Word-level bounding boxes from OCR, restricted to numeric/amount tokens
+    # (no raw prose — PII-safe).  Each entry: {text, x0, y0, x1, y1} in pixel
+    # space (top-left origin).  Empty for PDF text layer and when OCR unavailable.
+    # Feeds arithmetic-finding box overlays in the review UI for image documents.
+    word_bboxes: list[dict] = Field(default_factory=list)
+    img_width: int | None = None   # source image pixel width (OCR path only)
+    img_height: int | None = None  # source image pixel height (OCR path only)
 
 
 def non_latin_ratio(text: str) -> float:
@@ -110,7 +117,8 @@ def npi_checksum_valid(npi: str) -> bool:
     return total % 10 == 0
 
 
-def _ocr_paddle(data: bytes) -> str | None:
+def _ocr_paddle(data: bytes) -> tuple[str, list[dict], int | None, int | None] | None:
+    """Returns (text, word_bboxes, img_width, img_height) or None on failure."""
     try:
         from paddleocr import PaddleOCR  # heavy import, guarded
     except ImportError:
@@ -118,24 +126,52 @@ def _ocr_paddle(data: bytes) -> str | None:
     import numpy as np
     from PIL import Image
 
-    arr = np.asarray(Image.open(io.BytesIO(data)).convert("RGB"))
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img_w, img_h = img.width, img.height
+    arr = np.asarray(img)
     ocr = PaddleOCR(use_angle_cls=True, show_log=False)
     result = ocr.ocr(arr, cls=True)
-    lines = []
+    lines: list[str] = []
+    bboxes: list[dict] = []
     for page in result or []:
         for entry in page or []:
-            lines.append(entry[1][0])
-    return "\n".join(lines)
+            text: str = entry[1][0]
+            lines.append(text)
+            # entry[0] is a clockwise quad: [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
+            quad = entry[0]
+            xs = [p[0] for p in quad]
+            ys = [p[1] for p in quad]
+            bboxes.append({"text": text, "x0": min(xs), "y0": min(ys),
+                           "x1": max(xs), "y1": max(ys)})
+    return "\n".join(lines), bboxes, img_w, img_h
 
 
-def _ocr_tesseract(data: bytes) -> str | None:
+def _ocr_tesseract(data: bytes) -> tuple[str, list[dict], int | None, int | None] | None:
+    """Returns (text, word_bboxes, img_width, img_height) or None on failure."""
     try:
         import pytesseract
         from PIL import Image
     except ImportError:
         return None
     try:
-        return pytesseract.image_to_string(Image.open(io.BytesIO(data)))
+        img = Image.open(io.BytesIO(data))
+        img_w, img_h = img.width, img.height
+        text = pytesseract.image_to_string(img)
+        bboxes: list[dict] = []
+        try:
+            data_dict = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT)
+            for i, word in enumerate(data_dict["text"]):
+                if not word.strip():
+                    continue
+                x = data_dict["left"][i]
+                y = data_dict["top"][i]
+                w = data_dict["width"][i]
+                h = data_dict["height"][i]
+                bboxes.append({"text": word, "x0": x, "y0": y,
+                               "x1": x + w, "y1": y + h})
+        except Exception:
+            pass
+        return text, bboxes, img_w, img_h
     except Exception:
         return None
 
@@ -329,12 +365,32 @@ def parse_fields(text: str) -> tuple[list[str], list[str], list[str]]:
     return amounts, dates, list(dict.fromkeys(provider_ids))
 
 
+_NUMERIC_WORD_RE = re.compile(
+    r"^\(?[$€£₹]?[\d,]+(?:\.\d+)?\)?%?$"
+)
+
+
+def _filter_numeric_bboxes(bboxes: list[dict]) -> list[dict]:
+    """Keep only bboxes whose text looks like a numeric/amount token.
+    Discards prose words — keeps only digits/currency so nothing PII-sensitive
+    is stored in the extracted-content record."""
+    out = []
+    for b in bboxes:
+        t = (b.get("text") or "").strip()
+        if t and _NUMERIC_WORD_RE.match(t) and any(c.isdigit() for c in t):
+            out.append(b)
+    return out
+
+
 def extract_content(
     data: bytes, true_format: str, page_index: int | None = None
 ) -> ExtractedContent:
     text, engine = "", "none"
     rows: list[LineItemRow] = []
     pdf_docinfo: dict = {}
+    word_bboxes: list[dict] = []
+    img_width: int | None = None
+    img_height: int | None = None
     try:
         if true_format == "application/pdf":
             text, engine = _pdf_text(data, page_index), "pdf_text_layer"
@@ -353,13 +409,17 @@ def extract_content(
             except Exception:
                 pass
         else:
-            paddle_text = _ocr_paddle(data)
-            if paddle_text is not None:
-                text, engine = paddle_text, "paddleocr"
+            paddle_result = _ocr_paddle(data)
+            if paddle_result is not None:
+                text, raw_bboxes, img_width, img_height = paddle_result
+                word_bboxes = _filter_numeric_bboxes(raw_bboxes)
+                engine = "paddleocr"
             else:
-                tess_text = _ocr_tesseract(data)
-                if tess_text is not None:
-                    text, engine = tess_text, "tesseract"
+                tess_result = _ocr_tesseract(data)
+                if tess_result is not None:
+                    text, raw_bboxes, img_width, img_height = tess_result
+                    word_bboxes = _filter_numeric_bboxes(raw_bboxes)
+                    engine = "tesseract"
     except Exception:
         # OCR/extraction failure degrades to empty fields — never a crash (§11).
         text, engine = "", "none"
@@ -372,4 +432,7 @@ def extract_content(
         non_latin_ratio=ratio,
         locale_flagged=ratio >= _LOCALE_NON_LATIN_THRESHOLD,
         pdf_docinfo=pdf_docinfo,
+        word_bboxes=word_bboxes,
+        img_width=img_width,
+        img_height=img_height,
     )

@@ -24,6 +24,7 @@
 | `signature.py` | `Digital signature bypass` | `SIGNATURE_FLAG` |
 | `embedded_images.py` | `Embedded image tampering` | (handoff → PIXEL_MASK) |
 | `embedded_images.py` | `Print-and-rescan laundering` | (handoff → PIXEL_MASK) |
+| `font_analysis.py` | `Font resource tampering` | `METADATA_FLAG` |
 
 ## JPEG Pipeline (§9.2)
 

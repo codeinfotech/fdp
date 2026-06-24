@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from typing import Final
 
 from fdp.config import settings
@@ -19,6 +20,16 @@ from fdp.models.base import ForensicModel
 
 _log = logging.getLogger(__name__)
 _mllm_stub_warned: set[str] = set()
+
+# Cache model instances per (logical_name, backend). get_model() rebuilt a fresh
+# instance every call, and real backends cache loaded weights only on the
+# instance (MpsForensicModel._handle) — so without this, EVERY inference reloads
+# weights from disk, which made heavy nets (ManTraNet, TruFor) blow the per-module
+# timeout. Reusing the instance loads weights once and keeps them warm. Keyed by
+# backend too so an env switch (mostly in tests) yields a correctly-rebuilt model.
+# Guarded by a lock: the eager path infers inside a ThreadPoolExecutor (neural.py).
+_instance_cache: dict[tuple[str, str], ForensicModel] = {}
+_instance_cache_lock = threading.Lock()
 
 
 def _warn_mllm_stubbed(logical_name: str) -> None:
@@ -106,7 +117,7 @@ _MODEL_CONFIGS: dict[str, dict] = {
         "requires_gpu": True,
         "reads_compression_history": False,
         "forensichub_key": "sdifl",
-        "mps_capable": True,
+        "mps_capable": False,   # SD3-based (~2.5 B params, ~10 GB) — does not fit 16 GB M1
     },
     "ForgerySleuth": {
         "accepts": frozenset({"jpeg", "png"}),
@@ -144,11 +155,49 @@ def _active_backend() -> str:
 
 
 def get_model(logical_name: str) -> ForensicModel:
-    """Return a ForensicModel instance for the given logical name.
+    """Return a ForensicModel for the given logical name (cached per backend).
 
-    Backend is selected from FDP_MODEL_BACKEND (default: "stub").
+    Backend is selected from FDP_MODEL_BACKEND (default: "stub"). The instance is
+    cached so loaded weights stay warm across calls (see _instance_cache).
     Raises KeyError for unknown names, ValueError for unknown backends.
     """
+    key = (logical_name, _active_backend())
+    cached = _instance_cache.get(key)
+    if cached is not None:
+        return cached
+    with _instance_cache_lock:
+        cached = _instance_cache.get(key)
+        if cached is None:
+            cached = _build_model(logical_name)
+            _instance_cache[key] = cached
+        return cached
+
+
+def warmup_all() -> tuple[int, int]:
+    """Warm every logical model on the active backend; return (warmed, failed).
+
+    Per-model failures are logged and swallowed — warming must never crash boot
+    (a model left unwarmed simply lazy-loads on first infer). Used by the API
+    startup hook (app.py) and available to the worker boot hook."""
+    warmed = failed = 0
+    for name in MODEL_NAMES:
+        try:
+            get_model(name).warmup()
+            warmed += 1
+        except Exception as exc:  # noqa: BLE001 — boot survives any warmup error
+            failed += 1
+            _log.warning("model warmup failed: %s (%s)", name, exc)
+    return warmed, failed
+
+
+def _clear_model_cache() -> None:
+    """Drop all cached instances — for tests that switch backend/config."""
+    with _instance_cache_lock:
+        _instance_cache.clear()
+
+
+def _build_model(logical_name: str) -> ForensicModel:
+    """Construct a fresh ForensicModel for the active backend (uncached)."""
     if logical_name not in _MODEL_CONFIGS:
         raise KeyError(
             f"Unknown model: {logical_name!r}. Known names: {MODEL_NAMES}"
@@ -186,11 +235,16 @@ def get_model(logical_name: str) -> ForensicModel:
             from fdp.models.stub import StubForensicModel
 
             _warn_mllm_stubbed(logical_name)
+            # unavailable_fallback=True: the stub stands in for a model that does
+            # not fit 16 GB (SDiFL, the 7B MLLMs). Its score is a placeholder, so
+            # synthesis must not read it as real analysis (e.g. an AI-generated
+            # image must not be called "clear" off a fake SDiFL score).
             return StubForensicModel(
                 name=logical_name,
                 accepts=cfg["accepts"],
                 requires_gpu=cfg["requires_gpu"],
                 reads_compression_history=cfg["reads_compression_history"],
+                unavailable_fallback=True,
             )
 
         from fdp.models.mps import MpsForensicModel

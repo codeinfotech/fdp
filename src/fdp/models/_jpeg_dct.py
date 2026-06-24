@@ -1,11 +1,17 @@
 """
-JPEG RGB + DCT-coefficient extraction for compression-history models (CAT-Net,
-DocTamper). Reads from the ORIGINAL JPEG bytes only — invariant #2: never
-re-encode before reading the double-quantization signal.
+JPEG → CAT-Net input preprocessing. Reads from the ORIGINAL JPEG bytes only —
+invariant #2: never re-encode before reading the double-quantization signal.
 
-torch / jpegio are imported lazily so the default install stays torch-free.
-This preprocessing mirrors CAT-Net's upstream pipeline (RGB stream + clipped
-luma DCT volume + quantization table) and is validated on first real run; it is
+This mirrors CAT-Net's upstream `AbstractDataset` pipeline for the full model
+(`blocks=('RGB', 'DCTvol', 'qtable')`, `DCT_channels=1`): the spatial RGB stream
+normalized to [-1, 1], a (T+1)-channel "DCT volume" one-hot over luma coefficient
+magnitudes, and the luma quantization table. The model's `forward(x, qtable)`
+splits `x` back into `x[:, :3]` (RGB) and `x[:, 3:]` (DCT volume).
+
+We reimplement the preprocessing here (rather than importing the upstream
+dataset) because that module imports `torch_dct` at module level and uses the
+removed `np.float` alias — both would break on a modern stack. torch / jpegio /
+PIL are imported lazily so the default install stays torch-free; this code is
 only reached under FDP_MODEL_BACKEND=mps.
 """
 
@@ -15,47 +21,72 @@ import io
 from typing import Any
 
 
-def rgb_and_dct_from_jpeg(jpeg_bytes: bytes, device: str) -> tuple[Any, Any, Any]:
-    """Return (rgb, dct_volume, qtable) tensors on `device` from JPEG bytes.
+def catnet_input_from_jpeg(
+    jpeg_bytes: bytes, device: str, T: int = 20
+) -> tuple[Any, Any, tuple[int, int]]:
+    """Return (x, qtable, (h, w)) for CAT-Net from original JPEG bytes.
 
-    - rgb: 1x3xHxW float in [0,1] (the spatial stream).
-    - dct_volume: clipped luma DCT coefficients arranged as CAT-Net expects.
-    - qtable: the luma quantization table (1x1x8x8).
+    - x: 1 x (3 + T+1) x Hc x Wc float tensor on `device`. Channels 0:3 are RGB
+      in [-1, 1]; channels 3: are the DCT volume (one-hot over luma coefficient
+      magnitudes 0..T). Hc, Wc are the image dims padded up to a multiple of 8.
+    - qtable: 1 x 1 x 8 x 8 luma quantization table on `device`.
+    - (h, w): the original (unpadded) image height/width, for cropping the mask.
 
     Requires jpegio for lossless DCT access. A missing engine raises a clean
     RuntimeError (caught by the §11 per-module error path), never silently
-    re-encoding — which would destroy the signal these models read.
+    re-encoding — which would destroy the signal this model reads.
     """
     import numpy as np
     import torch
     from PIL import Image
 
-    try:
-        import jpegio  # type: ignore[import]
-    except ImportError as exc:  # pragma: no cover - env-dependent
-        raise RuntimeError(
-            "jpegio is required for CAT-Net/DocTamper DCT extraction "
-            "(pip install jpegio). See models/WEIGHTS.md."
-        ) from exc
+    from fdp.models._jpegio_subprocess import read_jpeg_dct
 
     # Spatial RGB stream straight from the original bytes (decode only, no re-save).
     with Image.open(io.BytesIO(jpeg_bytes)) as im:
-        rgb_arr = np.asarray(im.convert("RGB"), dtype=np.float32) / 255.0
-    rgb = torch.from_numpy(rgb_arr).permute(2, 0, 1).unsqueeze(0).to(device)
+        img_rgb = np.array(im.convert("RGB"))  # H x W x 3, uint8
+    h, w = img_rgb.shape[0], img_rgb.shape[1]
 
-    # DCT coefficients + qtable from the bitstream. jpegio needs a path-like, so
-    # round-trip the ORIGINAL bytes through a temp file unchanged (not re-encoded).
-    import tempfile
+    # DCT coefficients + qtable from the bitstream, read in a crash-isolated
+    # subprocess (libjpeg's error_exit would otherwise abort this process). A
+    # failed/missing read raises JpegioReadError → caught by the §11 per-module
+    # error path; we never silently re-encode (invariant #2).
+    jpeg = read_jpeg_dct(jpeg_bytes)
+    # Luma plane only (DCT_channels=1 → upstream applies no chroma up-sampling).
+    coef = jpeg["coef_arrays"][0].astype(np.float32)  # (R, C), multiples of 8
+    qtbl_no = jpeg["quant_tbl_no"][0]
+    qtable_arr = jpeg["quant_tables"][qtbl_no].astype(np.float32)  # 8 x 8
 
-    with tempfile.NamedTemporaryFile(suffix=".jpg", delete=True) as tmp:
-        tmp.write(jpeg_bytes)
-        tmp.flush()
-        jpg = jpegio.read(tmp.name)
-    coef = np.asarray(jpg.coef_arrays[0], dtype=np.float32)   # luma plane
-    qtable_arr = np.asarray(jpg.quant_tables[0], dtype=np.float32)
+    # Smallest 8x8 grid that contains the image (upstream grid_crop, crop_size=None).
+    crop_h = -(-h // 8) * 8
+    crop_w = -(-w // 8) * 8
 
-    # CAT-Net clips coefficients to a fixed range before the DCT stream.
-    coef = np.clip(coef, -1024, 1023)
-    dct = torch.from_numpy(coef).unsqueeze(0).unsqueeze(0).to(device)
-    qtable = torch.from_numpy(qtable_arr).reshape(1, 1, 8, 8).to(device)
-    return rgb, dct, qtable
+    # Pad RGB to crop_size with 127.5 (upstream pad value), then clip to crop_size.
+    if h < crop_h or w < crop_w:
+        temp = np.full((crop_h, crop_w, 3), 127.5, dtype=np.float32)
+        temp[:h, :w, :] = img_rgb
+        img_rgb = temp
+    img_rgb = img_rgb[:crop_h, :crop_w, :]
+
+    # Align the luma coefficient plane to crop_size: crop then zero-pad.
+    dct = np.zeros((crop_h, crop_w), dtype=np.float32)
+    rr = min(coef.shape[0], crop_h)
+    cc = min(coef.shape[1], crop_w)
+    dct[:rr, :cc] = coef[:rr, :cc]
+
+    # RGB → [-1, 1], CHW.
+    t_rgb = (torch.tensor(img_rgb.transpose(2, 0, 1), dtype=torch.float) - 127.5) / 127.5
+
+    # DCT volume: T+1 one-hot magnitude channels (matches AbstractDataset 'DCTvol').
+    t_coef = torch.tensor(dct, dtype=torch.float)
+    t_vol = torch.zeros((T + 1, crop_h, crop_w), dtype=torch.float)
+    t_vol[0] += (t_coef == 0).float()
+    for i in range(1, T):
+        t_vol[i] += (t_coef == i).float()
+        t_vol[i] += (t_coef == -i).float()
+    t_vol[T] += (t_coef >= T).float()
+    t_vol[T] += (t_coef <= -T).float()
+
+    x = torch.cat([t_rgb, t_vol], dim=0).unsqueeze(0).to(device)  # 1 x 24 x Hc x Wc
+    qtable = torch.tensor(qtable_arr, dtype=torch.float).reshape(1, 1, 8, 8).to(device)
+    return x, qtable, (h, w)

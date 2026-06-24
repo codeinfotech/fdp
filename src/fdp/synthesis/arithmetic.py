@@ -44,7 +44,7 @@ _QTY_HINTS = ("billable", "quantity", "qty", "units", "consumed")
 
 
 class ArithmeticFinding(BaseModel):
-    kind: Literal["row_mismatch", "nonnumeric_token", "column_incoherent"]
+    kind: Literal["row_mismatch", "nonnumeric_token", "column_incoherent", "subtotal_mismatch"]
     page: int
     row_label: str | None = None
     claimed: str
@@ -55,6 +55,11 @@ class ArithmeticFinding(BaseModel):
     bbox_pdf: list[float] | None = None
     width_pt: float | None = None
     height_pt: float | None = None
+    # Pixel-space image bbox [x0, y0, x1, y1] (top-left origin, pixels).
+    # Populated on the OCR path for image documents; mutually exclusive with bbox_pdf.
+    bbox_img: list[int] | None = None
+    img_width: int | None = None
+    img_height: int | None = None
 
 
 class ArithmeticResult(BaseModel):
@@ -102,7 +107,7 @@ def _numeric_columns(names: list[str], rows: list[dict]) -> set[str]:
         if not nonempty:
             continue
         parsed = sum(1 for v in nonempty if _parse(v) is not None)
-        if parsed / len(nonempty) >= 0.8:
+        if parsed / len(nonempty) >= 0.6:  # majority threshold
             numeric.add(n)
     return numeric
 
@@ -207,16 +212,17 @@ def check_rows(
     # Confidence of the verdict = the LEAST confident row that produced a finding
     # (7.3): a mismatch seen only on a garbled-OCR row should not hard-floor.
     confidence = min(flagged_conf) if flagged_conf else 1.0
-    # determinate=True only when a genuine invoice structure is present (a total
-    # column was resolved) OR findings are structural (row mismatch, negative
-    # values). A pure nonnumeric_token result on a form without a total column
-    # is indeterminate — do NOT apply the hard floor in fusion.
+    # determinate=True when we can make a judgment: either a total column was
+    # resolved (clean tables are determinate-consistent too) OR findings are
+    # structural (row mismatch / negative — both imply invoice structure).
+    # A pure nonnumeric_token result on a form WITHOUT a total column is
+    # indeterminate — do NOT apply the hard floor in fusion for that case.
     has_invoice_structure = total_col is not None or any(
         f.kind in ("row_mismatch", "column_incoherent") for f in findings
     )
     return ArithmeticResult(
         consistent=not findings,
-        determinate=bool(findings) and has_invoice_structure,
+        determinate=has_invoice_structure,
         confidence=confidence, findings=findings,
     )
 

@@ -28,6 +28,25 @@ Order of application:
    - Invalid NPI / registry lookup fails → floor 0.8.
    - Arithmetic internally inconsistent → floor 0.6.
    - Cross-document image reuse hit → floor 0.7.
+   - Consumer/online PDF editor or re-export engine produced the file
+     (the "Sejda flattening" class) → floor 0.85. WHY a hard rule and not a
+     soft signal: a flattened re-export leaves a single clean revision, so the
+     structural modules (object_tree, xref_revisions, signature) confidently
+     score 0 at high confidence. Confidence-weighted soft aggregation then
+     DILUTES any lone editor/font signal into those zeros (a 0.7 hit collapses
+     to ~0.06) and the document reads "clear". An authoritative claims document
+     is never legitimately produced by a consumer editor, so this deterministic
+     producer signal is promoted to a hard constraint. Suppressed under a valid
+     signature, like the npi/arithmetic floors.
+   - Born-digital generation engine (WeasyPrint, wkhtmltopdf, …) WITH a
+     synthetic font tell (unembedded Type0/CID or renderer-default Nimbus/URW
+     fonts) → floor 0.85. The corroboration guard is enforced upstream in
+     synthesis._born_digital_synthetic() — engine alone does NOT fire here
+     (prevents false-positives on legitimate PyFPDF-generated EHR documents).
+     Same dilution trap as the hostile-editor case: the structural modules score
+     a confident 0 on a clean-but-AI-generated doc, and the lone font signal
+     dilutes away. The hard floor is the only escape. Suppressed under a valid
+     signature like the other floors.
 """
 
 from __future__ import annotations
@@ -82,6 +101,9 @@ def fuse(
     npi_valid: bool | None,         # None = no provider id found / lookup unavailable
     arithmetic_consistent: bool | None,  # None = not enough amounts to check
     cross_doc_reuse: bool,
+    hostile_editor_detected: bool = False,  # consumer/online editor / re-export engine
+    fully_synthetic_detected: bool = False,  # born-digital engine + synthetic font tell
+    care_critical_violation: bool = False,   # CARE critical business rule fired
     config: FusionConfig | None = None,
 ) -> FusionResult:
     config = config or load_weights()
@@ -104,6 +126,18 @@ def fuse(
                 "(overrides signature ceiling)"
             )
     else:
+        if hostile_editor_detected:
+            risk = max(risk, rules.hostile_editor_floor)
+            applied.append(
+                "consumer/online PDF editor or re-export engine produced the file "
+                f"(structural edit trace erased) -> risk floor {rules.hostile_editor_floor}"
+            )
+        if fully_synthetic_detected:
+            risk = max(risk, rules.fully_synthetic_floor)
+            applied.append(
+                "born-digital generation engine + synthetic fonts (no brand identity) "
+                f"-> risk floor {rules.fully_synthetic_floor}"
+            )
         if npi_valid is False:
             risk = max(risk, rules.invalid_npi_floor)
             applied.append(
@@ -114,6 +148,12 @@ def fuse(
             applied.append(
                 "arithmetic internally inconsistent -> "
                 f"risk floor {rules.arithmetic_inconsistent_floor}"
+            )
+        if care_critical_violation:
+            risk = max(risk, rules.care_critical_floor)
+            applied.append(
+                "CARE critical business rule fired (GST math / QR / words≠figures / GSTIN) "
+                f"-> risk floor {rules.care_critical_floor}"
             )
         if cross_doc_reuse:
             risk = max(risk, rules.cross_doc_reuse_floor)

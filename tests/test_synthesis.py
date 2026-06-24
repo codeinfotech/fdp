@@ -187,6 +187,56 @@ class TestFusion:
         assert result.risk_score == 0.0
         assert result.applied_rules == []
 
+    def test_hostile_editor_floor_escalates_to_likely_forged(self):
+        # The dilution trap: a flattened re-export makes the structural modules
+        # score a confident 0, so the raw aggregate is ~0 ("clear"). The hard
+        # floor must lift it past tau_high into likely_forged regardless.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      hostile_editor_detected=True)
+        assert result.risk_score >= CONFIG.hard_rules.hostile_editor_floor
+        assert result.risk_band == "likely_forged"
+        assert any("editor" in r or "re-export" in r for r in result.applied_rules)
+
+    def test_hostile_editor_suppressed_under_valid_signature(self):
+        # A validly-signed document covering its current bytes is authentic even
+        # if a tool re-emitted it: the ceiling holds, like the npi/arithmetic floors.
+        result = fuse(0.95, 0.9, signature_authentic=True, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      hostile_editor_detected=True)
+        assert result.risk_score <= CONFIG.hard_rules.valid_signature_ceiling
+
+    def test_hostile_editor_default_false_is_backward_compatible(self):
+        # Existing callers that omit the new kwarg must behave exactly as before.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False)
+        assert result.risk_score == 0.0
+
+    def test_fully_synthetic_floor_escalates_to_likely_forged(self):
+        # The same dilution trap as the hostile-editor case: a born-digital
+        # AI/template doc has no structural edits, so raw_soft ~0 (clear).
+        # The hard floor must lift it past tau_high into likely_forged.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      fully_synthetic_detected=True)
+        assert result.risk_score >= CONFIG.hard_rules.fully_synthetic_floor
+        assert result.risk_band == "likely_forged"
+        assert any("born-digital" in r or "synthetic" in r for r in result.applied_rules)
+
+    def test_fully_synthetic_suppressed_under_valid_signature(self):
+        # A document with a valid cryptographic signature covering its current
+        # bytes is authentic even if AI-generated: the ceiling holds.
+        result = fuse(0.95, 0.9, signature_authentic=True, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      fully_synthetic_detected=True)
+        assert result.risk_score <= CONFIG.hard_rules.valid_signature_ceiling
+
+    def test_fully_synthetic_default_false_is_backward_compatible(self):
+        # Existing callers that omit the new kwarg must behave exactly as before.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False)
+        assert result.risk_score == 0.0
+
 
 # ---------------------------------------------------------------------------
 # Rollup (§10.3) — worst-case escalation
@@ -228,6 +278,20 @@ class TestFullySynthetic:
     def test_arithmetic_inconsistent(self):
         assert check_arithmetic(["100.00", "60.00", "30.00"]) is False
 
+    def test_arithmetic_receipt_forgery_inflated_line_items(self):
+        # McDonald's-style forgery: line items (25.40+25.50+1.00=51.90) don't
+        # match the stated total (38.90), but Cash Tendered (50.00) still equals
+        # Total + Change (38.90+11.10). The old code returned True because it
+        # only checked the max; the two-pass check catches the mismatch.
+        amounts = ["50.00", "38.90", "38.90", "25.50", "25.40", "11.10", "2.20", "1.00"]
+        assert check_arithmetic(amounts) is False
+
+    def test_arithmetic_clean_receipt_with_cash_tendered(self):
+        # Original (non-forged) receipt: 1 GrilChicBgr at 12.50.
+        # 25.40 + 12.50 + 1.00 = 38.90 = stated total. Cash 50.00 − change 11.10.
+        amounts = ["50.00", "38.90", "38.90", "25.40", "12.50", "11.10", "2.20", "1.00"]
+        assert check_arithmetic(amounts) is True
+
     def test_arithmetic_unknown_with_too_few_amounts(self):
         assert check_arithmetic(["100.00"]) is None
         assert check_arithmetic([]) is None
@@ -256,6 +320,24 @@ class TestFullySynthetic:
 
     def test_all_unknown_is_indeterminate(self):
         assert evaluate([], [])["verdict"] == "indeterminate"
+
+    def test_born_digital_synthetic_kwarg_drives_suspected_verdict(self):
+        # born_digital_synthetic=True with no other signals fires the verdict.
+        verdict = evaluate([], [], born_digital_synthetic=True)
+        assert verdict["verdict"] == "fully_synthetic_suspected"
+        assert verdict["verdict_basis"] is not None
+        assert "born-digital" in verdict["verdict_basis"]
+
+    def test_born_digital_synthetic_false_does_not_fire(self):
+        # Default (False) must leave indeterminate when no other signal fires.
+        assert evaluate([], [], born_digital_synthetic=False)["verdict"] == "indeterminate"
+
+    def test_born_digital_synthetic_verdict_basis_preserved(self):
+        # The verdict_basis field must always be present in the returned dict.
+        verdict_no = evaluate([], [])
+        assert "verdict_basis" in verdict_no
+        verdict_yes = evaluate([], [], born_digital_synthetic=True)
+        assert verdict_yes["verdict_basis"] is not None
 
 
 # ---------------------------------------------------------------------------

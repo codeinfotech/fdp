@@ -29,8 +29,16 @@ method_weights:
   # JPEG
   "Direct pixel edit + re-save": 1.0
   "Splicing": 1.0
-  "Copy-move": 0.4
-  "Tampered text in document JPEG": 0.6
+  # Copy-move (ManTraNet) is a GENERIC anomaly catch; for healthcare-document
+  # fraud the attack is almost never copy-move. Lowered from 1.5 — at the old
+  # weight its confident "I see no copy-move" reading dominated the denominator
+  # and diluted the text-tamper specialist below the review threshold.
+  "Copy-move": 0.8
+  # Tampered text in document <fmt> (DocTamper/DTD) is the DOMAIN SPECIALIST for
+  # this system — trained on receipts/invoices/bills, the exact forgery class we
+  # care about. Raised from 0.6 (it was the lowest JPEG weight, inverted vs. its
+  # applicability) so a real character-level edit is not averaged away.
+  "Tampered text in document JPEG": 1.5
   "Recompression laundering": 0.7   # degraded precision by definition (§9.2)
   "EXIF metadata forgery": 0.8
   "AI inpainting / generative fill": 0.9
@@ -39,7 +47,7 @@ method_weights:
   "Object removal + background cloning": 0.4
   "CFA / Bayer pattern disruption": 0.7
   "PNG metadata / chunk tampering": 0.8
-  "Tampered text in document PNG": 0.5
+  "Tampered text in document PNG": 1.5   # domain specialist — see JPEG note above
   # Synthesis
   "Fully AI-generated PDF": 1.2
   "Fully synthetic document image": 1.2
@@ -68,6 +76,13 @@ hard_rules:
                                     # renderer-default Nimbus/URW fonts) -> likely_forged.
                                     # Corroboration required: engine alone does NOT fire
                                     # (false-positive guard for legitimate PyFPDF EHR docs).
+  care_critical_floor: 0.65        # CARE critical business rule fired: GST arithmetic
+                                    # mismatch, policy-number↔QR inconsistency, premium
+                                    # words≠figures, invalid GSTIN state code — indicates
+                                    # a data-level inconsistency that pixel forensics cannot
+                                    # catch. Floor set conservatively below arithmetic_floor
+                                    # (0.6) because CARE critical rules are semantic, not
+                                    # structural; a real mistake may also produce a hit.
 
 # Conservative monotone calibration curve (§10.4.3) — piecewise-linear control
 # points [raw, calibrated]. Mid-range is compressed and the top never reaches
@@ -90,6 +105,11 @@ bands:
 forced_review:
   aigc_trigger: 0.50              # SDiFL low trigger → AIForge-Doc collapse zone
   low_confidence_threshold: 0.40  # weighted aggregate confidence below this
+  text_tamper_trigger: 0.85       # document text-tamper specialist (DocTamper/DTD)
+                                  # fired this high WITH a localized mask → route to
+                                  # a human regardless of band (§10.5). We do NOT
+                                  # raise risk_score (DocForge-Bench gap + unknown
+                                  # clean-doc FPR) — only the soft aggregate may.
 
 # Cross-document reuse (§10.1)
 cross_document:

@@ -63,6 +63,11 @@ mps = [
     "einops>=0.7.0",
     "scipy>=1.11.0",
 ]
+# PDF page rasterization for the review UI (display-only — no forensic analysis).
+# `pip install -e '.[viewer]'` or just `pip install pymupdf`.
+viewer = [
+    "pymupdf>=1.24.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

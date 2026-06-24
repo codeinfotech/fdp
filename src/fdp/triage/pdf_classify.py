@@ -20,7 +20,10 @@ from __future__ import annotations
 import io
 from typing import Literal
 
-import pikepdf
+try:
+    import pikepdf
+except ImportError:  # optional native dep; PDF classification degrades if absent
+    pikepdf = None  # type: ignore[assignment]
 from pydantic import BaseModel, Field
 
 from fdp.config import settings
@@ -127,6 +130,18 @@ def _extract_image(xobj: pikepdf.Object) -> tuple[Literal["jpeg", "png"], bytes]
 
 
 def classify_pdf(data: bytes) -> PdfClassification:
+    if pikepdf is None:
+        # PDF structural forensics needs pikepdf, an optional native dep that is
+        # not installed in every environment (e.g. the Apple-Silicon image-model
+        # env). Terminate cleanly with a clear reason instead of crashing on
+        # `pikepdf.PasswordError` below (NoneType.PasswordError) and leaving the
+        # job hung in a non-terminal state. Images are unaffected.
+        return _reject(
+            "pdf_analysis_unavailable",
+            "PDF structural forensics requires pikepdf, which is not installed in "
+            "this environment. Upload a JPEG/PNG, or run the API in an environment "
+            "with pikepdf for PDF analysis.",
+        )
     try:
         pdf = pikepdf.open(io.BytesIO(data))
     except pikepdf.PasswordError:

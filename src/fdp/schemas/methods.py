@@ -36,6 +36,9 @@ class ForgeryMethod:
     PNG_CHUNK_TAMPERING = "PNG metadata / chunk tampering"
     TAMPERED_TEXT_PNG = "Tampered text in document PNG"
 
+    # PDF Pipeline extension — font forensics
+    FONT_RESOURCE_TAMPERING = "Font resource tampering"
+
     # Synthesis (§10)
     FULLY_AI_GENERATED_PDF = "Fully AI-generated PDF"
     FULLY_SYNTHETIC_DOCUMENT = "Fully synthetic document image"
@@ -109,6 +112,11 @@ METHOD_EXPLANATIONS: dict[str, str] = {
     ForgeryMethod.DIGITAL_SIGNATURE_BYPASS: (
         "Validates cryptographic signatures to ensure the document wasn't changed"
         " after it was signed."
+    ),
+    ForgeryMethod.FONT_RESOURCE_TAMPERING: (
+        "Checks if the document's fonts are consistent with a single creator — "
+        "fonts from multiple tools (e.g. Word + LibreOffice + Acrobat) on the same "
+        "page indicate content was merged from different sources."
     ),
     # Image / pixel methods (shared across JPEG and PNG where noted)
     ForgeryMethod.DIRECT_PIXEL_EDIT_RESAVE: (

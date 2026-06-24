@@ -81,6 +81,23 @@ class OverlayManifest(BaseModel):
     doc_flags: list[Overlay]     # metadata/revision/signature/cross-doc/synthetic — NOT page-anchored
 
 
+def _img_box_to_norm(
+    coords: list | None, img_width: int | None, img_height: int | None
+) -> list[float] | None:
+    """Pixel-space image bbox → 0..1 TOP-LEFT (same convention as PDF boxes).
+
+    `coords` = [x0, y0, x1, y1] in pixels, origin already top-left (no Y-flip).
+    """
+    if not coords or len(coords) < 4:
+        return None
+    if not img_width or not img_height:
+        return None
+    x0, y0, x1, y1 = (float(c) for c in coords[:4])
+    lo_x, hi_x = sorted((x0, x1))
+    lo_y, hi_y = sorted((y0, y1))
+    return [lo_x / img_width, lo_y / img_height, hi_x / img_width, hi_y / img_height]
+
+
 def _pdf_box_to_norm(
     coords: list | None, width_pt: float | None, height_pt: float | None
 ) -> list[float] | None:
@@ -217,22 +234,39 @@ def build_overlay_manifest(doc: DocumentResult) -> OverlayManifest:
         ))
 
         # Arithmetic findings with bbox → page-anchored box overlays so the
-        # investigator sees exactly which row contains the tampered/invalid value.
+        # investigator sees exactly which value is the tampered/inconsistent one.
+        # Two bbox modes: bbox_pdf (native PDF, user-space pts) and bbox_img
+        # (OCR path for images, pixel space top-left) — handled uniformly here.
         arith_floor = load_weights().hard_rules.arithmetic_inconsistent_floor
         for fi, finding in enumerate(fs.get("arithmetic_findings", [])):
+            pg_idx = finding.get("page", 0)
+            if pg_idx not in page_overlays:
+                continue
+
+            bbox_norm: list[float] | None = None
+            po = page_overlays[pg_idx]
+
             bbox_pdf = finding.get("bbox_pdf")
             width_pt = finding.get("width_pt")
             height_pt = finding.get("height_pt")
-            pg_idx = finding.get("page", 0)
-            if not (bbox_pdf and width_pt and height_pt and pg_idx in page_overlays):
-                continue
-            bbox_norm = _pdf_box_to_norm(bbox_pdf, width_pt, height_pt)
+            if bbox_pdf and width_pt and height_pt:
+                bbox_norm = _pdf_box_to_norm(bbox_pdf, width_pt, height_pt)
+                if bbox_norm is not None and po.width_pt is None:
+                    po.width_pt = float(width_pt)
+                    po.height_pt = float(height_pt)
+            else:
+                bbox_img = finding.get("bbox_img")
+                img_width = finding.get("img_width")
+                img_height = finding.get("img_height")
+                if bbox_img and img_width and img_height:
+                    bbox_norm = _img_box_to_norm(bbox_img, img_width, img_height)
+                    if bbox_norm is not None and po.raster_w is None:
+                        po.raster_w = int(img_width)
+                        po.raster_h = int(img_height)
+
             if bbox_norm is None:
                 continue
-            po = page_overlays[pg_idx]
-            if po.width_pt is None:
-                po.width_pt = float(width_pt)
-                po.height_pt = float(height_pt)
+
             po.overlays.append(Overlay(
                 id=f"p{pg_idx}.arithmetic.{finding['kind']}.{fi}",
                 kind="box", tag=EvidenceTag.METADATA_FLAG,

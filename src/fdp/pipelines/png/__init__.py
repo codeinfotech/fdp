@@ -80,11 +80,14 @@ def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult
         except Exception as exc:
             results.append(errored_neural(module, method, tag, "png", ctx, exc))
 
-    # SDiFL is signal-only here (§13): no ModuleResult, just the float for synthesis.
-    # Return 0.0 rather than None on failure so synthesis always gets a numeric value.
-    aigc_signal: float = 0.0
+    # SDiFL is signal-only here (§13): no ModuleResult, just the score for synthesis.
+    # 0.0 on failure (we tried, no diffusion signal); None when SDiFL is
+    # UNAVAILABLE on this backend (e.g. mps — does not fit 16 GB), so synthesis
+    # knows the diffusion detector never ran and must not read its absence as clean.
+    aigc_signal: float | None = 0.0
     try:
-        aigc_signal = infer_model("SDiFL", data, ctx, "png").sub_score
+        out = infer_model("SDiFL", data, ctx, "png")
+        aigc_signal = None if out.unavailable else out.sub_score
     except Exception:
         pass
     return results, aigc_signal

@@ -162,11 +162,18 @@ class StubForensicModel:
         accepts: frozenset[str],
         requires_gpu: bool,
         reads_compression_history: bool,
+        unavailable_fallback: bool = False,
     ) -> None:
         self.name = name
         self.accepts = accepts
         self.requires_gpu = requires_gpu
         self.reads_compression_history = reads_compression_history
+        # True when this stub stands in for a real model that does not fit the
+        # active backend (e.g. SDiFL / 7B MLLMs on mps). Its output is then
+        # flagged unavailable=True so synthesis does not read the placeholder
+        # score as a real reading. Default False: in pure stub mode the stub IS
+        # the intended detector (the §0 acceptance target) and its score counts.
+        self.unavailable_fallback = unavailable_fallback
 
     def warmup(self) -> None:
         pass  # Nothing to warm up in stub mode.
@@ -187,6 +194,7 @@ class StubForensicModel:
             confidence=confidence,
             pixel_mask=pixel_mask,
             rationale=rationale,
+            unavailable=self.unavailable_fallback,
         )
 
     def __repr__(self) -> str:

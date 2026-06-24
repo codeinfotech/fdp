@@ -17,6 +17,7 @@ from collections.abc import Callable
 
 from fdp.pipelines.pdf_structural import (
     embedded_images,
+    font_analysis,
     metadata_regex,
     object_tree,
     signature,
@@ -79,6 +80,9 @@ def run_pdf_structural(
         _guarded(results, lambda: signature.run(data),
                  "pdf.signature", ForgeryMethod.DIGITAL_SIGNATURE_BYPASS,
                  "SIGNATURE_FLAG")
+        _guarded(results, lambda: font_analysis.run(data),
+                 "pdf.font_analysis", ForgeryMethod.FONT_RESOURCE_TAMPERING,
+                 "METADATA_FLAG")
 
     try:
         handoffs = embedded_images.extract_page_images(data, page_index)

@@ -16,9 +16,13 @@ from datetime import datetime, timezone
 
 from fdp.schemas.methods import ForgeryMethod
 from fdp.store.jobs import JobStore, get_job_store
-from fdp.synthesis import cross_doc, fully_synthetic, rollup
+from fdp.synthesis import care_rules, cross_doc, fully_synthetic, rollup
 from fdp.synthesis.fusion import fuse, soft_aggregate
 from fdp.synthesis.weights import load_weights
+
+# Document text-tamper specialists (mirrors pipelines/common/neural.py). A high
+# fire from one of these forces human review (§10.5) — see _forced_review().
+_TEXT_TAMPER_MODULES = {"jpeg.doctamper", "png.doctamper_textsleuth"}
 
 
 def _signature_authentic(module_results: list[dict]) -> bool:
@@ -113,6 +117,26 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
         reasons.append(
             "AI-inpainting suspected (AIForge-Doc collapse zone, AUC 0.98→0.56) "
             "— numeric score not trusted"
+        )
+
+    # The document text-tamper specialist (DocTamper/DTD) fired high WITH a real
+    # localized mask. The confidence-weighted soft mean (§10.4.2) can still average
+    # this away when other, inapplicable detectors abstain, so — exactly as the
+    # hard-rule stack promotes diluted structural signals — we route to a human.
+    # We do NOT raise risk_score: the clean-doc FPR is unknown and the
+    # DocForge-Bench gap means a neural fire is a ranking signal, not a probability.
+    text_tamper_hit = any(
+        m.get("module") in _TEXT_TAMPER_MODULES
+        and not m.get("error")
+        and float(m.get("sub_score", 0.0)) >= config.text_tamper_trigger
+        and ((m.get("evidence") or {}).get("pixel_mask_uri"))
+        for m in module_results
+    )
+    if text_tamper_hit:
+        reasons.append(
+            "document text-tamper specialist (DocTamper/DTD) fired high with a "
+            "localized mask — routed to human; numeric score not trusted "
+            "(DocForge-Bench gap)"
         )
 
     # The diffusion detector (SDiFL) was unavailable on this backend (e.g. mps —
@@ -218,6 +242,52 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     raw_doc_soft = rollup.rollup_raw_risk(by_page, config)
     _, aggregate_confidence = soft_aggregate(fusable, config)
 
+    # CARE business-rules evaluation — runs at fan-in on structured content.
+    # Fields are extracted from the same ExtractedContent the arithmetic checker
+    # uses, so no extra OCR pass is needed.
+    care_result: care_rules.CareResult | None = None
+    try:
+        import os as _os
+        kie_name = _os.environ.get("FDP_KIE_ENGINE", "regex")
+        # extracted_content is a list[dict] (one entry per page).
+        # insurance_fields and pdf_docinfo were pre-extracted in the pipeline
+        # task while raw_text was available (raw_text is never stored — PII/PHI).
+        ec_list: list[dict] = job.extracted_content or []
+        # Merge insurance fields from all pages (first non-empty wins for each
+        # scalar; insured_persons lists are concatenated).
+        merged_fields: dict = {}
+        merged_pdf_docinfo: dict = {}
+        for ec in ec_list:
+            if not merged_pdf_docinfo and ec.get("pdf_docinfo"):
+                merged_pdf_docinfo = ec["pdf_docinfo"]
+            ins = ec.get("insurance_fields") or {}
+            for k, v in ins.items():
+                if v is not None and k not in merged_fields:
+                    merged_fields[k] = v
+        from fdp.pipelines.common.insurance_fields import InsuranceFields
+        insurance_fields = InsuranceFields.model_validate(merged_fields) if merged_fields else InsuranceFields()
+        care_result = care_rules.evaluate(
+            fields=insurance_fields,
+            module_results=[dict(m) for m in module_results],
+            cross_document=cross_document,
+            pdf_docinfo=merged_pdf_docinfo,
+            reference_record=getattr(job, "reference_record", None),
+            kie_engine=kie_name,
+        )
+        store.append_audit(job_id, "synthesis.care", {
+            "score": care_result.score,
+            "category": care_result.category,
+            "rules_flagged": care_result.rules_flagged,
+            "critical_violations": care_result.critical_violations,
+        })
+    except Exception as _care_err:
+        # CARE failure must never fail the job (invariant #7).
+        store.append_audit(job_id, "synthesis.care.error", {"error": str(_care_err)})
+
+    care_critical = bool(
+        care_result and care_result.critical_violations
+    )
+
     # §10.4 calibrated rule-based fusion
     fusion = fuse(
         raw_doc_soft,
@@ -228,6 +298,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         cross_doc_reuse=real_reuse,
         hostile_editor_detected=_hostile_editor_detected(module_results),
         fully_synthetic_detected=born_digital,
+        care_critical_violation=care_critical,
         config=config,
     )
     store.append_audit(job_id, "synthesis.fusion", {
@@ -252,6 +323,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         "pages": [p.model_dump(mode="json") for p in pages],
         "cross_document": cross_document,
         "fully_synthetic": synthetic,
+        "care_assessment": care_result.model_dump(mode="json") if care_result else None,
         "risk_score": fusion.risk_score,
         "risk_band": fusion.risk_band,
         "forced_review": forced,

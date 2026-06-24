@@ -76,6 +76,7 @@ class DocumentResult(BaseModel):
     pages: list[PageResult]
     cross_document: dict | None = None
     fully_synthetic: dict | None = None
+    care_assessment: dict | None = None   # CARE business-rules score + findings
     risk_score: float | None = Field(default=None, ge=0.0, le=1.0)
     risk_band: Literal["clear", "review", "likely_forged"] | None = None
     forced_review: bool

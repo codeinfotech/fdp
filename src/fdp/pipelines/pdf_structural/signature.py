@@ -20,7 +20,10 @@ import shutil
 import subprocess
 import tempfile
 
-import pikepdf
+try:
+    import pikepdf
+except ImportError:  # optional native dep; PDF modules degrade per §11 if absent
+    pikepdf = None  # type: ignore[assignment]
 
 from fdp.schemas.methods import ForgeryMethod
 from fdp.schemas.results import Evidence, ModuleResult
