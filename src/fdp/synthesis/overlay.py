@@ -216,6 +216,33 @@ def build_overlay_manifest(doc: DocumentResult) -> OverlayManifest:
             sub_score=aigc, confidence=0.9, detail=fs, severity=severity(aigc),
         ))
 
+        # Arithmetic findings with bbox → page-anchored box overlays so the
+        # investigator sees exactly which row contains the tampered/invalid value.
+        arith_floor = load_weights().hard_rules.arithmetic_inconsistent_floor
+        for fi, finding in enumerate(fs.get("arithmetic_findings", [])):
+            bbox_pdf = finding.get("bbox_pdf")
+            width_pt = finding.get("width_pt")
+            height_pt = finding.get("height_pt")
+            pg_idx = finding.get("page", 0)
+            if not (bbox_pdf and width_pt and height_pt and pg_idx in page_overlays):
+                continue
+            bbox_norm = _pdf_box_to_norm(bbox_pdf, width_pt, height_pt)
+            if bbox_norm is None:
+                continue
+            po = page_overlays[pg_idx]
+            if po.width_pt is None:
+                po.width_pt = float(width_pt)
+                po.height_pt = float(height_pt)
+            po.overlays.append(Overlay(
+                id=f"p{pg_idx}.arithmetic.{finding['kind']}.{fi}",
+                kind="box", tag=EvidenceTag.METADATA_FLAG,
+                forgery_method=None, module="synthesis.arithmetic",
+                sub_score=arith_floor, confidence=1.0,
+                bbox_norm=bbox_norm,
+                detail=finding,
+                severity=severity(arith_floor),
+            ))
+
     return OverlayManifest(
         job_id=doc.job_id,
         true_format=doc.true_format,

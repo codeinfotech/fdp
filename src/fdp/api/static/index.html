@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FDP — Document Forgery Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #EEF1F5;
+    --surface: #FFFFFF;
+    --surface-2: #F9FAFB;
+    --surface-3: #F3F4F6;
+    --border: #E5E7EB;
+    --border-2: #D1D5DB;
+    --ink: #111827;
+    --ink-2: #6B7280;
+    --ink-3: #9CA3AF;
+    --navy: #0F1B2D;
+    --navy-2: #1E3A5F;
+    --accent: #2563EB;
+    --accent-hover: #1D4ED8;
+
+    --clear-bg: #DCFCE7;   --clear-ink: #166534;   --clear-solid: #16A34A;
+    --review-bg: #FEF3C7;  --review-ink: #92400E;  --review-solid: #D97706;
+    --forged-bg: #FEE2E2;  --forged-ink: #991B1B;  --forged-solid: #DC2626;
+    --neutral-bg: #F3F4F6; --neutral-ink: #374151; --neutral-solid: #6B7280;
+
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 12px rgba(16,24,40,.06);
+    --shadow-lg: 0 4px 24px rgba(16,24,40,.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink);
+    font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+
+  /* ── Top nav ── */
+  .topnav {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--navy); color: #F8FAFC;
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 28px; height: 56px;
+    border-bottom: 1px solid var(--navy-2);
+  }
+  .topnav .logo {
+    width: 26px; height: 26px; border-radius: 6px;
+    background: linear-gradient(135deg, #2563EB, #1D4ED8);
+    display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff;
+  }
+  .topnav .title { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .topnav .tag {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    color: #94A3B8; letter-spacing: .04em;
+  }
+  .topnav .spacer { flex: 1; }
+  .topnav .jobpill {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    color: #CBD5E1; background: rgba(255,255,255,.06);
+    border: 1px solid var(--navy-2); padding: 5px 10px; border-radius: 6px;
+  }
+  .topnav .jobpill.hidden { display: none; }
+
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 28px; }
+
+  /* ── Card primitive ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: var(--shadow);
+  }
+  .card-pad { padding: 22px; }
+  .section-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--ink-2); margin-bottom: 14px;
+  }
+
+  /* ── Upload ── */
+  .uploader { display: grid; gap: 18px; }
+  .field-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+  label.fl { font-size: 12px; font-weight: 600; color: var(--ink-2); display: block; margin-bottom: 6px; }
+  input[type=text] {
+    background: var(--surface-2); border: 1px solid var(--border-2); color: var(--ink);
+    border-radius: 8px; padding: 9px 12px; font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace; width: 340px; max-width: 100%;
+  }
+  input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+  button {
+    border: none; border-radius: 8px; padding: 10px 20px;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: .12s;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-ghost { background: var(--surface-3); color: var(--ink-2); }
+  .btn-ghost:hover { background: var(--border); }
+
+  .drop {
+    border: 2px dashed var(--border-2); border-radius: 12px; padding: 44px 24px;
+    text-align: center; color: var(--ink-2); cursor: pointer; transition: .15s;
+    background: var(--surface-2);
+  }
+  .drop:hover { border-color: var(--accent); background: #F5F8FF; }
+  .drop.over { border-color: var(--accent); background: #EFF5FF; color: var(--accent); }
+  .drop .big { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .drop .formats { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+  .drop .chosen { color: var(--accent); font-weight: 600; }
+  .drop .ico { font-size: 26px; opacity: .5; display: block; margin-bottom: 10px; }
+
+  /* ── Processing ── */
+  .processing { display: flex; align-items: center; gap: 18px; }
+  .spinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    animation: spin .8s linear infinite; flex: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .processing .ptext { font-size: 15px; font-weight: 600; }
+  .processing .pmeta { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+  .processing .pmeta .mono { color: var(--ink); }
+
+  .error-box {
+    background: var(--forged-bg); border: 1px solid #FCA5A5; color: var(--forged-ink);
+    border-radius: 10px; padding: 14px 16px; font-size: 13px;
+  }
+
+  /* ── Verdict header ── */
+  .verdict { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 720px) { .verdict { grid-template-columns: 1fr; } }
+  .gauge { text-align: center; min-width: 150px; }
+  .gauge .ring {
+    --p: 0; --col: var(--neutral-solid);
+    width: 132px; height: 132px; border-radius: 50%; margin: 0 auto;
+    background: conic-gradient(var(--col) calc(var(--p) * 1%), var(--surface-3) 0);
+    display: grid; place-items: center; position: relative;
+  }
+  .gauge .ring::before {
+    content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--surface);
+  }
+  .gauge .ring .val { position: relative; font-size: 30px; font-weight: 700; line-height: 1; }
+  .gauge .ring .lbl { position: relative; font-size: 10px; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; margin-top: 3px; }
+  .gauge .gband { margin-top: 12px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 8px;
+    letter-spacing: .03em;
+  }
+  .badge .b-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .badge.clear { background: var(--clear-bg); color: var(--clear-ink); }
+  .badge.review { background: var(--review-bg); color: var(--review-ink); }
+  .badge.likely_forged { background: var(--forged-bg); color: var(--forged-ink); }
+  .badge.rejected, .badge.neutral { background: var(--neutral-bg); color: var(--neutral-ink); }
+
+  .vmeta { display: flex; flex-direction: column; gap: 14px; }
+  .vmeta .headline { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  .vmeta .facts { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; }
+  .vmeta .facts .k { color: var(--ink-3); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .vmeta .facts .v { font-weight: 600; }
+  .vmeta .facts .v.mono { font-weight: 500; }
+
+  /* forced review — given real space */
+  .forced {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: var(--review-bg); border: 1px solid #FCD34D;
+    border-left: 4px solid var(--review-solid);
+    color: var(--review-ink); border-radius: 10px; padding: 14px 16px;
+  }
+  .forced.danger { background: var(--forged-bg); border-color: #FCA5A5; border-left-color: var(--forged-solid); color: var(--forged-ink); }
+  .forced .ficon { font-size: 18px; line-height: 1.2; flex: none; }
+  .forced .ftext { font-size: 13.5px; line-height: 1.5; }
+  .forced .ftext b { font-weight: 700; }
+
+  .reject-box {
+    background: var(--neutral-bg); border: 1px solid var(--border-2);
+    border-radius: 10px; padding: 16px; font-size: 14px; color: var(--neutral-ink);
+  }
+
+  /* ── Results layout ── */
+  .results-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; margin-top: 22px; align-items: start; }
+  @media (max-width: 1040px) { .results-grid { grid-template-columns: 1fr; } }
+
+  /* viewer */
+  .viewer-card { position: sticky; top: 76px; }
+  @media (max-width: 1040px) { .viewer-card { position: static; } }
+  .viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .toggles { display: flex; gap: 14px; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); cursor: pointer; user-select: none; }
+  .toggle input { accent-color: var(--accent); }
+  .viewer {
+    position: relative; border-radius: 10px; overflow: hidden; min-height: 160px;
+    background:
+      linear-gradient(45deg, #E9EDF2 25%, transparent 25%, transparent 75%, #E9EDF2 75%) 0 0 / 22px 22px,
+      linear-gradient(45deg, #E9EDF2 25%, #DDE3EA 25%, #DDE3EA 75%, #E9EDF2 75%) 11px 11px / 22px 22px,
+      #E3E8EE;
+    display: grid; place-items: center;
+  }
+  .viewer img.src { display: block; width: 100%; }
+  .viewer.no-mask .ov-mask { display: none; }
+  .viewer.no-box .ov-box { display: none; }
+  /* masks are 8-bit grayscale (hot = white): screen-blend so black is transparent
+     and hot regions brighten; the filter colorizes the grayscale into a red/orange
+     forensic heatmap so it reads clearly over a light document. */
+  .ov-mask { position: absolute; pointer-events: none; opacity: .42; mix-blend-mode: screen;
+    filter: sepia(100%) saturate(400%) hue-rotate(-28deg) brightness(1.0); }
+  .ov-box { position: absolute; pointer-events: none; border: 1px solid; border-radius: 2px; }
+  .ov-label {
+    position: absolute; top: -18px; left: -1px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500;
+    white-space: nowrap; padding: 1px 6px; border-radius: 4px 4px 0 0;
+    pointer-events: none; line-height: 16px; color: #fff; opacity: .72;
+    max-width: 280px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .viewer.no-box .ov-label { display: none; }
+  .no-preview { padding: 40px 24px; text-align: center; color: var(--ink-2); }
+  .no-preview .ico { font-size: 30px; opacity: .4; display: block; margin-bottom: 10px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 11.5px; color: var(--ink-2); }
+  .legend .li { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 12px; height: 12px; border-radius: 3px; }
+
+  /* findings */
+  .findings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .findings-count { font-size: 12px; color: var(--ink-3); font-family: 'IBM Plex Mono', monospace; }
+  .grouphdr {
+    display: flex; align-items: center; gap: 10px; margin: 20px 0 12px;
+    font-size: 12px; font-weight: 600; color: var(--ink-2);
+  }
+  .grouphdr:first-child { margin-top: 6px; }
+  .grouphdr .gline { flex: 1; height: 1px; background: var(--border); }
+  .grouphdr .gband { font-size: 10px; padding: 2px 8px; border-radius: 5px; font-weight: 700; letter-spacing: .04em; }
+
+  .finding {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px 15px;
+    margin-bottom: 10px; background: var(--surface); transition: border-color .12s, box-shadow .12s;
+  }
+  .finding:hover { box-shadow: var(--shadow); }
+  .finding.na { opacity: .62; }
+  .finding.errored { background: #FFF7F7; border-color: #FECACA; }
+  .finding.sev-likely_forged { border-left: 3px solid var(--forged-solid); }
+  .finding.sev-review { border-left: 3px solid var(--review-solid); }
+  .finding.sev-clear { border-left: 3px solid var(--clear-solid); }
+
+  .f-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .f-method { font-size: 14px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .f-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .f-module { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-3); margin-top: 4px; }
+  .f-tag { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: var(--surface-3); color: var(--ink-2); letter-spacing: .03em; margin-left: 6px; }
+
+  .f-metrics { display: flex; gap: 8px; flex: none; }
+  .metric { text-align: right; min-width: 64px; }
+  .metric .ml { font-size: 9px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+  .metric .mv { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; }
+  .metric .bar { height: 4px; border-radius: 2px; background: var(--surface-3); margin-top: 3px; overflow: hidden; }
+  .metric .bar > i { display: block; height: 100%; border-radius: 2px; }
+
+  .pill-na { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 5px; background: var(--neutral-bg); color: var(--neutral-ink); }
+  .pill-err { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 5px; background: var(--forged-bg); color: var(--forged-ink); }
+
+  .f-rationale {
+    margin-top: 11px; font-size: 12.5px; color: #374151; line-height: 1.5;
+    border-left: 2px solid var(--border-2); padding: 2px 0 2px 11px; font-style: italic;
+  }
+  .f-observed {
+    margin-top: 11px; font-size: 12.5px; line-height: 1.5; padding: 9px 11px; border-radius: 7px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .f-observed.bad { background: var(--forged-bg); border-color: #FCA5A5; color: var(--forged-ink); }
+  .f-observed .oicon { font-weight: 700; margin-right: 5px; }
+
+  .kv { margin-top: 11px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 12px; }
+  .kv .kk { color: var(--ink-3); font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+  .kv .vv { color: var(--ink); word-break: break-word; }
+  .kv .vv.mono { font-family: 'IBM Plex Mono', monospace; }
+  .chip { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 4px; }
+  .chip.good { background: var(--clear-bg); color: var(--clear-ink); }
+  .chip.bad { background: var(--forged-bg); color: var(--forged-ink); }
+  .chip.warn { background: var(--review-bg); color: var(--review-ink); }
+  .chip.muted { background: var(--neutral-bg); color: var(--neutral-ink); }
+
+  details.raw { margin-top: 10px; }
+  details.raw summary { cursor: pointer; font-size: 11px; color: var(--ink-3); font-family: 'IBM Plex Mono', monospace; list-style: none; user-select: none; }
+  details.raw summary::-webkit-details-marker { display: none; }
+  details.raw summary::before { content: "▸ "; }
+  details.raw[open] summary::before { content: "▾ "; }
+  details.raw pre {
+    margin-top: 8px; background: var(--navy); color: #CBD5E1; border-radius: 8px;
+    padding: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    overflow-x: auto; line-height: 1.5;
+  }
+
+  .empty { color: var(--ink-3); font-size: 13px; text-align: center; padding: 30px; }
+  .hidden { display: none; }
+
+  /* ── CARE panel ── */
+  .care-header {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .care-score-ring {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: conic-gradient(var(--care-col, #6B7280) calc(var(--care-p, 0) * 1%), var(--surface-3) 0);
+    display: grid; place-items: center; position: relative; flex: none;
+  }
+  .care-score-ring::before {
+    content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--surface);
+  }
+  .care-score-val {
+    position: relative; font-size: 16px; font-weight: 700; line-height: 1;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .care-meta { flex: 1; min-width: 160px; }
+  .care-meta .care-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--ink-3); margin-bottom: 4px;
+  }
+  .care-meta .care-cat {
+    font-size: 18px; font-weight: 700; letter-spacing: -.01em;
+  }
+  .care-meta .care-stats {
+    font-size: 12px; color: var(--ink-2); margin-top: 2px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .care-critical {
+    margin-bottom: 14px; padding: 10px 14px; border-radius: 8px;
+    background: var(--forged-bg); border: 1px solid #FCA5A5;
+    border-left: 4px solid var(--forged-solid); font-size: 12.5px; color: var(--forged-ink);
+  }
+  .care-critical b { font-weight: 700; }
+  .care-theme { margin-bottom: 14px; }
+  .care-theme-hdr {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700;
+    color: var(--ink-2); margin-bottom: 8px; cursor: pointer; user-select: none;
+  }
+  .care-theme-hdr .ct-arrow { font-size: 10px; transition: .12s; }
+  .care-theme-hdr .ct-badge {
+    margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    padding: 1px 7px; border-radius: 4px;
+  }
+  .care-rule {
+    display: grid; grid-template-columns: 28px 1fr auto;
+    gap: 0 10px; align-items: start; padding: 7px 10px; border-radius: 7px;
+    font-size: 12px; border: 1px solid var(--border); margin-bottom: 5px;
+    background: var(--surface);
+  }
+  .care-rule.flagged { border-left: 3px solid var(--forged-solid); background: #FFF7F7; }
+  .care-rule.passed  { border-left: 3px solid var(--clear-solid); }
+  .care-rule.na      { opacity: .55; }
+  .care-rule .rid    { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--ink-3); padding-top: 1px; }
+  .care-rule .rname  { font-weight: 600; color: var(--ink); }
+  .care-rule .rbasis { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+  .care-rule .rwt    { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-3); white-space: nowrap; text-align: right; padding-top: 1px; }
+  .care-rule .rwt.flagged { color: var(--forged-ink); font-weight: 700; }
+  .care-rule .rcrit  { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; background: var(--forged-bg); color: var(--forged-ink); margin-left: 4px; display: inline; }
+  .care-empty { font-size: 13px; color: var(--ink-3); text-align: center; padding: 24px; }
+</style>
+</head>
+<body>
+  <nav class="topnav">
+    <div class="logo">F</div>
+    <div>
+      <div class="title">FDP — Document Forgery Detection</div>
+    </div>
+    <span class="tag">upload · analyze · evidence</span>
+    <div class="spacer"></div>
+    <span class="jobpill hidden mono" id="jobpill"></span>
+  </nav>
+
+  <div class="wrap">
+
+    <!-- Upload -->
+    <div class="card card-pad uploader" id="uploadCard">
+      <div class="field-row">
+        <div>
+          <label class="fl" for="key">API key — X-FDP-Key</label>
+          <input type="text" id="key" value="dev-insecure-key-change-me" spellcheck="false" />
+        </div>
+      </div>
+      <div class="drop" id="drop">
+        <span class="ico">⤓</span>
+        <div class="big">Drop a document here, or click to browse</div>
+        <div class="formats mono" id="fileName">PDF · JPEG · PNG</div>
+      </div>
+      <input type="file" id="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+      <div class="field-row" style="justify-content:flex-start;">
+        <button class="btn-primary" id="submit" disabled>Analyze document</button>
+        <button class="btn-ghost" id="reset">Reset</button>
+      </div>
+    </div>
+
+    <!-- Processing -->
+    <div class="card card-pad hidden" id="processingCard" style="margin-top:18px;">
+      <div class="processing">
+        <div class="spinner"></div>
+        <div>
+          <div class="ptext" id="pPhase">Uploading…</div>
+          <div class="pmeta" id="pMeta"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="hidden" id="errorCard" style="margin-top:18px;"></div>
+
+    <!-- Results -->
+    <div class="hidden" id="result" style="margin-top:18px;">
+      <div class="card card-pad" id="verdictCard"></div>
+      <div class="card card-pad hidden" id="careCard" style="margin-top:18px;">
+        <div class="section-label">CARE Assessment — Business Rules</div>
+        <div id="careBody"></div>
+      </div>
+      <div class="results-grid">
+        <div class="card card-pad viewer-card">
+          <div class="viewer-head">
+            <span class="section-label" style="margin:0;">Document &amp; evidence</span>
+            <div class="toggles" id="toggles"></div>
+          </div>
+          <div id="viewers"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="card card-pad">
+          <div class="findings-head">
+            <span class="section-label" style="margin:0;">Findings</span>
+            <span class="findings-count" id="findCount"></span>
+          </div>
+          <div id="mods"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SEV = {
+  clear:         { solid: "#16A34A", bg: "#DCFCE7", ink: "#166534", label: "CLEAR" },
+  review:        { solid: "#D97706", bg: "#FEF3C7", ink: "#92400E", label: "REVIEW" },
+  likely_forged: { solid: "#DC2626", bg: "#FEE2E2", ink: "#991B1B", label: "LIKELY FORGED" },
+  rejected:      { solid: "#6B7280", bg: "#F3F4F6", ink: "#374151", label: "REJECTED" },
+  neutral:       { solid: "#6B7280", bg: "#F3F4F6", ink: "#374151", label: "—" },
+};
+const LOW_CONF = 0.10;            // below this a module is N/A (e.g. sensor guard)
+let selectedFile = null;
+let pollTimer = null, elapsedTimer = null, startedAt = 0;
+
+const key = () => $("key").value.trim();
+const authHeaders = () => ({ "X-FDP-Key": key() });
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const num = (x) => (typeof x === "number" ? x.toFixed(3) : "—");
+
+/* ── file selection ── */
+const drop = $("drop"), fileInput = $("file");
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+  if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", () => { if (fileInput.files.length) setFile(fileInput.files[0]); });
+function setFile(f) {
+  selectedFile = f;
+  $("fileName").innerHTML = `<span class="chosen">${esc(f.name)}</span> · ${(f.size/1024).toFixed(1)} KB`;
+  $("submit").disabled = false;
+}
+$("reset").addEventListener("click", fullReset);
+function fullReset() {
+  clearInterval(pollTimer); clearInterval(elapsedTimer);
+  selectedFile = null; fileInput.value = "";
+  $("fileName").innerHTML = "PDF · JPEG · PNG";
+  $("submit").disabled = true;
+  $("processingCard").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("errorCard").classList.add("hidden");
+  $("jobpill").classList.add("hidden");
+}
+
+/* ── submit + poll ── */
+$("submit").addEventListener("click", analyze);
+async function analyze() {
+  if (!selectedFile) return;
+  $("submit").disabled = true;
+  $("result").classList.add("hidden");
+  $("errorCard").classList.add("hidden");
+  showProcessing("Uploading…", "");
+  const fd = new FormData(); fd.append("file", selectedFile);
+  let res;
+  try {
+    res = await fetch("/v1/documents", { method: "POST", headers: authHeaders(), body: fd });
+  } catch (e) { return showError("Network error", String(e)); }
+  if (!res.ok) return showError(`Upload failed (${res.status})`, await res.text());
+  const { job_id } = await res.json();
+  setJobPill(job_id);
+  startElapsed();
+  poll(job_id);
+}
+
+function setJobPill(id) { const p = $("jobpill"); p.textContent = id; p.classList.remove("hidden"); }
+function startElapsed() {
+  startedAt = Date.now();
+  clearInterval(elapsedTimer);
+  elapsedTimer = setInterval(() => {
+    const s = ((Date.now() - startedAt) / 1000).toFixed(0);
+    $("pMeta").innerHTML = `<span class="mono">${s}s</span> elapsed — neural detectors run on CPU here, so this can take up to ~60s.`;
+  }, 250);
+}
+function showProcessing(phase, meta) {
+  // Uploader stays visible so the user can re-run; the processing card sits below it.
+  $("processingCard").classList.remove("hidden");
+  $("pPhase").textContent = phase;
+  if (meta !== undefined) $("pMeta").textContent = meta;
+}
+function showError(title, detail) {
+  clearInterval(pollTimer); clearInterval(elapsedTimer);
+  $("processingCard").classList.add("hidden");
+  $("submit").disabled = false;
+  const c = $("errorCard");
+  c.className = "error-box"; c.classList.remove("hidden");
+  c.innerHTML = `<b>${esc(title)}</b>${detail ? `<div class="mono" style="margin-top:6px;font-size:12px;opacity:.85;">${esc(detail)}</div>` : ""}`;
+}
+
+const TERMINAL = new Set(["completed", "needs_review", "rejected", "error"]);
+async function poll(jobId) {
+  let tries = 0;
+  const tick = async () => {
+    if (tries++ > 180) { clearInterval(pollTimer); return showError("Timed out", "No result after 180s."); }
+    let doc;
+    try {
+      const r = await fetch(`/v1/documents/${jobId}`, { headers: authHeaders() });
+      doc = await r.json();
+    } catch (e) { return; /* transient — keep polling */ }
+    $("pPhase").textContent = doc.status === "queued" ? "Queued…"
+      : doc.status === "processing" ? "Analyzing…" : `${doc.status}…`;
+    if (TERMINAL.has(doc.status)) {
+      clearInterval(pollTimer); clearInterval(elapsedTimer);
+      await render(jobId, doc);
+    }
+  };
+  clearInterval(pollTimer);
+  pollTimer = setInterval(tick, 1000);
+  tick();
+}
+
+/* ── render ── */
+async function render(jobId, doc) {
+  $("submit").disabled = false;
+  $("processingCard").classList.add("hidden");
+  $("result").classList.remove("hidden");
+
+  let manifest = null;
+  try {
+    const r = await fetch(`/v1/documents/${jobId}/overlay`, { headers: authHeaders() });
+    if (r.ok) manifest = await r.json();
+  } catch (e) { /* fall back to doc */ }
+
+  renderVerdict(doc);
+  renderCare(doc);
+  await renderViewers(jobId, doc, manifest);
+  renderMods(doc, manifest);
+}
+
+function renderVerdict(doc) {
+  const c = $("verdictCard");
+  if (doc.status === "rejected") {
+    const rej = doc.rejection || {};
+    c.innerHTML = `
+      <div class="verdict">
+        <div class="gauge"><span class="badge rejected"><span class="b-dot"></span>REJECTED</span></div>
+        <div class="vmeta">
+          <div class="headline">Document rejected before analysis</div>
+          <div class="reject-box"><b class="mono">${esc(rej.reason || "unknown")}</b>${rej.detail ? ` — ${esc(rej.detail)}` : ""}</div>
+        </div>
+      </div>`;
+    return;
+  }
+  const band = doc.risk_band || "neutral";
+  const sev = SEV[band] || SEV.neutral;
+  const score = doc.risk_score ?? 0;
+  const pct = Math.round(score * 100);
+  const forced = doc.forced_review;
+  const forcedDanger = band === "likely_forged";
+
+  c.innerHTML = `
+    <div class="verdict">
+      <div class="gauge">
+        <div class="ring" style="--p:${pct};--col:${sev.solid}">
+          <span class="val" style="color:${sev.solid}">${score.toFixed(2)}</span>
+          <span class="lbl">risk</span>
+        </div>
+        <div class="gband"><span class="badge ${band}"><span class="b-dot"></span>${sev.label}</span></div>
+      </div>
+      <div class="vmeta">
+        <div class="headline">${headlineFor(doc, band)}</div>
+        <div class="facts">
+          <div><div class="k">True format</div><div class="v mono">${esc(doc.true_format || "—")}</div></div>
+          <div><div class="k">Status</div><div class="v">${esc((doc.status||"").replace("_"," "))}</div></div>
+          <div><div class="k">Pages</div><div class="v">${(doc.pages||[]).length || "—"}</div></div>
+        </div>
+        ${forced ? `
+        <div class="forced ${forcedDanger ? "danger" : ""}">
+          <span class="ficon">⚠</span>
+          <div class="ftext"><b>Forced human review.</b> ${esc(doc.forced_review_reason || "Low-confidence aggregate / AI-inpainting suspected.")}</div>
+        </div>` : ""}
+      </div>
+    </div>`;
+}
+
+function headlineFor(doc, band) {
+  if (doc.forced_review) return "Routed to human review";
+  if (band === "likely_forged") return "Tampering indicators detected";
+  if (band === "review") return "Borderline — needs a closer look";
+  if (band === "clear") return "No tampering indicators found";
+  return "Analysis complete";
+}
+
+async function fetchBlobURL(url) {
+  const r = await fetch(url, { headers: authHeaders() });
+  if (!r.ok) return null;
+  return URL.createObjectURL(await r.blob());
+}
+
+async function renderViewers(jobId, doc, manifest) {
+  const root = $("viewers"), legend = $("legend"), toggles = $("toggles");
+  root.innerHTML = ""; legend.innerHTML = ""; toggles.innerHTML = "";
+  const isPDF  = doc.true_format && doc.true_format.includes("pdf");
+  const isImage = doc.true_format && (doc.true_format.includes("jpeg") || doc.true_format.includes("png"));
+
+  if (!isImage && !isPDF) {
+    root.innerHTML = `<div class="no-preview"><span class="ico">▤</span>
+      No raster preview for <b class="mono">${esc(doc.true_format || "this format")}</b>.<br>
+      Structural findings are listed on the right.</div>`;
+    return;
+  }
+
+  const pages = (manifest && manifest.pages) || [];
+  let hasMask = false, hasBox = false;
+  const allViewers = [];
+
+  // Helper: draw all overlays on a viewer element once its source img has loaded.
+  const SEV_RANK = { likely_forged: 3, review: 2, clear: 1 };
+
+  function attachOverlays(viewer, ovs) {
+    // Many detectors often fire on the SAME region (esp. PNG: PRNU, IML-ViT,
+    // ManTraNet, CFA, DTD all localize the same edit). Stacking their heatmaps
+    // and boxes washes the image yellow and piles labels on one corner. So we
+    // GROUP spatial overlays by their (rounded) bbox and render one box per
+    // region, one representative heatmap, and the distinct method labels stacked.
+    const spatial = ovs.filter((o) => o.bbox_norm && o.kind !== "flag");
+    const groups = new Map();
+    for (const ov of spatial) {
+      const key = ov.bbox_norm.map((v) => v.toFixed(2)).join(",");
+      if (!groups.has(key)) groups.set(key, { bbox: ov.bbox_norm, items: [] });
+      groups.get(key).items.push(ov);
+    }
+
+    for (const { bbox, items } of groups.values()) {
+      // One heatmap per region: only the strongest mask (avoids over-saturation).
+      const masks = items.filter((o) => o.kind === "mask" && o.mask_url);
+      if (masks.length) {
+        hasMask = true;
+        const top = masks.reduce((a, b) => ((b.sub_score || 0) > (a.sub_score || 0) ? b : a));
+        fetchBlobURL(`/v1/documents/${jobId}/evidence/${top.id}`).then((murl) => {
+          if (!murl) return;
+          const m = document.createElement("img");
+          m.className = "ov-mask"; m.src = murl;
+          // Mask PNG is a FULL-PAGE raster with the hot region already placed —
+          // always stretch edge-to-edge; bbox drives only the box/label.
+          m.style.cssText += "left:0;top:0;width:100%;height:100%;";
+          viewer.appendChild(m);
+        });
+      }
+
+      hasBox = true;
+      // Box colored by the most severe member of the region.
+      const worst = items.reduce((a, b) =>
+        ((SEV_RANK[b.severity] || 0) > (SEV_RANK[a.severity] || 0) ? b : a));
+      const sev = SEV[worst.severity] || SEV.neutral;
+      const d = document.createElement("div");
+      d.className = "ov-box";
+      d.style.borderColor = sev.solid;
+      d.style.left = bbox[0] * 100 + "%"; d.style.top = bbox[1] * 100 + "%";
+      d.style.width = (bbox[2] - bbox[0]) * 100 + "%";
+      d.style.height = (bbox[3] - bbox[1]) * 100 + "%";
+
+      // Distinct method labels, stacked upward so they don't overlap.
+      // Use forgery_method when set; fall back to module for non-Reference signals
+      // (e.g. arithmetic findings that have no frozen forgery method string).
+      const seen = new Set();
+      const labels = items.filter((o) => {
+        const key = o.forgery_method || o.module;
+        if (!key || seen.has(key)) return false;
+        seen.add(key); return true;
+      });
+      labels.forEach((ov, i) => {
+        const lsev = SEV[ov.severity] || SEV.neutral;
+        const lbl = document.createElement("div");
+        lbl.className = "ov-label";
+        lbl.style.background = lsev.solid;
+        lbl.style.top = (-18 * (labels.length - i)) + "px";  // stack above the box
+        lbl.textContent = `${ov.forgery_method || ov.module} · ${(ov.confidence || 0).toFixed(2)}`;
+        d.appendChild(lbl);
+      });
+      viewer.appendChild(d);
+    }
+  }
+
+  if (isPDF && pages.length > 0) {
+    // Render each PDF page separately using the display-only /page/{i} endpoint.
+    for (const pageData of pages) {
+      const ovs = pageData.overlays || [];
+      const pageURL = await fetchBlobURL(`/v1/documents/${jobId}/page/${pageData.page_index}`);
+      if (!pageURL) continue; // PyMuPDF unavailable — skip this page silently.
+      const viewer = document.createElement("div");
+      viewer.className = "viewer";
+      if (pages.length > 1) viewer.style.marginBottom = "14px";
+      const img = document.createElement("img");
+      img.className = "src"; img.src = pageURL;
+      viewer.appendChild(img);
+      img.onload = () => attachOverlays(viewer, ovs);
+      root.appendChild(viewer);
+      allViewers.push(viewer);
+    }
+    // If all page renders failed (no PyMuPDF), fall through to text-only message.
+    if (allViewers.length === 0) {
+      root.innerHTML = `<div class="no-preview"><span class="ico">▤</span>
+        PDF page rendering unavailable (PyMuPDF not installed).<br>
+        Structural findings are listed on the right.</div>`;
+      return;
+    }
+  } else {
+    // JPEG / PNG — single image from /source.
+    const srcURL = await fetchBlobURL(`/v1/documents/${jobId}/source`);
+    const viewer = document.createElement("div");
+    viewer.className = "viewer";
+    const img = document.createElement("img");
+    img.className = "src"; img.src = srcURL || "";
+    viewer.appendChild(img);
+    const ovs = pages.length ? pages[0].overlays : [];
+    img.onload = () => attachOverlays(viewer, ovs);
+    root.appendChild(viewer);
+    allViewers.push(viewer);
+  }
+
+  // Toggles apply to all viewers on the page.
+  function makeGlobalToggle(label, cls) {
+    const l = document.createElement("label");
+    l.className = "toggle";
+    l.innerHTML = `<input type="checkbox" checked> ${label}`;
+    l.querySelector("input").addEventListener("change", (e) => {
+      for (const v of allViewers) v.classList.toggle(cls, !e.target.checked);
+    });
+    return l;
+  }
+  // Defer toggle creation until after attachOverlays has had a chance to set hasMask/hasBox.
+  setTimeout(() => {
+    toggles.innerHTML = "";
+    if (hasMask) toggles.appendChild(makeGlobalToggle("Masks", "no-mask"));
+    if (hasBox)  toggles.appendChild(makeGlobalToggle("Boxes", "no-box"));
+  }, 600);
+
+  legend.innerHTML = `
+    <span class="li"><span class="sw" style="background:${SEV.likely_forged.solid}"></span>likely forged</span>
+    <span class="li"><span class="sw" style="background:${SEV.review.solid}"></span>review</span>
+    <span class="li"><span class="sw" style="background:${SEV.clear.solid}"></span>clear</span>
+    <span class="li" style="color:var(--ink-3)">labeled boxes show forgery type · confidence</span>`;
+}
+
+function makeToggle(label, cls, viewer) {
+  const l = document.createElement("label");
+  l.className = "toggle";
+  l.innerHTML = `<input type="checkbox" checked> ${label}`;
+  l.querySelector("input").addEventListener("change", (e) => {
+    viewer.classList.toggle(cls, !e.target.checked);
+  });
+  return l;
+}
+
+/* ── CARE panel ── */
+function renderCare(doc) {
+  const card = $("careCard"), body = $("careBody");
+  const ca = doc.care_assessment;
+  // Hide if absent or all-na (e.g. non-insurance JPEG — nothing to show)
+  if (!ca || ca.rules_flagged === 0 && ca.rules_na === ca.rules_run) {
+    card.classList.add("hidden"); return;
+  }
+  card.classList.remove("hidden");
+
+  const score = ca.score ?? 0;
+  const cat = ca.category || "Low";
+  const CAT_COL = { Low: "#16A34A", Medium: "#D97706", High: "#DC2626" };
+  const col = CAT_COL[cat] || "#6B7280";
+  const pct = Math.min(Math.round(score), 100);
+
+  // Score ring + meta
+  let html = `
+    <div class="care-header">
+      <div class="care-score-ring" style="--care-p:${pct};--care-col:${col}">
+        <span class="care-score-val" style="color:${col}">${score.toFixed(1)}%</span>
+      </div>
+      <div class="care-meta">
+        <div class="care-label">CARE Score</div>
+        <div class="care-cat" style="color:${col}">${esc(cat)} Risk</div>
+        <div class="care-stats">${ca.rules_flagged} flagged · ${ca.rules_na} n/a · ${ca.rules_run} total</div>
+      </div>
+    </div>`;
+
+  // Critical violations callout
+  if (ca.critical_violations && ca.critical_violations.length) {
+    const labels = ca.critical_violations.map((id) => {
+      // Map checker_id to a short human label from findings
+      const f = (ca.findings || []).find((r) => r.checker_id === id || (r.feature && r.feature.toLowerCase().includes(id.replace(/_/g," ").toLowerCase())));
+      return f ? f.feature.replace(/_/g, " ") : id.replace(/_/g, " ");
+    });
+    html += `<div class="care-critical"><b>Critical violations</b> (flooring risk score): ${esc(labels.join(" · "))}</div>`;
+  }
+
+  // Group findings by theme, show only flagged + passed (skip disabled na)
+  const themes = {};
+  for (const f of (ca.findings || [])) {
+    if (!themes[f.theme]) themes[f.theme] = [];
+    themes[f.theme].push(f);
+  }
+
+  for (const [theme, rules] of Object.entries(themes)) {
+    const flagged = rules.filter((r) => r.result === "flagged");
+    const passed  = rules.filter((r) => r.result === "passed");
+    const na      = rules.filter((r) => r.result === "na");
+    const themeScore = flagged.reduce((s, r) => s + (r.overall_weightage || 0), 0);
+    if (flagged.length === 0 && passed.length === 0) continue; // all na — skip theme
+    const badgeCls = flagged.length ? "badge likely_forged" : "badge clear";
+    const badgeText = flagged.length ? `${flagged.length} flagged` : "all clear";
+    const themeId = `care-t-${theme.replace(/\s+/g,"-")}`;
+
+    html += `<div class="care-theme">
+      <div class="care-theme-hdr" onclick="toggleCareTheme('${themeId}')">
+        <span class="ct-arrow" id="${themeId}-arr">▸</span>
+        <span>${esc(theme)}</span>
+        <span class="ct-badge ${badgeCls}" style="border:0;">${badgeText}</span>
+        ${themeScore > 0 ? `<span style="font-family:monospace;font-size:10px;color:var(--forged-ink);margin-left:4px;">+${themeScore.toFixed(2)}%</span>` : ""}
+      </div>
+      <div id="${themeId}" style="display:none;">`;
+
+    // Flagged first, then passed, skip na
+    const visible = [...flagged, ...passed];
+    for (const r of visible) {
+      const cls = r.result;
+      const critHtml = ca.critical_violations && ca.critical_violations.some(
+        (id) => r.feature && r.feature.toLowerCase().includes(id.toLowerCase().replace(/_/g,""))
+      ) ? `<span class="rcrit">CRITICAL</span>` : "";
+      html += `<div class="care-rule ${cls}">
+        <div class="rid">#${r.rule_id}</div>
+        <div>
+          <div class="rname">${esc((r.feature || "").replace(/_/g, " "))}${critHtml}</div>
+          ${r.basis ? `<div class="rbasis">${esc(r.basis)}</div>` : ""}
+          ${(r.claimed || r.expected) ? `<div class="rbasis" style="font-family:monospace;">
+            ${r.claimed ? `claimed: ${esc(r.claimed)}` : ""}
+            ${r.expected ? ` → expected: ${esc(r.expected)}` : ""}
+          </div>` : ""}
+        </div>
+        <div class="rwt ${cls}">${r.result === "flagged" ? r.overall_weightage.toFixed(2)+"%" : r.result === "passed" ? "✓" : "—"}</div>
+      </div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+function toggleCareTheme(id) {
+  const el = document.getElementById(id);
+  const arr = document.getElementById(id + "-arr");
+  if (!el) return;
+  const open = el.style.display !== "none";
+  el.style.display = open ? "none" : "block";
+  if (arr) arr.textContent = open ? "▸" : "▾";
+}
+
+/* ── findings ── */
+function renderMods(doc, manifest) {
+  const root = $("mods");
+  root.innerHTML = "";
+  let count = 0;
+
+  for (const page of (doc.pages || [])) {
+    root.appendChild(groupHeader(`Page ${page.page_index} · ${esc((page.source_kind||"").replace(/_/g," "))}`, page.page_band));
+    for (const m of (page.modules || [])) { root.appendChild(findingCard(normalizeModule(m))); count++; }
+  }
+
+  const flags = (manifest && manifest.doc_flags) || [];
+  if (flags.length) {
+    root.appendChild(groupHeader("Document-level signals", null));
+    for (const f of flags) { root.appendChild(findingCard(normalizeFlag(f))); count++; }
+  }
+
+  if (!count) root.innerHTML = `<div class="empty">No findings recorded.</div>`;
+  $("findCount").textContent = count ? `${count} signal${count>1?"s":""}` : "";
+}
+
+function groupHeader(text, band) {
+  const el = document.createElement("div");
+  el.className = "grouphdr";
+  const bandHtml = band ? `<span class="gband badge ${band}" style="border:0;">${(SEV[band]||SEV.neutral).label}</span>` : "";
+  el.innerHTML = `<span>${text}</span><span class="gline"></span>${bandHtml}`;
+  return el;
+}
+
+// unify module-result and overlay-flag into one shape the card understands
+function normalizeModule(m) {
+  const ev = m.evidence || {};
+  return {
+    method: m.forgery_method, module: m.module, tag: ev.tag,
+    sub_score: m.sub_score, confidence: m.confidence,
+    error: m.error, rationale: ev.rationale,
+    detail: ev.metadata_flag || ev.signature_flag || ev.revision_chain || null,
+    page_band: m.page_band,
+  };
+}
+function normalizeFlag(f) {
+  return {
+    method: f.forgery_method || f.tag, module: f.module, tag: f.tag,
+    sub_score: f.sub_score, confidence: f.confidence,
+    error: null, rationale: f.rationale, detail: f.detail || null,
+    page_band: f.severity,
+  };
+}
+
+function severityOf(f) {
+  if (f.page_band && SEV[f.page_band]) return f.page_band;
+  const s = f.sub_score ?? 0;
+  return s > 0.7 ? "likely_forged" : s > 0.4 ? "review" : "clear";
+}
+
+function findingCard(f) {
+  const sev = severityOf(f);
+  const isNA = !f.error && typeof f.confidence === "number" && f.confidence < LOW_CONF;
+  const el = document.createElement("div");
+  el.className = `finding sev-${sev}` + (isNA ? " na" : "") + (f.error ? " errored" : "");
+
+  const sevSolid = (SEV[sev] || SEV.neutral).solid;
+  const status = f.error
+    ? `<span class="pill-err">ERROR</span>`
+    : isNA ? `<span class="pill-na">N/A · low confidence</span>` : "";
+
+  el.innerHTML = `
+    <div class="f-top">
+      <div>
+        <div class="f-method"><span class="f-dot" style="background:${sevSolid}"></span>${esc(f.method)}
+          ${f.tag ? `<span class="f-tag">${esc(f.tag)}</span>` : ""}</div>
+        <div class="f-module">${esc(f.module)}</div>
+      </div>
+      <div class="f-metrics">
+        ${status || metricsHtml(f, sevSolid)}
+      </div>
+    </div>
+    ${f.error ? `<div class="f-observed bad"><span class="oicon">✕</span>${esc(f.error)}</div>` : ""}
+    ${f.rationale ? `<div class="f-rationale">${esc(f.rationale)}</div>` : ""}
+    ${detailHtml(f.detail)}
+  `;
+  return el;
+}
+
+function metricsHtml(f, sevSolid) {
+  const score = typeof f.sub_score === "number" ? f.sub_score : 0;
+  const conf = typeof f.confidence === "number" ? f.confidence : 0;
+  return `
+    <div class="metric">
+      <div class="ml">score</div>
+      <div class="mv" style="color:${sevSolid}">${num(f.sub_score)}</div>
+      <div class="bar"><i style="width:${Math.round(score*100)}%;background:${sevSolid}"></i></div>
+    </div>
+    <div class="metric">
+      <div class="ml">conf</div>
+      <div class="mv">${num(f.confidence)}</div>
+      <div class="bar"><i style="width:${Math.round(conf*100)}%;background:var(--neutral-solid)"></i></div>
+    </div>`;
+}
+
+// known "good if true" vs "bad if true" semantics for boolean chips
+const BOOL_GOOD_IF_TRUE = new Set(["coherent","valid","signed","arithmetic_consistent","npi_valid","phash_checked"]);
+const BOOL_BAD_IF_TRUE  = new Set(["changed_after_sign","duplicate_submission"]);
+
+function boolChip(key, val) {
+  let cls = "muted";
+  if (BOOL_GOOD_IF_TRUE.has(key)) cls = val ? "good" : "bad";
+  else if (BOOL_BAD_IF_TRUE.has(key)) cls = val ? "bad" : "good";
+  return `<span class="chip ${cls}">${val}</span>`;
+}
+
+function detailHtml(d) {
+  if (!d || typeof d !== "object") return "";
+  // human summary line if present (e.g. chunk_metadata "observed")
+  let summary = "";
+  if (typeof d.observed === "string") {
+    const bad = d.coherent === false;
+    summary = `<div class="f-observed ${bad ? "bad" : ""}">${bad ? `<span class="oicon">⚠</span>` : ""}${esc(d.observed)}</div>`;
+  } else if (typeof d.verdict_basis === "string" && d.verdict_basis) {
+    summary = `<div class="f-observed">${esc(d.verdict_basis)}</div>`;
+  }
+  // clean key/value for scalar fields (skip the long summary + nested noise)
+  const rows = [];
+  for (const [k, v] of Object.entries(d)) {
+    if (k === "observed" || k === "verdict_basis" || k === "noiseprint_crosscheck") continue;
+    let vv;
+    if (typeof v === "boolean") vv = boolChip(k, v);
+    else if (v === null) vv = `<span class="chip muted">null</span>`;
+    else if (Array.isArray(v)) { if (!v.length) continue; vv = `<span class="vv mono">${esc(JSON.stringify(v))}</span>`; }
+    else if (typeof v === "object") continue; // nested → lives in raw
+    else vv = `<span class="vv${typeof v==="number"||/[:\-]/.test(String(v))?" mono":""}">${esc(v)}</span>`;
+    rows.push(`<div class="kk">${esc(k)}</div><div>${vv}</div>`);
+  }
+  const kv = rows.length ? `<div class="kv">${rows.join("")}</div>` : "";
+  const raw = `<details class="raw"><summary>raw JSON</summary><pre>${esc(JSON.stringify(d, null, 2))}</pre></details>`;
+  return summary + kv + raw;
+}
+</script>
+</body>
+</html>

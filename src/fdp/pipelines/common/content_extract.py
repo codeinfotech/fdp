@@ -46,16 +46,22 @@ _NPI_RE = re.compile(r"\b(\d{10})\b")
 class LineItemRow(BaseModel):
     """One logical table row, columns aligned to the table header (§10.2.3 /
     PHASE7 §1). `cells` maps header column name → cell text; multi-line cells are
-    joined and blank cells are "". NO coordinates — geometry is used only
-    internally to bin words to columns; the row carries none (PHASE7 §0).
+    joined and blank cells are "".
 
     `confidence` is the extraction reliability of this row: 1.0 for native PDF
     text, lower for OCR (PHASE7 7.3). The arithmetic checker downweights findings
     from low-confidence rows so a garbled scan routes to review, not a hard floor.
+
+    `bbox_pdf` / `width_pt` / `height_pt`: PDF user-space row bounding box
+    (origin bottom-left, in points), available on the native-PDF path. Feeds
+    arithmetic-finding box overlays in the review UI. None on the OCR path.
     """
     cells: dict[str, str] = Field(default_factory=dict)
     page: int
     confidence: float = 1.0
+    bbox_pdf: list[float] | None = None  # [x0, y0, x1, y1] PDF user-space pts
+    width_pt: float | None = None
+    height_pt: float | None = None
 
 
 class ExtractedContent(BaseModel):
@@ -72,6 +78,10 @@ class ExtractedContent(BaseModel):
     # the worker uses to downweight text-tamper models for this page.
     non_latin_ratio: float = 0.0
     locale_flagged: bool = False
+    # Raw PDF document info dict (Author, Title, Creator, Producer, CreationDate,
+    # ModDate) — populated for PDF documents; empty for image inputs.  Feeds the
+    # CARE metadata-analysis rules (rules 1–11) without requiring a re-parse.
+    pdf_docinfo: dict = Field(default_factory=dict)
 
 
 def non_latin_ratio(text: str) -> float:
@@ -199,9 +209,10 @@ def _nearest_col(word: dict, centers: list[float]) -> int:
 
 
 def _rows_from_page(
-    words: list[dict], page_index: int, confidence: float = 1.0
+    words: list[dict], page_index: int, confidence: float = 1.0,
+    width_pt: float | None = None, height_pt: float | None = None,
 ) -> list[LineItemRow]:
-    """Reconstruct logical line-item rows from one page's words (no coords out).
+    """Reconstruct logical line-item rows from one page's words.
 
     A line-item row always carries numbers (Consumed/Rate/Total). A line with NO
     numeric cell is a wrapped label (e.g. a SKU name spilling onto the next
@@ -209,6 +220,10 @@ def _rows_from_page(
     multi-line cells whole and stops them surfacing as spurious blank-Term/Cycle
     rows. Blank cells stay "" because each word is placed by position, so a
     missing Term/Cycle never shifts the columns.
+
+    When width_pt/height_pt are supplied (native-PDF path), each row also
+    carries a bbox_pdf — the union bounding box of its words in PDF user-space
+    (origin bottom-left). These feed arithmetic-finding box overlays in the UI.
     """
     lines = _cluster_lines(words)
     header = _find_header(lines)
@@ -218,7 +233,9 @@ def _rows_from_page(
     header_top = header[0]["top"]
 
     rows: list[LineItemRow] = []
+    row_words: list[list[dict]] = []  # parallel to rows — tracks words per row for bbox
     current: LineItemRow | None = None
+    current_words: list[dict] = []
     for ln in lines:
         if ln[0]["top"] <= header_top:
             continue  # title / header / banners above the data
@@ -236,12 +253,31 @@ def _rows_from_page(
             for n in names:
                 if bucket[n]:
                     current.cells[n] = f"{current.cells[n]} {' '.join(bucket[n])}".strip()
+            current_words.extend(ln)
             continue
         current = LineItemRow(
             cells={n: " ".join(bucket[n]) for n in names},
             page=page_index, confidence=confidence,
         )
+        current_words = list(ln)
         rows.append(current)
+        row_words.append(current_words)
+
+    # Stamp each row with its union bbox in PDF user-space when page dims are known.
+    # pdfplumber `top`/`bottom` are distances from the page top; PDF user-space y
+    # grows upward from the bottom, so: y0_pdf = height - bottom, y1_pdf = height - top.
+    if width_pt and height_pt:
+        for row, ws in zip(rows, row_words):
+            if not ws:
+                continue
+            x0 = min(w["x0"] for w in ws)
+            x1 = max(w["x1"] for w in ws)
+            top = min(w["top"] for w in ws)
+            bottom = max(w.get("bottom", w["top"]) for w in ws)
+            row.bbox_pdf = [x0, height_pt - bottom, x1, height_pt - top]
+            row.width_pt = width_pt
+            row.height_pt = height_pt
+
     return rows
 
 
@@ -264,8 +300,13 @@ def _pdf_line_item_rows(data: bytes, page_index: int | None) -> list[LineItemRow
             )
             for idx in indices:
                 try:
-                    words = pdf.pages[idx].extract_words(use_text_flow=False)
-                    rows.extend(_rows_from_page(words, idx))
+                    pg = pdf.pages[idx]
+                    words = pg.extract_words(use_text_flow=False)
+                    rows.extend(_rows_from_page(
+                        words, idx,
+                        width_pt=float(pg.width),
+                        height_pt=float(pg.height),
+                    ))
                 except Exception:
                     continue
     except Exception:
@@ -293,11 +334,24 @@ def extract_content(
 ) -> ExtractedContent:
     text, engine = "", "none"
     rows: list[LineItemRow] = []
+    pdf_docinfo: dict = {}
     try:
         if true_format == "application/pdf":
             text, engine = _pdf_text(data, page_index), "pdf_text_layer"
             # Structured line-item rows for the §10.2.3 arithmetic check (7.0).
             rows = _pdf_line_item_rows(data, page_index)
+            # PDF document metadata for CARE metadata-analysis rules (1–11).
+            try:
+                import pikepdf
+                with pikepdf.open(io.BytesIO(data), suppress_warnings=True) as pdf:
+                    docinfo = pdf.docinfo
+                    for key in ("/Author", "/Title", "/Creator", "/Producer",
+                                "/CreationDate", "/ModDate", "/Subject", "/Keywords"):
+                        val = docinfo.get(key)
+                        if val is not None:
+                            pdf_docinfo[key.lstrip("/")] = str(val)
+            except Exception:
+                pass
         else:
             paddle_text = _ocr_paddle(data)
             if paddle_text is not None:
@@ -317,4 +371,5 @@ def extract_content(
         provider_ids=provider_ids, rows=rows, engine=engine,
         non_latin_ratio=ratio,
         locale_flagged=ratio >= _LOCALE_NON_LATIN_THRESHOLD,
+        pdf_docinfo=pdf_docinfo,
     )
