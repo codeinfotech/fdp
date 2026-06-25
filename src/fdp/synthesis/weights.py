@@ -38,7 +38,9 @@ class Bands(BaseModel):
 class ForcedReview(BaseModel):
     aigc_trigger: float = 0.50
     low_confidence_threshold: float = 0.40
-    text_tamper_trigger: float = 0.85  # DocTamper/DTD high fire → route to human (§10.5)
+    text_tamper_trigger: float = 0.85    # DocTamper/DTD high fire → route to human (§10.5)
+    text_tamper_corroborate: float = 0.60  # moderate specialist fire, needs corroboration
+    corroborate_other: float = 0.50      # an independent pixel detector must also fire
 
 
 class CrossDocument(BaseModel):

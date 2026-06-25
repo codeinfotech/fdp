@@ -117,6 +117,13 @@ forced_review:
                                   # a human regardless of band (§10.5). We do NOT
                                   # raise risk_score (DocForge-Bench gap + unknown
                                   # clean-doc FPR) — only the soft aggregate may.
+  text_tamper_corroborate: 0.60   # a MODERATE specialist fire (below the high trigger)
+                                  # routes to review only if an independent real-weight
+                                  # pixel detector also fires (≥ corroborate_other) —
+  corroborate_other: 0.50         # two agreeing detectors are far less likely on a
+                                  # clean doc than one over-firing, so this catches
+                                  # single-save document JPEGs (DocTamper ~0.6-0.85 +
+                                  # CAT-Net/TruFor) without the single-detector FPR risk.
 
 # Cross-document reuse (§10.1)
 cross_document:

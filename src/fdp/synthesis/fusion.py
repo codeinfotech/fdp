@@ -106,6 +106,8 @@ def fuse(
     care_critical_violation: bool = False,   # CARE critical business rule fired
     co_located_region_hit: bool = False,     # ≥2 independent image detectors on a
                                              # high-value token (co_location.py)
+    neural_solo: bool = False,               # the only high signal is a lone learned
+                                             # model — uncorroborated (bounded authority)
     config: FusionConfig | None = None,
 ) -> FusionResult:
     config = config or load_weights()
@@ -168,6 +170,20 @@ def fuse(
             applied.append(
                 f"cross-document image reuse -> risk floor {rules.cross_doc_reuse_floor}"
             )
+
+    # Bounded learned authority: a single learned model must never reach
+    # `likely_forged` on its own. When the only high signal is an uncorroborated
+    # neural detector (no deterministic signal high, no co-location), cap the score
+    # at the top of the review band so it force-routes to a human instead of
+    # auto-convicting — the DocForge-Bench gap means a lone neural score is a
+    # ranking signal, not a verdict. Deterministic floors above are unaffected
+    # (neural_solo is computed false whenever any of them is active).
+    if neural_solo and risk > config.bands.tau_high:
+        risk = config.bands.tau_high
+        applied.append(
+            "uncorroborated lone neural signal -> capped at review band "
+            f"({config.bands.tau_high}); learned models never convict alone"
+        )
 
     risk = max(0.0, min(1.0, risk))
     return FusionResult(

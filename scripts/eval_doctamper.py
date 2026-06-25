@@ -273,13 +273,24 @@ def _auc_roc(results: list[dict]) -> float | None:
     return auc
 
 
+def _is_flagged_operationally(r: dict) -> bool:
+    """A document is OPERATIONALLY flagged when it reaches a human OR lands in a
+    non-clear band. status=='needs_review' captures forced-review routing (§10.5)
+    — the specialist trigger deliberately routes to a human WITHOUT raising the
+    risk_score, so a risk_band-only metric undercounts true recall. likely_forged
+    completes without review but is still flagged, so include the band too."""
+    return r["status"] == "needs_review" or r["risk_band"] in ("review", "likely_forged")
+
+
 def evaluate_document_level(results: list[dict]) -> dict:
+    operational = _confusion(results, _is_flagged_operationally)
     not_clear = _confusion(results, lambda r: r["risk_band"] in ("review", "likely_forged"))
     likely_forged = _confusion(results, lambda r: r["risk_band"] == "likely_forged")
     return {
         "n_forged": sum(1 for r in results if r["is_forged"]),
         "n_authentic": sum(1 for r in results if not r["is_forged"]),
         "thresholds": {
+            "operational_flagged_or_reviewed": operational,
             "predict_forged_if_not_clear": not_clear,
             "predict_forged_if_likely_forged": likely_forged,
         },
@@ -363,6 +374,7 @@ def print_document_metrics(m: dict) -> None:
     n_f, n_a = m["n_forged"], m["n_authentic"]
     print(f"Total: {n_f + n_a} docs  ({n_f} forged, {n_a} authentic)\n")
     for label, key in [
+        ("OPERATIONAL: routed to review OR risk_band != 'clear'", "operational_flagged_or_reviewed"),
         ("Predict forged if risk_band != 'clear'", "predict_forged_if_not_clear"),
         ("Predict forged if risk_band == 'likely_forged'", "predict_forged_if_likely_forged"),
     ]:

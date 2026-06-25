@@ -24,6 +24,39 @@ from fdp.synthesis.weights import load_weights
 # fire from one of these forces human review (§10.5) — see _forced_review().
 _TEXT_TAMPER_MODULES = {"jpeg.doctamper", "png.doctamper_textsleuth"}
 
+# Independent real-weight pixel detectors that can CORROBORATE a moderate
+# specialist fire (see _forced_review). Excludes the deterministic CPU modules
+# (ela/exif/chunk) and the MLLM rationale module (stub on the mps backend).
+_CORROBORATING_NEURAL = {
+    "jpeg.catnet", "jpeg.trufor", "jpeg.mantranet",
+    "png.prnu_noiseprint", "png.iml_vit", "png.mantranet", "png.cfa_trufor",
+}
+
+
+# A module "fires high" above this raw sub_score — used for the bounded-authority
+# neural-solo test (§10.4). Above the co-location fire floor (0.3); a module this
+# strong is a real claim, not noise.
+_MODULE_HIGH = 0.6
+
+
+def _neural_solo(module_results: list[dict], any_deterministic_floor: bool,
+                 co_located: bool) -> bool:
+    """Bounded learned authority: True when the ONLY high signal is an
+    uncorroborated learned model — no deterministic module fires high, no
+    deterministic hard-rule floor is active, and co-location found no
+    corroboration. fuse() then caps such a case at the review band so a lone
+    neural detector can never auto-convict (the DocForge-Bench gap)."""
+    def _high(m: dict) -> bool:
+        return (not m.get("error")
+                and float(m.get("sub_score", 0.0)) >= _MODULE_HIGH
+                and float(m.get("confidence", 0.0)) > 0.0)
+    high_neural = any(_high(m) and not m.get("deterministic", False)
+                      for m in module_results)
+    high_deterministic = any(_high(m) and m.get("deterministic", False)
+                             for m in module_results)
+    return high_neural and not high_deterministic \
+        and not any_deterministic_floor and not co_located
+
 
 def _signature_authentic(module_results: list[dict]) -> bool:
     """§10.4 hard rule input: signed, cryptographically valid, and nothing
@@ -125,18 +158,37 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
     # hard-rule stack promotes diluted structural signals — we route to a human.
     # We do NOT raise risk_score: the clean-doc FPR is unknown and the
     # DocForge-Bench gap means a neural fire is a ranking signal, not a probability.
-    text_tamper_hit = any(
-        m.get("module") in _TEXT_TAMPER_MODULES
-        and not m.get("error")
-        and float(m.get("sub_score", 0.0)) >= config.text_tamper_trigger
-        and ((m.get("evidence") or {}).get("pixel_mask_uri"))
-        for m in module_results
-    )
-    if text_tamper_hit:
+    def _specialist_fire(threshold: float) -> bool:
+        return any(
+            m.get("module") in _TEXT_TAMPER_MODULES
+            and not m.get("error")
+            and float(m.get("sub_score", 0.0)) >= threshold
+            and ((m.get("evidence") or {}).get("pixel_mask_uri"))
+            for m in module_results
+        )
+
+    if _specialist_fire(config.text_tamper_trigger):
         reasons.append(
             "document text-tamper specialist (DocTamper/DTD) fired high with a "
             "localized mask — routed to human; numeric score not trusted "
             "(DocForge-Bench gap)"
+        )
+    # Corroborated fire: the specialist read MODERATE (below the high single-detector
+    # trigger) BUT a second, independent real-weight pixel detector also fired. Two
+    # agreeing detectors is far less likely on a clean document than one over-firing,
+    # so we can route to a human at a lower specialist threshold without the
+    # single-detector false-positive risk. Catches single-save document JPEGs where
+    # DocTamper reads ~0.6–0.85 and CAT-Net/TruFor corroborate. mllm_rationale is
+    # excluded — it is the stub MLLM on the mps backend (seeded output, not evidence).
+    elif _specialist_fire(config.text_tamper_corroborate) and any(
+        m.get("module") in _CORROBORATING_NEURAL
+        and not m.get("error")
+        and float(m.get("sub_score", 0.0)) >= config.corroborate_other
+        for m in module_results
+    ):
+        reasons.append(
+            "document text-tamper specialist fired moderately AND an independent "
+            "pixel detector corroborated — routed to human (two agreeing detectors)"
         )
 
     # The diffusion detector (SDiFL) was unavailable on this backend (e.g. mps —
@@ -301,6 +353,20 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         "clusters": colocation.clusters,
     })
 
+    # Bounded learned authority (§10.4): is the only high signal a lone neural
+    # model? Any active deterministic floor or co-location corroboration disables
+    # the cap (the elevated evidence is then not neural-only).
+    any_det_floor = bool(
+        synthetic["npi_valid"] is False
+        or synthetic["arithmetic_consistent"] is False
+        or care_critical
+        or real_reuse
+        or _hostile_editor_detected(module_results)
+        or born_digital
+        or colocation.high_value_hit
+    )
+    neural_solo = _neural_solo(module_results, any_det_floor, colocation.co_located_hit)
+
     # §10.4 calibrated rule-based fusion
     fusion = fuse(
         raw_doc_soft,
@@ -313,6 +379,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         fully_synthetic_detected=born_digital,
         care_critical_violation=care_critical,
         co_located_region_hit=colocation.high_value_hit,
+        neural_solo=neural_solo,
         config=config,
     )
     store.append_audit(job_id, "synthesis.fusion", {
