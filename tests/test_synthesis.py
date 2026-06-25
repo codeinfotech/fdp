@@ -601,3 +601,102 @@ class TestReviewApi:
         ids_1 = {i["job_id"] for i in page1["items"]}
         ids_2 = {i["job_id"] for i in page2["items"]}
         assert not ids_1 & ids_2  # disjoint pages
+
+
+# ---------------------------------------------------------------------------
+# Co-location family exclusions (§10.4 add-on)
+# ---------------------------------------------------------------------------
+
+class TestCoLocationFamilyExclusions:
+    """Modules that produce systematic false clusters on authentic documents
+    are excluded from the _FAMILY map and must not trigger co-location.
+
+    Three PNG modules are excluded:
+    - png.noise_residual: fires on ALL text blocks vs background (false sensor noise)
+    - png.inpainting: fires on whitespace between text lines
+    - png.doctamper_textsleuth: MLLM fires on all text regions, imprecise localization
+    """
+
+    def _region(self, x0=0.1, y0=0.1, x1=0.9, y1=0.9, score=0.9):
+        return {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "score": score}
+
+    def _mod(self, module: str, sub_score: float, confidence: float = 0.8):
+        return {
+            "module": module,
+            "sub_score": sub_score,
+            "confidence": confidence,
+            "evidence": {"tag": "PIXEL_MASK", "regions": [self._region()]},
+        }
+
+    def _extracted(self) -> dict:
+        return {
+            "img_width": 100, "img_height": 100,
+            "word_bboxes": [{"text": "$1,200.00", "x0": 10, "y0": 10, "x1": 90, "y1": 90}],
+        }
+
+    def test_noise_residual_excluded_from_colocation(self):
+        """png.noise_residual is not in _FAMILY → cannot form a cluster."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.noise_residual", sub_score=0.95, confidence=0.500),
+            self._mod("png.mantranet",      sub_score=1.00, confidence=1.000),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "png.noise_residual must not form a co-location cluster"
+        )
+
+    def test_inpainting_excluded_from_colocation(self):
+        """png.inpainting is not in _FAMILY → cannot form a cluster."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.inpainting", sub_score=0.89, confidence=0.450),
+            self._mod("png.mantranet",  sub_score=1.00, confidence=1.000),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "png.inpainting must not form a co-location cluster"
+        )
+
+    def test_doctamper_textsleuth_excluded_from_colocation(self):
+        """png.doctamper_textsleuth is not in _FAMILY → cannot form a cluster."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.doctamper_textsleuth", sub_score=0.90, confidence=0.70),
+            self._mod("png.mantranet",             sub_score=1.00, confidence=1.00),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "png.doctamper_textsleuth must not form a co-location cluster"
+        )
+
+    def test_jpeg_doctamper_mllm_can_corroborate(self):
+        """jpeg.doctamper (coefficient) + jpeg.mllm_rationale (mllm) are in _FAMILY
+        and can form a legitimate co-location cluster for forged JPEGs."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("jpeg.doctamper",       sub_score=0.90, confidence=0.28),
+            self._mod("jpeg.mllm_rationale",  sub_score=0.85, confidence=0.92),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is True, (
+            "jpeg.doctamper + jpeg.mllm_rationale should co-locate for forged JPEGs"
+        )
+
+    def test_png_prnu_mantranet_can_corroborate(self):
+        """png.prnu_noiseprint (noise) + png.mantranet (copymove) ARE in _FAMILY
+        and can co-locate for genuine PNG forgeries."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.prnu_noiseprint", sub_score=0.80, confidence=0.70),
+            self._mod("png.mantranet",       sub_score=1.00, confidence=1.00),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is True, (
+            "png.prnu_noiseprint + png.mantranet should co-locate for genuine PNG forgeries"
+        )

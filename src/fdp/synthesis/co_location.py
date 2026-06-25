@@ -43,17 +43,21 @@ _FAMILY = {
     "jpeg.trufor": "noise",
     "png.prnu_noiseprint": "noise",
     "png.cfa_trufor": "noise",
-    "png.noise_residual": "noise",
+    # png.noise_residual EXCLUDED: hardcoded confidence=0.50 regardless of signal
+    # quality; produces false clusters on authentic receipts (all text blocks have
+    # slightly different noise from background). Use it for soft aggregation only.
     # contextual / duplication
     "jpeg.mantranet": "copymove",
     "png.mantranet": "copymove",
     "png.iml_vit": "copymove",
     "png.copy_move": "copymove",
-    # erasure / inpainting
-    "png.inpainting": "erasure",
+    # png.inpainting EXCLUDED: fires on whitespace between text lines (interior
+    # smooth regions) on authentic documents. Too noisy for co-location.
     # learned MLLM / diffusion rationale
     "jpeg.mllm_rationale": "mllm",
-    "png.doctamper_textsleuth": "mllm",
+    # png.doctamper_textsleuth EXCLUDED: MLLM-based localization is approximate
+    # (fires on all text regions of authentic receipts). Reliable at document
+    # level for forcing review, but too imprecise for spatial co-location.
 }
 
 _MIN_FIRE = 0.30          # a module must actually fire to contribute a region
