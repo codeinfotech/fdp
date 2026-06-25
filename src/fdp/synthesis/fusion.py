@@ -104,6 +104,8 @@ def fuse(
     hostile_editor_detected: bool = False,  # consumer/online editor / re-export engine
     fully_synthetic_detected: bool = False,  # born-digital engine + synthetic font tell
     care_critical_violation: bool = False,   # CARE critical business rule fired
+    co_located_region_hit: bool = False,     # ≥2 independent image detectors on a
+                                             # high-value token (co_location.py)
     config: FusionConfig | None = None,
 ) -> FusionResult:
     config = config or load_weights()
@@ -154,6 +156,12 @@ def fuse(
             applied.append(
                 "CARE critical business rule fired (GST math / QR / words≠figures / GSTIN) "
                 f"-> risk floor {rules.care_critical_floor}"
+            )
+        if co_located_region_hit:
+            risk = max(risk, rules.co_located_high_value_floor)
+            applied.append(
+                "≥2 independent image detectors co-located on a high-value token "
+                f"-> risk floor {rules.co_located_high_value_floor}"
             )
         if cross_doc_reuse:
             risk = max(risk, rules.cross_doc_reuse_floor)

@@ -34,6 +34,12 @@ class Evidence(BaseModel):
     rationale: str | None = None
     revision_chain: dict | None = None
     signature_flag: dict | None = None
+    # Spatial substrate for synthesis co-location (§10.4 add-on): the hot
+    # regions a PIXEL_MASK/MASK_RATIONALE module fired on, in NORMALIZED page
+    # coordinates (0..1, top-left origin). Each entry: {x0, y0, x1, y1, score}.
+    # Optional and additive — None means "no localized regions" (e.g. metadata
+    # flags, or a module that produced a mask but no concentrated hot area).
+    regions: list[dict] | None = None
 
 
 class ModuleResult(BaseModel):

@@ -76,6 +76,13 @@ hard_rules:
                                     # renderer-default Nimbus/URW fonts) -> likely_forged.
                                     # Corroboration required: engine alone does NOT fire
                                     # (false-positive guard for legitimate PyFPDF EHR docs).
+  co_located_high_value_floor: 0.7 # ≥2 INDEPENDENT image detectors (distinct families:
+                                    # coefficient / noise / copy-move / erasure) localized
+                                    # to the SAME region, and that region overlaps a
+                                    # high-value token (amount / date / id). Co-location +
+                                    # semantic gating turns scattered weak image signals
+                                    # into one corroborated, on-target finding — the
+                                    # escalation a global score-sum misses.
   care_critical_floor: 0.65        # CARE critical business rule fired: GST arithmetic
                                     # mismatch, policy-number↔QR inconsistency, premium
                                     # words≠figures, invalid GSTIN state code — indicates

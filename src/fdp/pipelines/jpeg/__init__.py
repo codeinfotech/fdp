@@ -24,12 +24,16 @@ from PIL import Image
 from fdp.pipelines.common.context import PipelineContext
 from fdp.pipelines.common.neural import errored_neural
 from fdp.pipelines.jpeg import (
+    adq,
+    bag,
     catnet,
     doctamper,
     ela,
     exif_metadata,
+    jpeg_ghost,
     mantranet,
     mllm_rationale,
+    nadq,
     trufor,
 )
 from fdp.schemas.methods import ForgeryMethod
@@ -67,6 +71,20 @@ def run_jpeg_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
             "jpeg.exif_metadata", ForgeryMethod.EXIF_METADATA_FORGERY,
             "METADATA_FLAG", ctx, exc,
         ))
+    # Classical coefficient-/pixel-domain detectors (deterministic, weight-free):
+    # real splice/double-JPEG localization that runs in every backend, including
+    # stub. Each is isolated per invariant #7 — one failing never sinks the job.
+    for module, method, runner in [
+        (adq.MODULE, ForgeryMethod.SPLICING, lambda: adq.run(data, ctx)),
+        (nadq.MODULE, ForgeryMethod.SPLICING, lambda: nadq.run(data, ctx)),
+        (jpeg_ghost.MODULE, ForgeryMethod.DIRECT_PIXEL_EDIT_RESAVE,
+         lambda: jpeg_ghost.run(data, ctx)),
+        (bag.MODULE, ForgeryMethod.SPLICING, lambda: bag.run(data, ctx)),
+    ]:
+        try:
+            results.append(runner())
+        except Exception as exc:
+            results.append(_errored(module, method, "PIXEL_MASK", ctx, exc))
     return results
 
 

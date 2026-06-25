@@ -583,9 +583,14 @@ def test_embedded_image_handoff_routes_by_codec():
 # JPEG CPU modules (§9.2)
 # ---------------------------------------------------------------------------
 
+def _ela_of(results):
+    (ela_result,) = [r for r in results if r.module == "jpeg.ela"]
+    return ela_result
+
+
 def test_ela_flags_tampered_region_and_saves_mask(tampered_jpeg, clean_jpeg, ctx):
-    (tampered, _) = run_jpeg_cpu(tampered_jpeg, ctx)
-    (clean, _) = run_jpeg_cpu(clean_jpeg, ctx)
+    tampered = _ela_of(run_jpeg_cpu(tampered_jpeg, ctx))
+    clean = _ela_of(run_jpeg_cpu(clean_jpeg, ctx))
     assert tampered.forgery_method == ForgeryMethod.DIRECT_PIXEL_EDIT_RESAVE
     assert tampered.evidence.tag == "PIXEL_MASK"
     assert tampered.sub_score > 0.3
@@ -602,8 +607,8 @@ def test_ela_confidence_drops_with_recompression(ctx):
     with Image.open(io.BytesIO(build_clean_jpeg())) as img:
         low = io.BytesIO()
         img.convert("RGB").save(low, format="JPEG", quality=55)
-    (low_result, _) = run_jpeg_cpu(low.getvalue(), ctx)
-    (high_result, _) = run_jpeg_cpu(build_tampered_jpeg(), ctx)  # saved q95
+    low_result = _ela_of(run_jpeg_cpu(low.getvalue(), ctx))
+    high_result = _ela_of(run_jpeg_cpu(build_tampered_jpeg(), ctx))  # saved q95
     assert low_result.confidence < high_result.confidence
 
 
@@ -777,10 +782,14 @@ def test_trufor_confidence_unaffected_by_laundering(laundered_jpeg, ctx):
 # Orchestrator: run_jpeg_cpu / run_jpeg_neural (§9.2)
 # ---------------------------------------------------------------------------
 
-def test_run_jpeg_cpu_returns_exactly_two_results(tampered_jpeg, ctx):
+def test_run_jpeg_cpu_returns_deterministic_modules(tampered_jpeg, ctx):
     results = run_jpeg_cpu(tampered_jpeg, ctx)
-    assert len(results) == 2
-    assert {r.module for r in results} == {"jpeg.ela", "jpeg.exif_metadata"}
+    # ELA + EXIF + the classical coefficient/pixel detectors (all deterministic).
+    assert {r.module for r in results} == {
+        "jpeg.ela", "jpeg.exif_metadata",
+        "jpeg.adq", "jpeg.nadq", "jpeg.jpeg_ghost", "jpeg.bag",
+    }
+    assert all(r.deterministic for r in results)
 
 
 def test_run_jpeg_neural_returns_five_results_and_float(tampered_jpeg, ctx):
@@ -797,7 +806,6 @@ def test_run_jpeg_cpu_isolates_module_error(ctx, monkeypatch):
     # Invariant #7: a crashed ELA must not lose the EXIF result.
     monkeypatch.setattr(_ela, "run", lambda d, c: (_ for _ in ()).throw(RuntimeError("sim")))
     results = run_jpeg_cpu(build_clean_jpeg(), ctx)
-    assert len(results) == 2
     ela_r = next(r for r in results if r.module == "jpeg.ela")
     exif_r = next(r for r in results if r.module == "jpeg.exif_metadata")
     assert ela_r.error is not None
@@ -840,8 +848,13 @@ def test_jpeg_pipeline_corrupt_bytes_does_not_crash(ctx):
 # PNG CPU module (§9.3)
 # ---------------------------------------------------------------------------
 
+def _chunk_of(results):
+    (chunk,) = [r for r in results if r.module == "png.chunk_metadata"]
+    return chunk
+
+
 def test_png_chunk_claims_flagged(suspicious_png, ctx):
-    (result,) = run_png_cpu(suspicious_png, ctx)
+    result = _chunk_of(run_png_cpu(suspicious_png, ctx))
     assert result.forgery_method == ForgeryMethod.PNG_CHUNK_TAMPERING
     flag = result.evidence.metadata_flag
     assert flag["coherent"] is False
@@ -851,7 +864,7 @@ def test_png_chunk_claims_flagged(suspicious_png, ctx):
 
 
 def test_png_clean_chunks_coherent(ctx):
-    (result,) = run_png_cpu((FIXTURES / "sample.png").read_bytes(), ctx)
+    result = _chunk_of(run_png_cpu((FIXTURES / "sample.png").read_bytes(), ctx))
     assert result.evidence.metadata_flag["coherent"] is True
     assert result.sub_score == 0.0
 
@@ -862,7 +875,7 @@ def test_png_crc_corruption_detected(suspicious_png, ctx):
     corrupted = bytearray(suspicious_png)
     offset = corrupted.find(b"Photoshop")
     corrupted[offset] ^= 0xFF
-    (result,) = run_png_cpu(bytes(corrupted), ctx)
+    result = _chunk_of(run_png_cpu(bytes(corrupted), ctx))
     flag = result.evidence.metadata_flag
     assert "CRC mismatch" in flag["observed"]
     assert result.sub_score >= 0.6

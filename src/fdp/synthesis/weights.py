@@ -26,6 +26,8 @@ class HardRules(BaseModel):
     hostile_editor_floor: float = 0.85     # consumer/online editor / re-export engine
     fully_synthetic_floor: float = 0.85   # born-digital engine + synthetic font tell
     care_critical_floor: float = 0.65     # CARE critical rule fired (GST math, QR, words≠figures)
+    co_located_high_value_floor: float = 0.7  # ≥2 independent image detectors on the
+                                          # same region, overlapping a high-value token
 
 
 class Bands(BaseModel):

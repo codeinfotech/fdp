@@ -24,9 +24,12 @@ from fdp.pipelines.common.neural import errored_neural, infer_model
 from fdp.pipelines.png import (
     cfa_trufor,
     chunk_metadata,
+    copy_move,
     doctamper_textsleuth,
     iml_vit,
+    inpainting,
     mantranet,
+    noise_residual,
     prnu_noiseprint,
 )
 from fdp.pipelines.png.sensor_guard import NO_SENSOR_CONFIDENCE_SCALE, is_no_sensor_class
@@ -34,22 +37,49 @@ from fdp.schemas.methods import ForgeryMethod
 from fdp.schemas.results import Evidence, ModuleResult
 
 
+def _errored(module: str, method: str, tag: str,
+             ctx: PipelineContext, exc: Exception) -> ModuleResult:
+    # Invariant #7: catch, record, continue — never fail the job for one module.
+    return ModuleResult(
+        module=module,
+        forgery_method=method,
+        pipeline="png",
+        page_index=ctx.page_index,
+        sub_score=0.0,
+        confidence=0.0,
+        deterministic=True,
+        error=f"{type(exc).__name__}: {exc}",
+        evidence=Evidence(tag=tag),  # type: ignore[arg-type]
+    )
+
+
 def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
+    results: list[ModuleResult] = []
     try:
-        return [chunk_metadata.run(data, ctx)]
+        results.append(chunk_metadata.run(data, ctx))
     except Exception as exc:
-        # Invariant #7: catch, record, continue.
-        return [ModuleResult(
-            module="png.chunk_metadata",
-            forgery_method=ForgeryMethod.PNG_CHUNK_TAMPERING,
-            pipeline="png",
-            page_index=ctx.page_index,
-            sub_score=0.0,
-            confidence=0.0,
-            deterministic=True,
-            error=f"{type(exc).__name__}: {exc}",
-            evidence=Evidence(tag="METADATA_FLAG"),
-        )]
+        results.append(_errored(
+            "png.chunk_metadata", ForgeryMethod.PNG_CHUNK_TAMPERING,
+            "METADATA_FLAG", ctx, exc,
+        ))
+    # Classical pixel-domain detectors (deterministic, weight-free): real
+    # splice/clone/erasure localization that runs in every backend, including
+    # stub. No-sensor inputs (screenshots) downweight the noise-based methods to
+    # ≈N/A via sensor_scale rather than false-positing (§9.3). Invariant #7 each.
+    sensor_scale = NO_SENSOR_CONFIDENCE_SCALE if is_no_sensor_class(data) else 1.0
+    for module, method, runner in [
+        (noise_residual.MODULE, ForgeryMethod.SPLICING,
+         lambda: noise_residual.run(data, ctx, sensor_scale)),
+        (copy_move.MODULE, ForgeryMethod.COPY_MOVE,
+         lambda: copy_move.run(data, ctx)),
+        (inpainting.MODULE, ForgeryMethod.OBJECT_REMOVAL_BG_CLONING,
+         lambda: inpainting.run(data, ctx)),
+    ]:
+        try:
+            results.append(runner())
+        except Exception as exc:
+            results.append(_errored(module, method, "PIXEL_MASK", ctx, exc))
+    return results
 
 
 def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float]:

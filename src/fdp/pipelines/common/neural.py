@@ -130,12 +130,19 @@ def run_neural_module(
     output = infer_model(model_name, data, ctx, pipeline)
 
     mask_uri = None
+    regions = None
     if output.pixel_mask is not None:
         mask_uri = ctx.save_mask(module.split(".")[-1], output.pixel_mask)
+        # Localized regions for synthesis co-location (§10.4 add-on) — the same
+        # mask, reduced to normalized hot-region boxes the classical detectors
+        # also emit, so neural and classical findings can corroborate spatially.
+        from fdp.pipelines.common.context import regions_from_mask
+        regions = regions_from_mask(output.pixel_mask)
 
     evidence = Evidence(
         tag=tag,  # type: ignore[arg-type]
         pixel_mask_uri=mask_uri,
+        regions=regions,
         rationale=(rationale or output.rationale) if tag == "MASK_RATIONALE" else None,
     )
     return ModuleResult(

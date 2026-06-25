@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 
 from fdp.schemas.methods import ForgeryMethod
 from fdp.store.jobs import JobStore, get_job_store
-from fdp.synthesis import care_rules, cross_doc, fully_synthetic, rollup
+from fdp.synthesis import care_rules, co_location, cross_doc, fully_synthetic, rollup
 from fdp.synthesis.fusion import fuse, soft_aggregate
 from fdp.synthesis.weights import load_weights
 
@@ -288,6 +288,19 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         care_result and care_result.critical_violations
     )
 
+    # §10.4 add-on: spatial co-location + semantic gating. Clusters the image
+    # detectors' localized regions; escalates only when ≥2 INDEPENDENT method
+    # families land on the same region AND that region overlaps a high-value token
+    # (amount/date/id). Operates on the same per-page module dicts the rollup
+    # built; OCR word boxes come from the extracted content (one entry per page).
+    extracted_by_page = {i: ec for i, ec in enumerate(job.extracted_content or [])}
+    colocation = co_location.evaluate(by_page, extracted_by_page)
+    store.append_audit(job_id, "synthesis.co_location", {
+        "co_located_hit": colocation.co_located_hit,
+        "high_value_hit": colocation.high_value_hit,
+        "clusters": colocation.clusters,
+    })
+
     # §10.4 calibrated rule-based fusion
     fusion = fuse(
         raw_doc_soft,
@@ -299,6 +312,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         hostile_editor_detected=_hostile_editor_detected(module_results),
         fully_synthetic_detected=born_digital,
         care_critical_violation=care_critical,
+        co_located_region_hit=colocation.high_value_hit,
         config=config,
     )
     store.append_audit(job_id, "synthesis.fusion", {
