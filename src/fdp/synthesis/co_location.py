@@ -47,20 +47,31 @@ _FAMILY = {
     # quality; produces false clusters on authentic receipts (all text blocks have
     # slightly different noise from background). Use it for soft aggregation only.
     # contextual / duplication
-    "jpeg.mantranet": "copymove",
+    # jpeg.mantranet EXCLUDED: fires 0.97-0.99 (full-image mask) on authentic JPEG
+    # receipts — inversely correlated with forgery in this domain. Its full-image
+    # coverage clusters with DocTamper over any OCR token → systematic FP on clean
+    # receipts. Excluded for the same reason it was removed from _CORROBORATING_NEURAL.
     "png.mantranet": "copymove",
     "png.iml_vit": "copymove",
     "png.copy_move": "copymove",
     # png.inpainting EXCLUDED: fires on whitespace between text lines (interior
     # smooth regions) on authentic documents. Too noisy for co-location.
     # learned MLLM / diffusion rationale
-    "jpeg.mllm_rationale": "mllm",
+    # jpeg.mllm_rationale EXCLUDED: on the mps backend this is the stub MLLM
+    # (seeded by content hash, non-discriminating localization). Its mask lands
+    # on the densest text region of any receipt — forged and authentic alike —
+    # so it reliably clusters with DocTamper and triggers false co-location on
+    # authentic docs. Same logic as the PNG exclusion below.
     # png.doctamper_textsleuth EXCLUDED: MLLM-based localization is approximate
     # (fires on all text regions of authentic receipts). Reliable at document
     # level for forcing review, but too imprecise for spatial co-location.
 }
 
 _MIN_FIRE = 0.30          # a module must actually fire to contribute a region
+_MIN_CONFIDENCE = 0.50    # module confidence must meet this bar to drive co-location;
+                          # low-confidence outputs (e.g. TruFor conf=0.36 on a small
+                          # authentic receipt) can have inflated sub_scores and should
+                          # not be allowed to trigger the co_located_high_value_floor.
 _IOU_OVERLAP = 0.10       # regions overlapping at least this much cluster together
 _TOKEN_OVERLAP = 0.10     # cluster↔token overlap that counts as semantic relevance
 
@@ -125,7 +136,8 @@ def _collect_regions(modules: list[dict]) -> list[dict]:
     """Regions of modules that actually fired, tagged with their family."""
     regions: list[dict] = []
     for m in modules:
-        if float(m.get("sub_score", 0.0)) < _MIN_FIRE or float(m.get("confidence", 0.0)) <= 0:
+        if (float(m.get("sub_score", 0.0)) < _MIN_FIRE
+                or float(m.get("confidence", 0.0)) < _MIN_CONFIDENCE):
             continue
         family = _FAMILY.get(m.get("module", ""))
         if family is None:

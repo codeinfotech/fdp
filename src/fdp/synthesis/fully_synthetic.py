@@ -49,6 +49,11 @@ def _check_arithmetic_detail(amounts: list[str]) -> tuple[bool | None, int | Non
             continue
     if len(cents) < 3 or len(cents) > _MAX_AMOUNTS:
         return None, None
+    # Require the maximum extracted amount to be at least $5.00.  Very small
+    # totals (< 500 cents) mean OCR only captured noise or minor fees — not
+    # enough structure to make a reliable arithmetic judgement.
+    if max(cents) < 500:
+        return None, None
 
     def _first_subset(pool: list[int], target: int) -> tuple | None:
         for size in range(1, len(pool) + 1):

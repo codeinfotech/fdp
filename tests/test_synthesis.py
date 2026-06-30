@@ -611,10 +611,21 @@ class TestCoLocationFamilyExclusions:
     """Modules that produce systematic false clusters on authentic documents
     are excluded from the _FAMILY map and must not trigger co-location.
 
-    Three PNG modules are excluded:
+    PNG exclusions:
     - png.noise_residual: fires on ALL text blocks vs background (false sensor noise)
     - png.inpainting: fires on whitespace between text lines
     - png.doctamper_textsleuth: MLLM fires on all text regions, imprecise localization
+
+    JPEG exclusions:
+    - jpeg.mantranet: fires 0.97–0.99 (full-image) on authentic JPEG receipts —
+      inversely correlated; its region always covers any OCR token.
+    - jpeg.mllm_rationale: stub MLLM lands on densest text region of any receipt
+      (forged and authentic alike) — non-discriminating localization.
+
+    Confidence gate:
+    - Modules with confidence < _MIN_CONFIDENCE (0.50) are excluded even if in _FAMILY.
+      Prevents low-reliability model outputs (e.g. TruFor conf=0.36 on an authentic
+      receipt) from triggering the co_located_high_value_floor.
     """
 
     def _region(self, x0=0.1, y0=0.1, x1=0.9, y1=0.9, score=0.9):
@@ -673,18 +684,46 @@ class TestCoLocationFamilyExclusions:
             "png.doctamper_textsleuth must not form a co-location cluster"
         )
 
-    def test_jpeg_doctamper_mllm_can_corroborate(self):
-        """jpeg.doctamper (coefficient) + jpeg.mllm_rationale (mllm) are in _FAMILY
-        and can form a legitimate co-location cluster for forged JPEGs."""
+    def test_jpeg_mllm_rationale_excluded_from_colocation(self):
+        """jpeg.mllm_rationale is not in _FAMILY → cannot form a co-location cluster."""
         from fdp.synthesis.co_location import evaluate
 
         modules = [
-            self._mod("jpeg.doctamper",       sub_score=0.90, confidence=0.28),
-            self._mod("jpeg.mllm_rationale",  sub_score=0.85, confidence=0.92),
+            self._mod("jpeg.mllm_rationale", sub_score=0.85, confidence=0.92),
+            self._mod("jpeg.catnet",         sub_score=0.90, confidence=0.75),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "jpeg.mllm_rationale must not form a co-location cluster (excluded from _FAMILY)"
+        )
+
+    def test_jpeg_low_confidence_excluded_from_colocation(self):
+        """Modules with confidence < _MIN_CONFIDENCE must not trigger the floor."""
+        from fdp.synthesis.co_location import evaluate
+
+        # TruFor (noise) at conf=0.36 + NADQ (coefficient) at conf=0.50 — realistic
+        # values seen on authentic CORD receipts where TruFor fires spuriously.
+        modules = [
+            self._mod("jpeg.trufor", sub_score=0.78, confidence=0.36),  # below gate
+            self._mod("jpeg.nadq",   sub_score=0.61, confidence=0.50),  # at gate
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "Low-confidence TruFor (conf=0.36) must not trigger co_located_high_value_floor"
+        )
+
+    def test_jpeg_ela_coefficient_can_corroborate(self):
+        """jpeg.ela (ela family) + jpeg.catnet (coefficient) are in _FAMILY with
+        adequate confidence → can form a legitimate co-location cluster for forged JPEGs."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("jpeg.ela",    sub_score=0.45, confidence=1.00),  # deterministic
+            self._mod("jpeg.catnet", sub_score=0.80, confidence=0.75),
         ]
         result = evaluate({0: modules}, {0: self._extracted()})
         assert result.high_value_hit is True, (
-            "jpeg.doctamper + jpeg.mllm_rationale should co-locate for forged JPEGs"
+            "jpeg.ela (ela) + jpeg.catnet (coefficient) should co-locate for genuine forgeries"
         )
 
     def test_png_prnu_mantranet_can_corroborate(self):
