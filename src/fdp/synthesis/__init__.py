@@ -176,7 +176,8 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
     a low-confidence arithmetic inconsistency → forced review regardless of where
     the point estimate lands. AIForge-Doc shows AUC 0.98 → 0.56 in the inpainting
     collapse zone: we explicitly do not trust the score there."""
-    config = load_weights().forced_review
+    _full_cfg = load_weights()
+    config = _full_cfg.forced_review
     reasons: list[str] = []
 
     aigc_hit = any(
@@ -203,6 +204,7 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
             and float(m.get("sub_score", 0.0)) >= threshold
             and float(m.get("confidence", 0.0)) >= conf_threshold
             and ((m.get("evidence") or {}).get("pixel_mask_uri"))
+            and _full_cfg.weight_for(m.get("forgery_method", ""), m.get("module", "")) > 0
             for m in module_results
         )
 
@@ -228,6 +230,7 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
         and float(m.get("sub_score", 0.0)) >= config.corroborate_other
         and float(m.get("confidence", 0.0)) >= config.corroborate_conf
         and ((m.get("evidence") or {}).get("pixel_mask_uri"))
+        and _full_cfg.weight_for(m.get("forgery_method", ""), m.get("module", "")) > 0
         for m in module_results
     ):
         reasons.append(
