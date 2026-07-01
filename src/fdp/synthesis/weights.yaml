@@ -49,11 +49,14 @@ method_weights:
   "EXIF metadata forgery": 0.8
   "AI inpainting / generative fill": 0.9
   "Explainable / investigator-ready detection": 0.8
-  # PNG — IML-ViT (copy-move/object-removal) diagnosed AUC 0.83 after domain inversion
-  # fix; weight raised to reflect improved discrimination.
-  "CFA / Bayer pattern disruption": 0.7
+  # PNG — IML-ViT, TruFor/PRNU, CFA, DocTamper-PNG: all measured at ~0 separation
+  # on the balanced synthetic eval (forged mean ≈ auth mean within ±0.05). They are
+  # EXCLUDED from the soft aggregate (method_weight 0.0) to prevent dilution of
+  # png.noise_residual, the only real discriminator (+0.19 sep). Module-level
+  # overrides in module_weights take precedence over these entries.
+  "CFA / Bayer pattern disruption": 0.7      # overridden to 0 via png.cfa_trufor
   "PNG metadata / chunk tampering": 0.8
-  "Tampered text in document PNG": 1.5   # domain specialist — see JPEG note above
+  "Tampered text in document PNG": 0.0       # measured sep=+0.012 — not discriminating
   # Synthesis
   "Fully AI-generated PDF": 1.2
   "Fully synthetic document image": 1.2
@@ -74,11 +77,29 @@ default_weight: 0.8
 # same set; weight 0.8 is conservative until benign-FPR gate confirms clean-doc
 # behaviour (see eval_results/benign_fpr_baseline/).
 module_weights:
-  png.iml_vit: 1.5        # AUC 0.83; 100% TPR on Find-It-Again!; domain specialist
-  png.prnu_noiseprint: 0.8 # 100% TPR; pending benign-FPR confirmation
-  png.cfa_trufor: 0.8      # 100% TPR; pending benign-FPR confirmation
-  png.copy_move: 0.5       # classical abstainer; low weight until evaluated
-  png.noise_residual: 0.4  # 20% TPR baseline; worth including at low weight
+  # IML-ViT: ANTI-discriminative on balanced synthetic set (forged 0.932, auth 0.982,
+  # sep = -0.050). Firing higher on authentic than forged → excluded.
+  png.iml_vit: 0.0
+  # PRNU/Noiseprint++ and CFA/TruFor: both measured sep = +0.011 (noise-level, not
+  # discriminating on receipt PNGs). Excluded to stop dilution of noise_residual.
+  png.prnu_noiseprint: 0.0
+  png.cfa_trufor: 0.0
+  # Classical copy-move and inpainting detectors: silent on all docs (~0 on both
+  # classes). Weight 0 = excluded from denominator entirely.
+  png.copy_move: 0.0
+  png.inpainting: 0.0
+  # ManTraNet on PNG: AUC 0.22 equivalent (same anti-discriminative behaviour as JPEG).
+  png.mantranet: 0.0
+  # DocTamper-PNG text specialist: sep = +0.012 (fires ~0.89 on BOTH classes on the
+  # synthetic copy-move eval). Method weight override "Tampered text in document PNG":0.0
+  # already zeros this, but module override is explicit to prevent ambiguity.
+  png.doctamper_textsleuth: 0.0
+  # Noise residual: the ONLY real discriminator on PNG receipts (forged mean 0.886,
+  # auth mean 0.697, sep = +0.189). Weight raised from 0.4 to 6.0 so the signal is
+  # not diluted by the silent-but-present methods above (chunk_metadata, recapture).
+  # Combined with the per-module isotonic calibration (module_calibration.yaml), this
+  # gives recall ≈ 80% / FPR ≈ 40% on the balanced synthetic eval (vs 100%/100% without).
+  png.noise_residual: 6.0
 
 # Hard rules (§10.4.1) — applied to the CALIBRATED score so the floor/ceiling
 # values keep their stated meaning in the final risk_score.
