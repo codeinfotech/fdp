@@ -72,22 +72,40 @@ def soft_aggregate(
 ) -> tuple[float, float]:
     """Confidence-weighted soft aggregation (§10.4.2).
 
-    Returns (score, aggregate_confidence). Errored modules carry confidence 0
-    and drop out of the score automatically (invariant #7), but still pull the
-    aggregate confidence down — a job where half the detectors failed should
-    look less certain, and §10.5 routes low confidence to human review.
+    Returns (score, aggregate_confidence). Score: errored/abstaining modules
+    (confidence=0) drop out automatically (invariant #7 — contributing 0 to
+    score_num is correct; they add nothing). Aggregate confidence: only modules
+    that provided a meaningful confidence reading (conf > 0.05) count. This
+    separates two distinct cases:
+      - Errored module (conf=0, error set): should lower overall confidence
+        → but only if actually errored, not if it ran cleanly and found nothing.
+      - Successful abstention (sub=0, conf≈0): module ran, found no signal;
+        NOT evidence of uncertainty, so it should NOT pull aggregate confidence
+        down. ManTraNet returning conf=0 on a clean image is a clean verdict.
+      - Intentionally low-confidence stub (conf=0.15–0.35): stub MLLM has no
+        real discriminative ability; its low confidence should down-weight its
+        SCORE contribution, not trigger a low-confidence forced-review.
+    So conf_den only accumulates for modules with conf > 0.05. Truly errored
+    modules (with the `error` field set) still have their weight contribute to
+    conf_den to lower the aggregate (a job where detectors failed IS uncertain).
     """
     config = config or load_weights()
     score_num = score_den = 0.0
     conf_num = conf_den = 0.0
+    _MEANINGFUL_CONF_THRESHOLD = 0.05
     for m in modules:
-        w = config.weight_for(m.get("forgery_method", ""))
+        w = config.weight_for(m.get("forgery_method", ""), m.get("module", ""))
         c = float(m.get("confidence", 0.0))
         s = float(m.get("sub_score", 0.0))
         score_num += w * c * s
         score_den += w * c
-        conf_num += w * c
-        conf_den += w
+        # For aggregate confidence: errored modules degrade confidence;
+        # successful abstentions (conf=0, no error) do not.
+        if m.get("error"):
+            conf_den += w       # errored: counts as zero confidence
+        elif c > _MEANINGFUL_CONF_THRESHOLD:
+            conf_num += w * c
+            conf_den += w
     score = score_num / score_den if score_den > 0 else 0.0
     confidence = conf_num / conf_den if conf_den > 0 else 0.0
     return score, confidence

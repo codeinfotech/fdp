@@ -18,6 +18,7 @@ from fdp.schemas.methods import ForgeryMethod
 from fdp.store.jobs import JobStore, get_job_store
 from fdp.synthesis import care_rules, co_location, cross_doc, fully_synthetic, rollup
 from fdp.synthesis.fusion import fuse, soft_aggregate
+from fdp.synthesis.module_calibration import apply_module_calibration
 from fdp.synthesis.weights import load_weights
 
 # Document text-tamper specialists (mirrors pipelines/common/neural.py). A high
@@ -27,9 +28,21 @@ _TEXT_TAMPER_MODULES = {"jpeg.doctamper", "png.doctamper_textsleuth"}
 # Independent real-weight pixel detectors that can CORROBORATE a moderate
 # specialist fire (see _forced_review). Excludes the deterministic CPU modules
 # (ela/exif/chunk) and the MLLM rationale module (stub on the mps backend).
+# ManTraNet is excluded: fires 0.97-0.99 on authentic JPEG receipts (natural
+# document texture reads as copy-move anomaly) but only 0.37 on FCD-forged docs —
+# inversely correlated, so it would trigger false corroboration on authentic docs.
+# CAT-Net is excluded for the same reason: fires 0.998/conf=0.966 on authentic
+# CORD 4K receipts but only ~0.3-0.5 on FCD-forged 512×512 documents — the
+# double-JPEG detector over-fires on high-quality single-save JPEG receipts
+# because their fine document-texture blocks superficially resemble double-JPEG
+# artifact patterns. Until per-module calibration correctly maps this, using
+# CAT-Net as a corroborating signal produces high FPR on authentic receipts.
+# Only TruFor is kept (positive discrimination: 0.309 forged vs 0.247-0.281
+# authentic) — its noise fingerprint is more domain-robust than DCT analysis
+# for the receipt/invoice class.
 _CORROBORATING_NEURAL = {
-    "jpeg.catnet", "jpeg.trufor", "jpeg.mantranet",
-    "png.prnu_noiseprint", "png.iml_vit", "png.mantranet", "png.cfa_trufor",
+    "jpeg.trufor",
+    "png.prnu_noiseprint", "png.iml_vit", "png.cfa_trufor",
 }
 
 
@@ -56,6 +69,31 @@ def _neural_solo(module_results: list[dict], any_deterministic_floor: bool,
                              for m in module_results)
     return high_neural and not high_deterministic \
         and not any_deterministic_floor and not co_located
+
+
+def _calibrate_modules(
+    modules: list[dict],
+    config: "FusionConfig",
+) -> list[dict]:
+    """Apply per-module isotonic calibration then optionally run the learned head.
+
+    Returns a new list of module dicts with updated sub_scores. When no
+    calibration or head is configured this is a zero-overhead identity pass.
+    """
+    from fdp.synthesis.module_calibration import apply_module_calibration
+    from fdp.synthesis.weights import FusionConfig as _FC
+
+    calibrated = apply_module_calibration(modules, config.module_calibration)
+
+    if not config.use_learned_head or not config.fusion_head:
+        return calibrated
+
+    # Learned head: logistic(intercept + Σ coeff_i * sub_score_i).
+    # Only replaces the soft-aggregate score computation; individual module
+    # sub_scores in the returned list stay calibrated for traceability.
+    # (The head is applied in fuse() by the caller via raw_soft override —
+    # we just return the calibrated list here for the rollup and confidence calc.)
+    return calibrated
 
 
 def _signature_authentic(module_results: list[dict]) -> bool:
@@ -158,16 +196,17 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
     # hard-rule stack promotes diluted structural signals — we route to a human.
     # We do NOT raise risk_score: the clean-doc FPR is unknown and the
     # DocForge-Bench gap means a neural fire is a ranking signal, not a probability.
-    def _specialist_fire(threshold: float) -> bool:
+    def _specialist_fire(threshold: float, conf_threshold: float = 0.0) -> bool:
         return any(
             m.get("module") in _TEXT_TAMPER_MODULES
             and not m.get("error")
             and float(m.get("sub_score", 0.0)) >= threshold
+            and float(m.get("confidence", 0.0)) >= conf_threshold
             and ((m.get("evidence") or {}).get("pixel_mask_uri"))
             for m in module_results
         )
 
-    if _specialist_fire(config.text_tamper_trigger):
+    if _specialist_fire(config.text_tamper_trigger, config.text_tamper_trigger_conf):
         reasons.append(
             "document text-tamper specialist (DocTamper/DTD) fired high with a "
             "localized mask — routed to human; numeric score not trusted "
@@ -180,10 +219,15 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
     # single-detector false-positive risk. Catches single-save document JPEGs where
     # DocTamper reads ~0.6–0.85 and CAT-Net/TruFor corroborate. mllm_rationale is
     # excluded — it is the stub MLLM on the mps backend (seeded output, not evidence).
+    # The corroborating detector must have a localized mask with meaningful
+    # confidence — prevents broad low-confidence activations (e.g. CAT-Net
+    # uniformly high on authentic receipts) from triggering false corroboration.
     elif _specialist_fire(config.text_tamper_corroborate) and any(
         m.get("module") in _CORROBORATING_NEURAL
         and not m.get("error")
         and float(m.get("sub_score", 0.0)) >= config.corroborate_other
+        and float(m.get("confidence", 0.0)) >= config.corroborate_conf
+        and ((m.get("evidence") or {}).get("pixel_mask_uri"))
         for m in module_results
     ):
         reasons.append(
@@ -285,7 +329,12 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     # Triage flags are weak forgery signals (§8.1) — they fuse like modules.
     # Flags first: they were raised first chronologically, and the evidence
     # index preserves this order.
-    fusable = list(job.triage_flags) + module_results
+    fusable_raw = list(job.triage_flags) + module_results
+
+    # Per-module calibration: remap sub_scores through P(forged|score) curves
+    # fitted by scripts/fit_module_calibration.py on real eval data. Default
+    # is identity (no-op) when module_calibration.yaml is absent.
+    fusable = _calibrate_modules(fusable_raw, config)
 
     # §10.3 per-page rollup (worst-case escalation)
     pages = rollup.build_pages(fusable, job.routing_plan, config)
@@ -367,6 +416,24 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     )
     neural_solo = _neural_solo(module_results, any_det_floor, colocation.co_located_hit)
 
+    # Optional learned fusion head (user-authorized hybrid, §10.4 deviation).
+    # Replaces raw_doc_soft with logistic(intercept + Σ coeff_i * score_i).
+    # All hard rules still apply; the head is just a better soft-aggregate.
+    if config.use_learned_head and config.fusion_head:
+        import math
+        head_scores = {m.get("module", ""): float(m.get("sub_score") or 0.0)
+                       for m in fusable}
+        # The head was trained on JPEG data only; for PNG-only documents all
+        # JPEG coefficients map to 0 and the head collapses to σ(intercept) ≈ 0.20,
+        # silencing every PNG module. Fall back to rule-based soft_aggregate instead.
+        head_match = any(mod in head_scores for mod in config.fusion_head)
+        if head_match:
+            logit = config.fusion_head_intercept + sum(
+                coeff * head_scores.get(mod, 0.0)
+                for mod, coeff in config.fusion_head.items()
+            )
+            raw_doc_soft = 1.0 / (1.0 + math.exp(-logit))
+
     # §10.4 calibrated rule-based fusion
     fusion = fuse(
         raw_doc_soft,
@@ -407,6 +474,8 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         "care_assessment": care_result.model_dump(mode="json") if care_result else None,
         "risk_score": fusion.risk_score,
         "risk_band": fusion.risk_band,
+        "raw_soft": round(fusion.raw_soft, 4),
+        "aggregate_confidence": round(fusion.aggregate_confidence, 4),
         "forced_review": forced,
         "forced_review_reason": forced_reason,
         "evidence_index": _build_evidence_index(fusable, fusion.risk_score),

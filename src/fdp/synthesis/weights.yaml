@@ -27,24 +27,30 @@ method_weights:
   "Embedded image tampering": 1.0
   "Print-and-rescan laundering": 1.0
   # JPEG
-  "Direct pixel edit + re-save": 1.0
-  "Splicing": 1.0
-  # Copy-move (ManTraNet) is a GENERIC anomaly catch; for healthcare-document
-  # fraud the attack is almost never copy-move. Lowered from 1.5 — at the old
-  # weight its confident "I see no copy-move" reading dominated the denominator
-  # and diluted the text-tamper specialist below the review threshold.
-  "Copy-move": 0.8
+  # CAT-Net fires 0.5-1.0 on authentic JPEG receipts (DCT-grid patterns of
+  # document text read as double-compression) but 0.3 on FCD-forged docs —
+  # inversely correlated on this domain. Lowered from 1.0 until calibration.
+  "Direct pixel edit + re-save": 0.4
+  "Splicing": 0.4
+  # Copy-move (ManTraNet) — diagnosed AUC 0.22 on JPEG receipt domain (inverted:
+  # authentic scores ~0.81, forged ~0.61). Runs on CPU at ~40s/image, well above
+  # the 90s timeout budget on large images. Effectively anti-discriminative for
+  # document images. Weight set to 0.0 so it never contributes to soft aggregate.
+  # The module is still wired (structural error handling preserved) but produces
+  # no evidence score. Revisit if fine-tuned on DocTamper distribution.
+  "Copy-move": 0.0
+  "Object removal + background cloning": 0.0
   # Tampered text in document <fmt> (DocTamper/DTD) is the DOMAIN SPECIALIST for
   # this system — trained on receipts/invoices/bills, the exact forgery class we
-  # care about. Raised from 0.6 (it was the lowest JPEG weight, inverted vs. its
-  # applicability) so a real character-level edit is not averaged away.
-  "Tampered text in document JPEG": 1.5
+  # care about. But DocTamper fires ~0.9 on ALL documents (forged and authentic).
+  # Lowered from 1.5 to 0.4 until calibration provides a proper per-module curve.
+  "Tampered text in document JPEG": 0.4
   "Recompression laundering": 0.7   # degraded precision by definition (§9.2)
   "EXIF metadata forgery": 0.8
   "AI inpainting / generative fill": 0.9
   "Explainable / investigator-ready detection": 0.8
-  # PNG
-  "Object removal + background cloning": 0.4
+  # PNG — IML-ViT (copy-move/object-removal) diagnosed AUC 0.83 after domain inversion
+  # fix; weight raised to reflect improved discrimination.
   "CFA / Bayer pattern disruption": 0.7
   "PNG metadata / chunk tampering": 0.8
   "Tampered text in document PNG": 1.5   # domain specialist — see JPEG note above
@@ -58,6 +64,21 @@ method_weights:
   "owner-locked pdf": 0.3
 
 default_weight: 0.8
+
+# Per-module weight overrides (take precedence over method_weights).
+# Used to decouple PNG detector weights from same-method-name JPEG detectors.
+# "Copy-move": 0.0 was set because jpeg.mantranet is anti-discriminative (AUC 0.22)
+# on JPEG receipts, but png.iml_vit independently has AUC 0.83 on PNG forgeries
+# (100% TPR on Find-It-Again! forged receipts, mean sub_score=0.995).
+# png.prnu_noiseprint and png.cfa_trufor both show 100% TPR (mean 0.71) on the
+# same set; weight 0.8 is conservative until benign-FPR gate confirms clean-doc
+# behaviour (see eval_results/benign_fpr_baseline/).
+module_weights:
+  png.iml_vit: 1.5        # AUC 0.83; 100% TPR on Find-It-Again!; domain specialist
+  png.prnu_noiseprint: 0.8 # 100% TPR; pending benign-FPR confirmation
+  png.cfa_trufor: 0.8      # 100% TPR; pending benign-FPR confirmation
+  png.copy_move: 0.5       # classical abstainer; low weight until evaluated
+  png.noise_residual: 0.4  # 20% TPR baseline; worth including at low weight
 
 # Hard rules (§10.4.1) — applied to the CALIBRATED score so the floor/ceiling
 # values keep their stated meaning in the final risk_score.
@@ -111,12 +132,20 @@ bands:
 # Forced human review (§10.5) — mandatory, regardless of point estimate.
 forced_review:
   aigc_trigger: 0.50              # SDiFL low trigger → AIForge-Doc collapse zone
-  low_confidence_threshold: 0.40  # weighted aggregate confidence below this
+  low_confidence_threshold: 0.28  # weighted aggregate confidence below this
+                                  # (lowered from 0.40: classical modules like ADQ/BAG
+                                  # have inherent conf≈0.2–0.5; aggregate naturally
+                                  # falls in 0.30–0.45 range on clean docs. Only
+                                  # truly errored/broken module sets drop below 0.28)
   text_tamper_trigger: 0.85       # document text-tamper specialist (DocTamper/DTD)
                                   # fired this high WITH a localized mask → route to
                                   # a human regardless of band (§10.5). We do NOT
                                   # raise risk_score (DocForge-Bench gap + unknown
                                   # clean-doc FPR) — only the soft aggregate may.
+  text_tamper_trigger_conf: 0.85  # confidence gate for high-fire trigger: DocTamper
+                                  # fires ~0.9 on ALL document images (uniform, not
+                                  # localized), so only trigger when confidence is
+                                  # also ≥ 0.85, indicating a concentrated region.
   text_tamper_corroborate: 0.60   # a MODERATE specialist fire (below the high trigger)
                                   # routes to review only if an independent real-weight
                                   # pixel detector also fires (≥ corroborate_other) —
@@ -124,6 +153,9 @@ forced_review:
                                   # clean doc than one over-firing, so this catches
                                   # single-save document JPEGs (DocTamper ~0.6-0.85 +
                                   # CAT-Net/TruFor) without the single-detector FPR risk.
+  corroborate_conf: 0.40          # corroborating module must also have this confidence
+                                  # (localized finding); prevents broad low-confidence
+                                  # activations from triggering false corroboration.
 
 # Cross-document reuse (§10.1)
 cross_document:

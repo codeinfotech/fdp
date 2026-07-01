@@ -16,6 +16,8 @@ import yaml
 from pydantic import BaseModel, Field
 
 _WEIGHTS_PATH = Path(__file__).parent / "weights.yaml"
+_MODULE_CAL_PATH = Path(__file__).parent / "module_calibration.yaml"
+_FUSION_HEAD_PATH = Path(__file__).parent / "fusion_head.yaml"
 
 
 class HardRules(BaseModel):
@@ -37,10 +39,16 @@ class Bands(BaseModel):
 
 class ForcedReview(BaseModel):
     aigc_trigger: float = 0.50
-    low_confidence_threshold: float = 0.40
+    low_confidence_threshold: float = 0.28
     text_tamper_trigger: float = 0.85    # DocTamper/DTD high fire → route to human (§10.5)
+    text_tamper_trigger_conf: float = 0.85  # confidence gate for high-fire trigger —
+                                         # DocTamper fires ~0.9 on ALL document images;
+                                         # only route when confidence is also high so that
+                                         # low-discrimination uniform activations don't
+                                         # force every authentic receipt to review.
     text_tamper_corroborate: float = 0.60  # moderate specialist fire, needs corroboration
     corroborate_other: float = 0.50      # an independent pixel detector must also fire
+    corroborate_conf: float = 0.40       # corroborating module confidence gate (localized)
 
 
 class CrossDocument(BaseModel):
@@ -55,6 +63,12 @@ class Arithmetic(BaseModel):
 
 class FusionConfig(BaseModel):
     method_weights: dict[str, float] = Field(default_factory=dict)
+    # Per-module weight overrides keyed by module name (e.g. "png.iml_vit").
+    # Takes precedence over method_weights when the module name is present.
+    # Allows PNG modules to have independent weights from same-method-name JPEG
+    # modules (e.g. "Copy-move": 0.0 silences jpeg.mantranet but png.iml_vit
+    # needs its own non-zero weight since AUC 0.83 on PNG).
+    module_weights: dict[str, float] = Field(default_factory=dict)
     default_weight: float = 0.8
     hard_rules: HardRules = Field(default_factory=HardRules)
     calibration_curve: list[list[float]] = Field(
@@ -64,8 +78,25 @@ class FusionConfig(BaseModel):
     forced_review: ForcedReview = Field(default_factory=ForcedReview)
     cross_document: CrossDocument = Field(default_factory=CrossDocument)
     arithmetic: Arithmetic = Field(default_factory=Arithmetic)
+    # Per-module calibration: module_key → [[raw, calibrated], ...] control points.
+    # Populated from module_calibration.yaml; empty dict = identity (no-op).
+    module_calibration: dict[str, list[list[float]]] = Field(default_factory=dict)
+    # Learned fusion head: per-module coefficients for a logistic soft-aggregate
+    # alternative. Empty = disabled (use confidence-weighted rule-based aggregate).
+    # DEVIATION from §10.4 (user-authorized, hybrid mode keeps all hard rules).
+    use_learned_head: bool = False
+    fusion_head: dict[str, float] = Field(default_factory=dict)   # module → coefficient
+    fusion_head_intercept: float = 0.0
 
-    def weight_for(self, forgery_method: str) -> float:
+    def weight_for(self, forgery_method: str, module: str = "") -> float:
+        """Return the effective weight for a module result.
+
+        Precedence: module_weights[module] > method_weights[forgery_method]
+        > default_weight. Module-level overrides allow PNG detectors to have
+        their own weight independent of same-method-name JPEG detectors.
+        """
+        if module and module in self.module_weights:
+            return self.module_weights[module]
         return self.method_weights.get(forgery_method, self.default_weight)
 
 
@@ -73,4 +104,20 @@ class FusionConfig(BaseModel):
 def load_weights() -> FusionConfig:
     with open(_WEIGHTS_PATH, encoding="utf-8") as f:
         raw = yaml.safe_load(f) or {}
+
+    # Merge optional per-module calibration (module_calibration.yaml).
+    if _MODULE_CAL_PATH.exists():
+        with open(_MODULE_CAL_PATH, encoding="utf-8") as f:
+            cal = yaml.safe_load(f) or {}
+        raw["module_calibration"] = cal.get("module_curves", {})
+
+    # Merge optional learned fusion head (fusion_head.yaml).
+    if _FUSION_HEAD_PATH.exists():
+        with open(_FUSION_HEAD_PATH, encoding="utf-8") as f:
+            head = yaml.safe_load(f) or {}
+        if head.get("coefficients"):
+            raw["use_learned_head"] = True
+            raw["fusion_head"] = head["coefficients"]
+            raw["fusion_head_intercept"] = float(head.get("intercept", 0.0))
+
     return FusionConfig.model_validate(raw)
