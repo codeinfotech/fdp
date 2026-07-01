@@ -55,6 +55,13 @@ def _errored(module: str, method: str, tag: str,
 
 def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
     results: list[ModuleResult] = []
+    # Compression-context triage — "n/a" for lossless PNG (no quant history), but
+    # set so the field is uniformly populated whenever an image pipeline ran.
+    try:
+        from fdp.pipelines.common.compression_context import build_compression_context
+        ctx.compression_context = build_compression_context(data, "png")
+    except Exception:
+        pass
     try:
         results.append(chunk_metadata.run(data, ctx))
     except Exception as exc:
@@ -79,6 +86,16 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
             results.append(runner())
         except Exception as exc:
             results.append(_errored(module, method, "PIXEL_MASK", ctx, exc))
+
+    # Recapture / moiré flag (records ctx.recapture_likelihood for the neural runner).
+    try:
+        from fdp.pipelines.common import recapture
+        results.append(recapture.run(data, ctx, "png"))
+    except Exception as exc:
+        results.append(_errored(
+            "common.recapture", ForgeryMethod.PRINT_AND_RESCAN_LAUNDERING,
+            "METADATA_FLAG", ctx, exc,
+        ))
     return results
 
 
@@ -92,6 +109,8 @@ def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult
     # §9.3 guard: no sensor → PRNU/CFA marked confidence≈0 (N/A), not skipped —
     # the N/A result is itself evidence that those signals were unavailable.
     sensor_scale = NO_SENSOR_CONFIDENCE_SCALE if is_no_sensor_class(data) else 1.0
+    from fdp.pipelines.common import recapture
+    r_scale = recapture.confidence_scale(data)
 
     for runner, module, method, tag in [
         (lambda: prnu_noiseprint.run(data, ctx, sensor_scale),
@@ -106,7 +125,10 @@ def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult
          doctamper_textsleuth.MODULE, ForgeryMethod.TAMPERED_TEXT_PNG, "MASK_RATIONALE"),
     ]:
         try:
-            results.append(runner())
+            r = runner()
+            if r_scale < 1.0:
+                r = r.model_copy(update={"confidence": round(r.confidence * r_scale, 4)})
+            results.append(r)
         except Exception as exc:
             results.append(errored_neural(module, method, tag, "png", ctx, exc))
 

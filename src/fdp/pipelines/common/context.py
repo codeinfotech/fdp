@@ -84,6 +84,15 @@ class PipelineContext:
     # underperform, so their confidence is downweighted (applied in
     # pipelines/common/neural.py; default 1.0 changes nothing).
     text_tamper_scale: float = 1.0
+    # Compression-context triage (Bhavya Layer 1), built once per image at
+    # pipeline entry and read by the classical detectors to calibrate against the
+    # image's actual compression history rather than a fixed constant. None until
+    # built (e.g. PDF-structural pages never set it).
+    compression_context: "object | None" = None
+    # Screen-recapture / moiré likelihood (0..1), set by the recapture module.
+    # Pixel/coefficient detectors read laundered data when this is high, so the
+    # neural runners downweight their confidence accordingly.
+    recapture_likelihood: float = 0.0
 
     def save_mask(self, name: str, mask: np.ndarray) -> str | None:
         """Persist an HxW float [0,1] mask as a grayscale PNG; return its URI.

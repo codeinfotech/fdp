@@ -6,9 +6,19 @@ Supported models (registry_name in their YAML — verified against ForensicHub):
   CAT-Net    → ForensicHub registry key "Cat_Net"     ← needs _CATNET_CFG_FILE set
   TruFor     → ForensicHub registry key "Trufor"      ← needs three path TODOs set
 
-Unsupported (no registry_name in YAML — not in ForensicHub registry):
-  IML-ViT, DocTamper/DTD, SDiFL, ForgerySleuth, FakeShield, TextSleuth.
-  warmup() raises RuntimeError for these; Invariant #7 produces errored ModuleResults.
+Unsupported via ForensicHub (served by direct-repo adapters in mps.py, not here):
+  IML-ViT (SunnyHaze/IML-ViT), DocTamper/DTD (qcf-568/DocTamper).
+  These have no registry_name in their YAML — warmup() raises RuntimeError and
+  Invariant #7 produces errored ModuleResults on the forensichub backend.
+
+Not yet in ForensicHub (stub only until verified):
+  SDiFL, ForgerySleuth, FakeShield, TextSleuth.
+  Same treatment: no registry_name → clean RuntimeError → Invariant #7.
+
+ForensicHub4BitModel (FDP_MODEL_BACKEND=forensichub_4bit):
+  4-bit NF4 quantization wrapper for MLLM rationale models on the T4 (16 GB VRAM).
+  Weight-free seam only — quantization body is a TODO until real weights load on GPU.
+  See WEIGHTS.md §T4-4bit for setup.
 
 To activate: set FDP_MODEL_BACKEND=forensichub and follow models/WEIGHTS.md.
 """
@@ -43,10 +53,16 @@ _TRUFOR_MIT_B2_PRETRAIN_WEIGHTS: str | None = None  # MIT-B2 backbone pretrained
 # Optional checkpoint paths for weight loading.
 # Set a model's entry to an absolute .pth path to load real weights; leave None
 # to build the architecture untrained (random weights — still runs, scores meaningless).
+# IML-ViT and DocTamper/DTD are loaded by mps.py's direct-repo adapters, not here.
 _CHECKPOINT_PATHS: dict[str, str | None] = {
-    "mantranet": None,   # TODO: "/content/weights/mantranet.pth"
-    "catnet":    None,   # TODO: "/content/weights/catnet.pth"
-    "trufor":    None,   # TODO: "/content/weights/trufor.pth"
+    "mantranet":    None,  # TODO: "/content/weights/mantranet/ManTraNet.pth"
+    "catnet":       None,  # TODO: "/content/weights/catnet/CAT_full_v2.pth.tar"
+    "trufor":       None,  # TODO: "/content/weights/trufor/<trufor_checkpoint>.pth"
+    # MLLM rationale models — weights needed for forensichub/forensichub_4bit:
+    "forgerysleuth": None, # TODO: set after ForgerySleuth registry_name is verified
+    "fakeshield":    None, # TODO: set after FakeShield registry_name is verified
+    "textsleuth":    None, # TODO: set after TextSleuth registry_name is verified
+    # sdifl: not yet in ForensicHub; no checkpoint path here
 }
 
 
@@ -193,7 +209,15 @@ class ForensicHubModel:
         self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         init_config = _build_init_config(self.forensichub_key)
-        model = build_from_registry(MODELS, {"name": registry_name, "init_config": init_config})
+        try:
+            model = build_from_registry(MODELS, {"name": registry_name, "init_config": init_config})
+        except TypeError as exc:
+            raise RuntimeError(
+                f"Failed to build {self.name!r} via ForensicHub — missing required "
+                f"init_config fields (e.g., cfg_file for CAT-Net, config_path for TruFor). "
+                f"Set the matching TODO constants in models/forensichub.py and follow "
+                f"models/WEIGHTS.md for the complete setup procedure."
+            ) from exc
 
         # Load checkpoint only if one is configured. If not, the model runs with
         # its default/random weights — still produces output, scores not meaningful
@@ -310,6 +334,66 @@ class ForensicHubModel:
             confidence=0.9,   # real model; higher trust than stub's 0.6–0.7
             pixel_mask=pixel_mask,
             rationale=None,
+        )
+
+
+class ForensicHub4BitModel(ForensicHubModel):
+    """4-bit NF4 quantized ForensicHubModel — MLLM rationale models on the T4.
+
+    Target hardware: T4 16 GB VRAM (g4dn.2xlarge).
+    ForgerySleuth / FakeShield / TextSleuth at FP16 are ~14 GB each — too large.
+    At 4-bit NF4 (bitsandbytes >= 0.43) they fit at ~5–7 GB, leaving room for
+    SDiFL (~10 GB) in time-shared usage across the 16 GB budget.
+
+    Weight-free seam (Phase 2): the registry routing and class interface exist now.
+    _quantize_4bit() raises RuntimeError with a clear TODO message until real
+    weights are loaded on the T4, keeping Invariant #7 intact.
+
+    Usage: FDP_MODEL_BACKEND=forensichub_4bit (see WEIGHTS.md §T4-4bit).
+    Requires: bitsandbytes >= 0.43, torch, CUDA.
+    """
+
+    def warmup(self) -> None:
+        # 1. Load config + build model architecture + optionally load checkpoint.
+        super().warmup()
+        # 2. Replace Linear layers with 4-bit NF4 equivalents.
+        self._quantize_4bit()
+
+    def _quantize_4bit(self) -> None:
+        """Replace nn.Linear layers with bitsandbytes.nn.Linear4bit (NF4, fp16 compute).
+
+        Called after super().warmup() so weights are loaded before quantization.
+        Quantizing an uninitialized (random-weight) model is meaningless — only
+        deploy this method with a real checkpoint in _CHECKPOINT_PATHS.
+        """
+        if self._model is None:
+            return
+        try:
+            import bitsandbytes  # noqa: F401  type: ignore[import]
+        except ImportError as exc:
+            raise RuntimeError(
+                "bitsandbytes >= 0.43 is required for FDP_MODEL_BACKEND=forensichub_4bit. "
+                "Install: pip install 'bitsandbytes>=0.43'  (CUDA host only)."
+            ) from exc
+        # TODO (GPU / T4): apply bitsandbytes.nn.Linear4bit NF4 replacement:
+        #   import torch.nn as nn, bitsandbytes as bnb
+        #   for name, child in list(self._model.named_modules()):
+        #       if isinstance(child, nn.Linear):
+        #           parent_name, attr = name.rsplit(".", 1) if "." in name else ("", name)
+        #           parent = self._model if not parent_name else ...
+        #           setattr(parent, attr, bnb.nn.Linear4bit(
+        #               child.in_features, child.out_features,
+        #               bias=child.bias is not None,
+        #               quant_type="nf4", compute_dtype=torch.float16,
+        #           ))
+        #   self._model = self._model.to(self._device)
+        #
+        # Implement once real weights are loaded and end-to-end T4 validation is done.
+        raise RuntimeError(
+            f"{self.name!r}: 4-bit quantization seam exists but is not yet implemented "
+            "(weight-free Phase 2 placeholder). To enable: add the bitsandbytes "
+            "Linear4bit replacement loop above, set the checkpoint path in "
+            "_CHECKPOINT_PATHS, and validate on the T4. See models/WEIGHTS.md §T4-4bit."
         )
 
 

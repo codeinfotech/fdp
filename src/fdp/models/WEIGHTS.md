@@ -284,6 +284,43 @@ A model whose adapter is not yet implemented, or whose weights/repo are absent,
 raises a clean `RuntimeError` in `warmup()` → caught by the §11 per-module error
 path → that model is skipped and the job continues (invariant #7).
 
+## T4 GPU (g4dn.2xlarge) — `FDP_MODEL_BACKEND=forensichub_4bit`  {#T4-4bit}
+
+**Target:** NVIDIA T4, 16 GB VRAM (CUDA). Available on AWS g4dn.2xlarge.
+
+**VRAM budget** (time-shared, not all loaded simultaneously):
+
+| Model | FP16 | NF4 (4-bit) | Fits 16 GB? |
+|---|---|---|---|
+| ManTraNet / CAT-Net / TruFor / IML-ViT / DocTamper | < 2 GB each | — | Yes (FP32/FP16) |
+| SDiFL (SD3-based, ~2.5 B params) | ~10 GB | — | Yes (one at a time) |
+| ForgerySleuth / FakeShield / TextSleuth (7B class) | ~14 GB each | ~5–7 GB | Yes at 4-bit |
+
+**Setup:**
+
+```bash
+pip install "forensichub @ git+https://github.com/scu-zjz/ForensicHub"
+pip install 'bitsandbytes>=0.43'   # 4-bit quant; CUDA host only
+export FDP_MODEL_BACKEND=forensichub_4bit
+```
+
+**Routing:** `registry.py` routes light CNN/ViT models (`mps_capable=True`) to the
+regular `ForensicHubModel` (no quantization needed); MLLM rationale models
+(`mps_capable=False`) to `ForensicHub4BitModel`, which calls
+`_quantize_4bit()` after loading weights.
+
+**Status:** weight-free seam is present. The `_quantize_4bit()` body in
+`forensichub.py` raises a `RuntimeError` (TODO) until real weights are loaded on
+the T4. When activating on the T4:
+
+1. Set `registry_name` in the MLLM YAML configs (forgerysleuth.yaml etc.) after
+   verifying against the ForensicHub MODELS registry (`python -c "from ForensicHub.registry import MODELS; print(list(MODELS))"`)
+2. Set `_CHECKPOINT_PATHS["forgerysleuth"]` etc. in `forensichub.py`
+3. Implement the `Linear4bit` replacement loop in `ForensicHub4BitModel._quantize_4bit()`
+4. Validate end-to-end on the T4: POST a JPEG → poll → MASK_RATIONALE in the envelope
+
+---
+
 ## Triton scale-out (documented path, not implemented in v1)
 
 For production scale-out, serve each model via NVIDIA Triton Inference Server

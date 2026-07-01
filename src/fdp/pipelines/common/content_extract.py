@@ -117,8 +117,14 @@ def npi_checksum_valid(npi: str) -> bool:
     return total % 10 == 0
 
 
+_PADDLE_TIMEOUT_S = 60.0   # per-image hard ceiling; falls through to Tesseract on expire
+_PADDLE_MAX_EDGE = 1280    # downsample large images to avoid extreme OCR latency
+
+
 def _ocr_paddle(data: bytes) -> tuple[str, list[dict], int | None, int | None] | None:
     """Returns (text, word_bboxes, img_width, img_height) or None on failure."""
+    import concurrent.futures
+
     try:
         from paddleocr import PaddleOCR  # heavy import, guarded
     except ImportError:
@@ -128,9 +134,20 @@ def _ocr_paddle(data: bytes) -> tuple[str, list[dict], int | None, int | None] |
 
     img = Image.open(io.BytesIO(data)).convert("RGB")
     img_w, img_h = img.width, img.height
+    # Cap large images — OCR on a 4K receipt can take minutes
+    if max(img_w, img_h) > _PADDLE_MAX_EDGE:
+        scale = _PADDLE_MAX_EDGE / max(img_w, img_h)
+        img = img.resize((max(1, round(img_w * scale)), max(1, round(img_h * scale))),
+                         Image.BILINEAR)
     arr = np.asarray(img)
     ocr = PaddleOCR(use_angle_cls=True, show_log=False)
-    result = ocr.ocr(arr, cls=True)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(ocr.ocr, arr, True)  # cls=True
+        try:
+            result = future.result(timeout=_PADDLE_TIMEOUT_S)
+        except concurrent.futures.TimeoutError:
+            return None  # Tesseract fallback
     lines: list[str] = []
     bboxes: list[dict] = []
     for page in result or []:

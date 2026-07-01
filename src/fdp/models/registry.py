@@ -257,7 +257,36 @@ def _build_model(logical_name: str) -> ForensicModel:
             forensichub_key=cfg["forensichub_key"],
         )
 
+    if backend == "forensichub_4bit":
+        # T4 (g4dn.2xlarge, 16 GB VRAM) backend — Phase 2 (ARCHITECTURE.md §7).
+        # MLLM rationale models (ForgerySleuth, FakeShield, TextSleuth) at FP16
+        # are ~14 GB each and don't fit. At 4-bit NF4 (bitsandbytes >= 0.43) they
+        # fit at ~5–7 GB, time-sharing with SDiFL (~10 GB) within 16 GB.
+        # Light CNN/ViT models (mps_capable=True) run at FP32/FP16 unchanged —
+        # quantization would hurt precision with no memory benefit at their size.
+        if cfg["mps_capable"]:
+            # Light model: delegate to regular ForensicHubModel (no quantization).
+            from fdp.models.forensichub import ForensicHubModel
+            return ForensicHubModel(
+                name=logical_name,
+                accepts=cfg["accepts"],
+                requires_gpu=cfg["requires_gpu"],
+                reads_compression_history=cfg["reads_compression_history"],
+                forensichub_key=cfg["forensichub_key"],
+            )
+        # MLLM / large model: 4-bit NF4 quantized wrapper.
+        # warmup() raises RuntimeError if bitsandbytes is absent or the
+        # quantization body isn't implemented yet — Invariant #7 handles both.
+        from fdp.models.forensichub import ForensicHub4BitModel
+        return ForensicHub4BitModel(
+            name=logical_name,
+            accepts=cfg["accepts"],
+            requires_gpu=cfg["requires_gpu"],
+            reads_compression_history=cfg["reads_compression_history"],
+            forensichub_key=cfg["forensichub_key"],
+        )
+
     raise ValueError(
         f"Unknown FDP_MODEL_BACKEND={backend!r}. Valid values: 'stub', "
-        f"'forensichub', 'mps'."
+        f"'forensichub', 'forensichub_4bit', 'mps'."
     )

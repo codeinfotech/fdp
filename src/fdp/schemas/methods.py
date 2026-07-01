@@ -82,12 +82,17 @@ FLAG_EXTENSION_MISMATCH = "extension/format mismatch"
 FLAG_POLYGLOT = "polyglot file"
 FLAG_ACTIVE_CONTENT = "active-content present"
 FLAG_OWNER_LOCKED_PDF = "owner-locked pdf"
+# Provenance: the JPEG carries a non-standard (image-editor class) quantization
+# table — a weak signal that a doc claiming to be a scan/photo was saved by an
+# editor (Photoshop/GIMP). From compression-context triage (compression_context.py).
+FLAG_NONSTANDARD_QTABLE = "non-standard quantization table"
 
 ALL_OPERATIONAL_FLAGS: frozenset[str] = frozenset({
     FLAG_EXTENSION_MISMATCH,
     FLAG_POLYGLOT,
     FLAG_ACTIVE_CONTENT,
     FLAG_OWNER_LOCKED_PDF,
+    FLAG_NONSTANDARD_QTABLE,
 })
 
 # Plain-text UI explanations for every frozen forgery method.

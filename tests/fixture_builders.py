@@ -496,6 +496,41 @@ def build_high_quality_jpeg() -> bytes:
     return _document_jpeg(quality=95)
 
 
+def _build_exif_app1(datetime_val: str, datetime_orig_val: str) -> bytes:
+    """Build a minimal APP1 EXIF segment with DateTime (IFD0) + DateTimeOriginal (ExifIFD).
+
+    Pillow's high-level EXIF API does not persist sub-IFD values (ExifIFD) through
+    a save/reload round-trip on macOS Pillow 10.x, so we construct the binary TIFF
+    structure directly and inject it as an APP1 segment after the SOI marker.
+    """
+    dt_bytes = datetime_val.encode("ascii") + b"\x00"   # null-terminated ASCII
+    dto_bytes = datetime_orig_val.encode("ascii") + b"\x00"
+
+    IFD0_START = 8  # TIFF header is 8 bytes (4 magic + 4 IFD0 offset)
+    IFD0_SIZE = 2 + 2 * 12 + 4    # entry_count(2) + 2 entries(24) + next_ifd(4)
+    EXIF_IFD_START = IFD0_START + IFD0_SIZE
+    EXIF_IFD_SIZE = 2 + 1 * 12 + 4
+    DATA_START = EXIF_IFD_START + EXIF_IFD_SIZE
+    DT_OFFSET = DATA_START
+    DTO_OFFSET = DATA_START + len(dt_bytes)
+
+    def entry(tag: int, typ: int, count: int, value: int) -> bytes:
+        return struct.pack("<HHII", tag, typ, count, value)
+
+    ifd0 = struct.pack("<H", 2)
+    ifd0 += entry(0x0132, 2, len(dt_bytes), DT_OFFSET)    # DateTime
+    ifd0 += entry(0x8769, 4, 1, EXIF_IFD_START)           # ExifIFDPointer
+    ifd0 += struct.pack("<I", 0)  # no next IFD
+
+    exif_ifd = struct.pack("<H", 1)
+    exif_ifd += entry(0x9003, 2, len(dto_bytes), DTO_OFFSET)  # DateTimeOriginal
+    exif_ifd += struct.pack("<I", 0)
+
+    tiff = b"II\x2a\x00" + struct.pack("<I", IFD0_START) + ifd0 + exif_ifd + dt_bytes + dto_bytes
+    payload = b"Exif\x00\x00" + tiff
+    return b"\xff\xe1" + struct.pack(">H", len(payload) + 2) + payload
+
+
 def build_exif_datetime_mismatch_jpeg() -> bytes:
     """JPEG where DateTime (ModifyDate) pre-dates DateTimeOriginal (capture time).
 
@@ -504,12 +539,13 @@ def build_exif_datetime_mismatch_jpeg() -> bytes:
     a hallmark of retroactively forged EXIF metadata.
     """
     img = Image.new("RGB", (64, 64), (200, 200, 200))
-    exif = img.getexif()
-    exif[0x0132] = "2019:01:01 00:00:00"            # DateTime (ModifyDate) — earlier
-    exif._ifds[0x8769] = {0x9003: "2020:06:15 12:00:00"}   # DateTimeOriginal — later
     buf = io.BytesIO()
-    img.save(buf, format="JPEG", exif=exif)
-    return buf.getvalue()
+    img.save(buf, format="JPEG")
+    jpeg = buf.getvalue()
+    assert jpeg[:2] == b"\xff\xd8", "not JPEG"
+    # Inject APP1 EXIF after SOI: 2019 ModifyDate (earlier) vs 2020 DateTimeOriginal (later)
+    app1 = _build_exif_app1("2019:01:01 00:00:00", "2020:06:15 12:00:00")
+    return jpeg[:2] + app1 + jpeg[2:]
 
 
 def build_exif_camera_no_captime_jpeg() -> bytes:

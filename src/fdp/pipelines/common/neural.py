@@ -33,6 +33,12 @@ _MIN_MODEL_DIM = int(os.environ.get("FDP_MIN_MODEL_DIM", "32"))
 _MAX_ASPECT_RATIO = float(os.environ.get("FDP_MAX_ASPECT_RATIO", "25"))
 _MODEL_TIMEOUT_S = float(os.environ.get("FDP_MODEL_TIMEOUT_S", "30"))
 
+# Comma-separated module names to skip entirely (e.g. "jpeg.mantranet,png.mantranet").
+# Skipped modules return confidence=0 without running inference — zero compute cost.
+_SKIP_MODULES: frozenset[str] = frozenset(
+    m.strip() for m in os.environ.get("FDP_SKIP_MODULES", "").split(",") if m.strip()
+)
+
 # §11 multilingual row: only the text-tamper detectors are downweighted —
 # pixel/noise detectors are script-agnostic.
 _TEXT_TAMPER_MODULES = {"jpeg.doctamper", "png.doctamper_textsleuth"}
@@ -107,6 +113,11 @@ def run_neural_module(
     §9.3 no-sensor guard sets PRNU/CFA confidence ≈ 0 instead of letting them
     false-positive on screenshots).
     """
+    # FDP_SKIP_MODULES: zero-weight or broken modules declared not-to-run.
+    if module in _SKIP_MODULES:
+        return errored_neural(module, forgery_method, tag, pipeline, ctx,
+                              RuntimeError("skipped: FDP_SKIP_MODULES"))
+
     # §11 tiny/extreme-aspect: below the model minimum, the module reports
     # confidence=0 (N/A) without running inference — never a spurious score.
     guard = size_guard_reason(data)

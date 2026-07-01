@@ -17,11 +17,17 @@ import numpy as np
 
 from fdp.models.base import ImageInput, InferContext, NeuralOutput
 
-# Sub-score range kept away from the extremes so stub output looks plausible.
+# Sub-score and confidence ranges for the stub.
+# Confidence is set LOW (0.15-0.35) so stub modules self-downweight in the
+# confidence-weighted soft aggregate. The stub has zero discriminative ability
+# (output is random-seeded by content hash, not by actual forgery signal), so
+# it must not dominate the aggregate the way a real trained model would.
+# Per-module calibration will collapse it to base rate anyway, but the low
+# confidence prevents it from inflating authentic-doc risk scores before that.
 _SCORE_LO: Final = 0.30
 _SCORE_HI: Final = 0.85
-_CONF_LO: Final = 0.55
-_CONF_HI: Final = 0.95
+_CONF_LO: Final = 0.15
+_CONF_HI: Final = 0.35
 
 _RATIONALE_TEMPLATES: dict[str, str] = {
     "CAT-Net": (

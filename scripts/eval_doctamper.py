@@ -209,6 +209,7 @@ async def evaluate_one(
             "is_forged": rec["is_forged"],
             "gt_mask_path": str(gt_mask_path) if gt_mask_path else None,
             "risk_score": result.get("risk_score"),
+            "raw_soft": result.get("raw_soft"),
             "risk_band": result.get("risk_band"),
             "status": result.get("status"),
             "true_format": result.get("true_format"),
@@ -426,7 +427,11 @@ def print_region_metrics(r: dict | None) -> None:
 
 async def _run(args: argparse.Namespace) -> None:
     print(f"\nLoading DocTamper annotations from {args.dataset_dir} …")
-    records = load_doctamper_annotations(args.dataset_dir)
+    records = load_doctamper_annotations(
+        args.dataset_dir,
+        extra_negative_dir=getattr(args, "negative_dir", None),
+        negative_limit=getattr(args, "negative_limit", None),
+    )
     if not records:
         sys.exit("No annotated images found. Check --dataset-dir path.")
 
@@ -435,10 +440,14 @@ async def _run(args: argparse.Namespace) -> None:
         print(f"--forged-only: keeping {len(records)} forged documents")
 
     if args.limit:
-        records = records[: args.limit]
-        print(f"--limit {args.limit}: evaluating {len(records)} documents")
-    else:
-        print(f"Evaluating {len(records)} documents")
+        # Apply limit to forged and authentic separately so --limit doesn't
+        # silently eat the authentic set when negative_dir docs are appended last.
+        forged = [r for r in records if r["is_forged"]][: args.limit]
+        authentic = [r for r in records if not r["is_forged"]]
+        records = forged + authentic
+        print(f"--limit {args.limit}: capped forged to {len(forged)}, "
+              f"authentic unchanged at {len(authentic)}")
+    print(f"Evaluating {len(records)} documents")
 
     n_forged = sum(1 for r in records if r["is_forged"])
     n_auth = len(records) - n_forged
@@ -500,7 +509,17 @@ def main() -> None:
     )
     parser.add_argument(
         "--dataset-dir", type=Path, required=True,
-        help="Path to DocTamperV1-TestingSet/ (contains Positive/ and Negative/)"
+        help="DocTamper root: Positive/+Negative/ OR images/+masks/ (FCD layout)"
+    )
+    parser.add_argument(
+        "--negative-dir", type=Path, default=None,
+        help="Separate directory of authentic (negative) JPEG/PNG images to append. "
+             "Use when --dataset-dir is FCD layout (forged-only). "
+             "Example: ~/datasets/cord_images (100 authentic JPEG receipts)."
+    )
+    parser.add_argument(
+        "--negative-limit", type=int, default=None,
+        help="Max authentic images to load from --negative-dir (default: all)"
     )
     parser.add_argument("--api-url", default=DEFAULT_API_URL)
     parser.add_argument("--api-key", default=DEFAULT_API_KEY)

@@ -73,4 +73,4 @@ rationale to another module's hit. Both strings are frozen above.
 These are operational flags, NOT Reference forgery methods. Keep them lowercase
 so a test can tell them apart from the frozen verbatim set:
 `extension/format mismatch`, `polyglot file`, `active-content present`,
-`owner-locked pdf`.
+`owner-locked pdf`, `non-standard quantization table`.

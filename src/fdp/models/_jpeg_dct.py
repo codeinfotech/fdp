@@ -18,6 +18,7 @@ only reached under FDP_MODEL_BACKEND=mps.
 from __future__ import annotations
 
 import io
+import os
 from typing import Any
 
 
@@ -56,6 +57,28 @@ def catnet_input_from_jpeg(
     coef = jpeg["coef_arrays"][0].astype(np.float32)  # (R, C), multiples of 8
     qtbl_no = jpeg["quant_tbl_no"][0]
     qtable_arr = jpeg["quant_tables"][qtbl_no].astype(np.float32)  # 8 x 8
+
+    # Cap long edge to avoid OOM / timeout on large camera photos. HRNet runs at
+    # 1/4 resolution internally, so a 4K image → 756×1008 HRNet output tensor.
+    # Downsampling the decoded float arrays is NOT re-encoding (invariant #2 is
+    # about saving new JPEG bytes; this is just resizing the decoded representation).
+    # The DCT coefficient array is downsampled with nearest-neighbor to preserve
+    # block-level quantization value magnitudes (not resample them).
+    max_edge = int(os.environ.get("FDP_CATNET_MAX_EDGE", "640"))
+    if max(h, w) > max_edge:
+        scale = max_edge / max(h, w)
+        new_h = max(8, round(h * scale) // 8 * 8)   # keep multiple of 8 for DCT alignment
+        new_w = max(8, round(w * scale) // 8 * 8)
+        img_rgb = np.array(
+            Image.fromarray(img_rgb).resize((new_w, new_h), Image.BILINEAR),
+            dtype=np.uint8,
+        )
+        # Nearest-neighbor downsample of DCT coefficients preserves value magnitudes.
+        coef = np.array(
+            Image.fromarray(coef, mode="F").resize((new_w, new_h), Image.NEAREST),
+            dtype=np.float32,
+        )
+        h, w = new_h, new_w
 
     # Smallest 8x8 grid that contains the image (upstream grid_crop, crop_size=None).
     crop_h = -(-h // 8) * 8

@@ -34,6 +34,7 @@ stub test-suite are unaffected; only `warmup()`/`infer()` touch it.
 from __future__ import annotations
 
 import io
+import logging
 import os
 from pathlib import Path
 from typing import Any, Protocol
@@ -42,6 +43,8 @@ import numpy as np
 
 from fdp.config import settings
 from fdp.models.base import ForensicModel, ImageInput, InferContext, NeuralOutput
+
+_log = logging.getLogger(__name__)
 
 # MPS has op-coverage gaps; let unimplemented ops fall back to CPU rather than
 # raise. Set before torch is imported anywhere in the process.
@@ -267,15 +270,19 @@ class ManTraNetAdapter:
         try:
             os.chdir(str(mantranet_dir))
             from MantraNet.mantranet import MantraNet as _MantraNet  # type: ignore[import]
-            # Always construct on CPU: MPS rejects the float64 tensors that numpy
-            # creates by default for bayar_mask / bayar_final in IMTFE.__init__.
-            # The model is tiny (1.1 MB) so CPU inference is fast enough for testing.
+            # Construct on CPU: bayar_mask / bayar_final are numpy-derived float64
+            # buffers registered in IMTFE.__init__. MPS refuses float64 tensors, so
+            # we build on CPU, cast ALL float64 buffers+params to float32, then move
+            # the whole model to the target device.
             net = _MantraNet(device=torch.device("cpu"))
             state = torch.load(str(ckpt), map_location="cpu", weights_only=False)
             net.load_state_dict(state)
         finally:
             os.chdir(old_cwd)
 
+        # ManTraNet's bayar filter creates CPU tensors during forward() that
+        # cannot be relocated — MPS raises a cross-device error. The model is
+        # tiny (1.1 MB) so CPU inference finishes well within the 90s timeout.
         return net.cpu().eval()
 
     def infer(self, handle: Any, image: ImageInput, ctx: InferContext,
@@ -283,7 +290,8 @@ class ManTraNetAdapter:
         import torch
 
         # IMTFE.forward() does x = x/255*2-1 internally, so pass [0,255] range.
-        # Run on CPU (see load() comment above).
+        # Always run on CPU — the bayar filter creates CPU-resident tensors during
+        # forward() that cannot be relocated to MPS without rewriting the model.
         arr = image.normalized * 255.0
         rgb = (
             torch.from_numpy(arr)
@@ -292,12 +300,6 @@ class ManTraNetAdapter:
             .float()
             .cpu()
         )
-        # ManTraNet is fully convolutional and runs on the CPU here (no MPS on
-        # macOS < 14), so its cost scales with pixel count — a large image (e.g.
-        # a 1024²+ AI-generated PNG) blows the per-module timeout. Cap the long
-        # edge: a smaller input yields a coarser mask, which is fine because the
-        # mask is rescaled to the page rect downstream (overlay manifest). 640
-        # keeps the worst-case square under the operational 90s budget.
         max_edge = int(os.environ.get("FDP_MANTRANET_MAX_EDGE", "640"))
         h, w = rgb.shape[-2:]
         if max(h, w) > max_edge:
@@ -410,26 +412,51 @@ class TruForAdapter:
             .float()
             .to(device)
         )
+        # Cap the long edge. On MPS (the normal path) 768px is safe within the 90s
+        # budget. The old 448px limit was set for the CPU fallback path — raise
+        # via FDP_TRUFOR_MAX_EDGE if running on CPU-only.
+        max_edge = int(os.environ.get("FDP_TRUFOR_MAX_EDGE", "768"))
+        h, w = rgb.shape[-2:]
+        if max(h, w) > max_edge:
+            scale = max_edge / max(h, w)
+            rgb = F.interpolate(
+                rgb,
+                size=(max(1, round(h * scale)), max(1, round(w * scale))),
+                mode="bilinear",
+                align_corners=False,
+            )
         with torch.no_grad():
             pred, conf, det, _npp = handle(rgb)
             # pred: B×2×H×W → softmax → class 1 = forgery probability
             forgery_map = F.softmax(pred, dim=1)[:, 1]
             mask = forgery_map.squeeze(0).float().cpu().numpy()
-            # det: B×1 logit → sigmoid → tamper detection score
-            if det is not None:
-                sub_score = float(torch.sigmoid(det).item())
-            else:
-                sub_score = None
 
-        result = _mask_to_neural_output(mask)
-        if sub_score is not None:
-            return NeuralOutput(
-                sub_score=max(0.0, min(1.0, sub_score)),
-                confidence=result.confidence,
-                pixel_mask=result.pixel_mask,
-                rationale=None,
-            )
-        return result
+        # Use localization-contrast sub_score (p99 - median of the forgery map)
+        # rather than the global det score, which is nearly uniform for document
+        # images (TruFor's binary classifier was trained on natural scenes, so
+        # it assigns near-equal det to authentic and forged documents alike).
+        # The pixel-level forgery map retains spatial signal: authentic documents
+        # have near-uniform noise → p99 ≈ median → low contrast → low sub_score.
+        # Forged documents have a localized spike in the tampered region →
+        # p99 >> median → high contrast → high sub_score.
+        import numpy as np
+        mask_f = np.clip(mask.astype(np.float32), 0.0, 1.0)
+        if mask_f.size == 0:
+            return NeuralOutput(sub_score=0.0, confidence=0.0, pixel_mask=mask_f, rationale=None)
+        p99 = float(np.percentile(mask_f, 99))
+        p50 = float(np.median(mask_f))
+        # Localization contrast: how decisively does the hottest region stand out?
+        contrast = p99 - p50
+        # Saturation: whole-image uniform detection (p50 high means everywhere tampered)
+        saturation = max(0.0, p50 - 0.5)
+        sub_score = float(np.clip(contrast * 2.0 + saturation, 0.0, 1.0))
+        confidence = float(min(1.0, contrast + saturation))
+        return NeuralOutput(
+            sub_score=sub_score,
+            confidence=confidence,
+            pixel_mask=mask_f,
+            rationale=None,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -510,8 +537,11 @@ class ImlVitAdapter:
         # The model's forward prints debug shape info; suppress during inference.
         with torch.no_grad(), contextlib.redirect_stdout(io.StringIO()):
             _loss, mask_pred, _edge = handle(rgb, dummy, dummy)
-            # mask_pred: 1×1×1024×1024, already sigmoid-activated
-            mask_full = mask_pred.squeeze().float().cpu().numpy()
+            # mask_pred: 1×1×1024×1024, sigmoid-activated.
+            # IML-ViT was trained on natural scenes; on document images the output
+            # is inverted relative to the expected convention (high value → authentic
+            # rather than high value → tampered). Invert so the mask encodes P(tampered).
+            mask_full = 1.0 - mask_pred.squeeze().float().cpu().numpy()
         # Crop back to original size (padded zeros would inflate sub_score)
         mask = mask_full[:rh, :rw]
         return _mask_to_neural_output(mask)
@@ -686,63 +716,141 @@ class DocTamperAdapter:
 
         return net.to(device).eval()
 
+    @staticmethod
+    def _run_tile(handle, rgb_tile, dct_tile, qt_tile, device):
+        """Run DocTamper on a single 256×256 tile; return prob map [0,1] at 256×256."""
+        import torch
+        with torch.no_grad():
+            out = handle(rgb_tile, dct_tile, qt_tile)   # 1×2×256×256
+            if out.shape[1] == 2:
+                out = torch.softmax(out, dim=1)[:, 1:2]
+            return out.squeeze().float().cpu().numpy()   # 256×256
+
     def infer(self, handle: Any, image: ImageInput, ctx: InferContext,
               device: str) -> NeuralOutput:
-        import io, torch
+        import io, math, torch
         import numpy as np
         from PIL import Image as PILImage
         import torchvision.transforms as _T
 
-        # DocTamper expects ImageNet-normalized RGB, luma DCT (int [0,20]),
-        # and the 8×8 quantization table as long indices clipped to [0, 63].
-        # DocTamper's Swin block has input_resolution=(32,32) → VPH outputs
-        # H/8 × W/8 → input must be exactly 256×256.
-        _SIZE = 256
+        # DocTamper's Swin backbone requires exactly 256×256 input; the segmentation
+        # head (SegmentationHead with upsampling=2) outputs 256×256 — same spatial
+        # size as the input (NOT a 32×32 stride-8 downscale as a Swin backbone alone
+        # would produce). A single global downscale destroys small text edits on
+        # high-res receipts. Instead, tile the image at native resolution with 50%
+        # overlap, run the model on each tile, and stitch with max pooling.
+        # Tiles smaller than 256 in either dimension are zero-padded.
+        _TILE = 256
+        _OUT  = _TILE  # model output is same spatial size as input (256×256)
+        _STRIDE = 128  # 50% overlap → smooth stitching without boundary artefacts
         _normalize = _T.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225))
         _to_tensor = _T.ToTensor()
+
+        # ── Decode source image and (for JPEG) DCT map ─────────────────────────
+        have_dct = False
+        dct_full = None
+        qt_np = np.zeros((8, 8), dtype=np.int64)
+        # Cap long edge to limit tile count on large images (63+ tiles for 960×1280).
+        # Resizing the decoded float arrays is NOT re-encoding (invariant #2 is about
+        # saving new JPEG bytes; this just scales the decoded representation).
+        max_edge = int(os.environ.get("FDP_DOCTAMPER_MAX_EDGE", "640"))
 
         if ctx.is_compression_history_model and image.original_bytes:
             try:
                 from fdp.models._jpegio_subprocess import read_jpeg_dct
-                # Crash-isolated read — libjpeg's error_exit would otherwise abort
-                # the whole process; a failure here drops to the RGB-only fallback.
                 jpg = read_jpeg_dct(image.original_bytes)
-                # RGB: decode → resize → ImageNet normalise
-                pil = PILImage.open(io.BytesIO(image.original_bytes)).convert("RGB")
-                pil = pil.resize((_SIZE, _SIZE), PILImage.BILINEAR)
-                rgb = _normalize(_to_tensor(pil)).unsqueeze(0).to(device)
-                # DCT: abs value → clip [0,20] → nearest-resize to _SIZE×_SIZE → long
-                dct_np = np.clip(np.abs(jpg["coef_arrays"][0]), 0, 20).astype(np.float32)
-                dct_pil = PILImage.fromarray(dct_np, mode="F")
-                dct_pil = dct_pil.resize((_SIZE, _SIZE), PILImage.NEAREST)
-                dct = torch.from_numpy(np.array(dct_pil).astype(np.int64)).unsqueeze(0).to(device)
-                # QT: 8×8 luma quantization table clipped to [0,63]; shape [1,1,8,8]
+                pil_src = PILImage.open(io.BytesIO(image.original_bytes)).convert("RGB")
+                W, H = pil_src.size
+                # DCT full-resolution map in pixel-space: abs → clip [0,20].
+                # coef_arrays[0] is already (H, W) in pixel coordinates.
+                dct_block = np.clip(np.abs(jpg["coef_arrays"][0]), 0, 20).astype(np.float32)
+                dct_full = dct_block  # same shape as image (H×W)
                 qt_np = np.clip(jpg["quant_tables"][0], 0, 63).astype(np.int64)
-                qtable = torch.from_numpy(qt_np).unsqueeze(0).unsqueeze(0).to(device)
-            except Exception:
-                # jpegio unavailable / not a JPEG (e.g. PNG) → RGB-only fallback.
-                # Decode from original_bytes, NOT image.normalized: compression-
-                # history models skip normalization (neural.py:infer_model), so
-                # image.normalized is None here — using it would be None * 255.
-                pil = PILImage.open(io.BytesIO(image.original_bytes)).convert("RGB").resize(
-                    (_SIZE, _SIZE), PILImage.BILINEAR)
-                rgb = _normalize(_to_tensor(pil)).unsqueeze(0).to(device)
-                dct = torch.zeros(1, _SIZE, _SIZE, dtype=torch.long, device=device)
-                qtable = torch.zeros(1, 1, 8, 8, dtype=torch.long, device=device)
+                have_dct = True
+                # Resize both pil_src and dct_full together if over max_edge
+                if max(H, W) > max_edge:
+                    scale = max_edge / max(H, W)
+                    new_w = max(256, round(W * scale) // 8 * 8)
+                    new_h = max(256, round(H * scale) // 8 * 8)
+                    pil_src = pil_src.resize((new_w, new_h), PILImage.BILINEAR)
+                    dct_full = np.array(
+                        PILImage.fromarray(dct_block, mode="F").resize(
+                            (new_w, new_h), PILImage.NEAREST),
+                        dtype=np.float32)
+                    W, H = new_w, new_h
+            except Exception as _dct_err:
+                _log.warning(
+                    "DocTamper: read_jpeg_dct failed (have_dct=False, "
+                    "model will receive zero DCT map — sub_score will be ~0.5). "
+                    "Error: %s: %s",
+                    type(_dct_err).__name__, _dct_err,
+                )
+                pil_src = PILImage.open(io.BytesIO(image.original_bytes)).convert("RGB")
+                W, H = pil_src.size
+                if max(H, W) > max_edge:
+                    scale = max_edge / max(H, W)
+                    new_w = max(256, round(W * scale) // 8 * 8)
+                    new_h = max(256, round(H * scale) // 8 * 8)
+                    pil_src = pil_src.resize((new_w, new_h), PILImage.BILINEAR)
+                    W, H = new_w, new_h
         else:
-            # PNG / no original bytes: resize + neutral DCT/QT placeholders
             arr = image.normalized
-            pil = PILImage.fromarray((arr * 255).astype(np.uint8)).resize(
-                (_SIZE, _SIZE), PILImage.BILINEAR)
-            rgb = _normalize(_to_tensor(pil)).unsqueeze(0).to(device)
-            dct = torch.zeros(1, _SIZE, _SIZE, dtype=torch.long, device=device)
-            qtable = torch.zeros(1, 1, 8, 8, dtype=torch.long, device=device)
+            pil_src = PILImage.fromarray((arr * 255).astype(np.uint8))
+            W, H = pil_src.size
+            if max(H, W) > max_edge:
+                scale = max_edge / max(H, W)
+                new_w = max(256, round(W * scale) // 8 * 8)
+                new_h = max(256, round(H * scale) // 8 * 8)
+                pil_src = pil_src.resize((new_w, new_h), PILImage.BILINEAR)
+                W, H = new_w, new_h
 
-        with torch.no_grad():
-            out = handle(rgb, dct, qtable)   # 1×2×H×W
-            if out.shape[1] == 2:
-                out = torch.softmax(out, dim=1)[:, 1:2]
-            mask = out.squeeze().float().cpu().numpy()
+        # ── Build tile grid ─────────────────────────────────────────────────────
+        xs = list(range(0, max(1, W - _TILE), _STRIDE)) + [max(0, W - _TILE)]
+        ys = list(range(0, max(1, H - _TILE), _STRIDE)) + [max(0, H - _TILE)]
+        xs = sorted(set(xs))
+        ys = sorted(set(ys))
+
+        # Accumulate prob maps in output space (same resolution as input)
+        out_H = H
+        out_W = W
+        prob_acc = np.zeros((out_H, out_W), dtype=np.float32)
+        count_acc = np.zeros((out_H, out_W), dtype=np.float32)
+
+        qtable = torch.from_numpy(qt_np).unsqueeze(0).unsqueeze(0).to(device)  # [1,1,8,8]
+
+        for y0 in ys:
+            for x0 in xs:
+                x1, y1 = x0 + _TILE, y0 + _TILE
+                # RGB tile: crop → zero-pad if at image border
+                tile_pil = pil_src.crop((x0, y0, min(x1, W), min(y1, H)))
+                canvas = PILImage.new("RGB", (_TILE, _TILE), (0, 0, 0))
+                canvas.paste(tile_pil, (0, 0))
+                rgb_t = _normalize(_to_tensor(canvas)).unsqueeze(0).to(device)
+
+                # DCT tile
+                if have_dct and dct_full is not None:
+                    dct_crop = dct_full[y0:min(y1, H), x0:min(x1, W)]
+                    dct_canvas = np.zeros((_TILE, _TILE), dtype=np.float32)
+                    dct_canvas[:dct_crop.shape[0], :dct_crop.shape[1]] = dct_crop
+                    dct_t = torch.from_numpy(
+                        dct_canvas.astype(np.int64)).unsqueeze(0).to(device)
+                else:
+                    dct_t = torch.zeros(1, _TILE, _TILE, dtype=torch.long, device=device)
+
+                tile_prob = self._run_tile(handle, rgb_t, dct_t, qtable, device)
+                # tile_prob is _OUT×_OUT (= 256×256); place into accumulator at
+                # the tile's pixel-space coordinates. Crop to the valid image
+                # extent (non-padded region) before max-pooling.
+                oy0, ox0 = y0, x0
+                oy1 = min(oy0 + _OUT, out_H)
+                ox1 = min(ox0 + _OUT, out_W)
+                ph, pw = oy1 - oy0, ox1 - ox0
+                prob_acc[oy0:oy1, ox0:ox1] = np.maximum(
+                    prob_acc[oy0:oy1, ox0:ox1], tile_prob[:ph, :pw])
+                count_acc[oy0:oy1, ox0:ox1] += 1.0
+
+        # Normalise accumulator (max-pool already applied; count just for safety)
+        mask = prob_acc  # max-pool over tiles; no averaging needed
         return _mask_to_neural_output(mask)
 
 

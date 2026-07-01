@@ -52,12 +52,21 @@ def _find_mask(image_path: Path) -> Path | None:
     return None
 
 
-def load_doctamper_annotations(dataset_dir: Path) -> list[dict]:
+def load_doctamper_annotations(
+    dataset_dir: Path,
+    extra_negative_dir: Path | None = None,
+    negative_limit: int | None = None,
+) -> list[dict]:
     """Load DocTamper ground-truth annotations.
 
     Expects dataset_dir to be the root that contains Positive/ and Negative/
-    subdirectories (DocTamperV1-TestingSet layout). Also handles flat layouts
-    where all images + masks are in the same directory.
+    subdirectories (DocTamperV1-TestingSet layout). Also handles the FCD layout
+    (images/ + masks/ subdirectories) where ALL images are forged.
+
+    extra_negative_dir: optional separate directory of authentic (negative)
+        images — used when dataset_dir has only forged examples (FCD layout)
+        and authentic examples live elsewhere (e.g. CORD receipts). Images are
+        loaded in sorted order up to negative_limit.
 
     Returns a list of record dicts compatible with eval_finditagain.py's
     per-document result schema (is_forged, gt_boxes, path, filename) plus
@@ -144,9 +153,40 @@ def load_doctamper_annotations(dataset_dir: Path) -> list[dict]:
                 "gt_boxes": [],
             })
 
+    # Append authentic images from a separate directory (e.g. CORD receipts)
+    # when the primary dataset contains only forged examples (FCD layout).
+    if extra_negative_dir is not None:
+        neg_dir = Path(extra_negative_dir).resolve()
+        neg_imgs = sorted(p for p in neg_dir.iterdir() if p.suffix.lower() in _IMG_EXTS)
+        if negative_limit:
+            neg_imgs = neg_imgs[:negative_limit]
+        for img_path in neg_imgs:
+            if re.search(r"_mask", img_path.stem, re.IGNORECASE):
+                continue
+            records.append({
+                "path": img_path,
+                "filename": img_path.name,
+                "is_forged": False,
+                "gt_mask_path": None,
+                "gt_boxes": [],
+            })
+
     n_forged = sum(1 for r in records if r["is_forged"])
     n_auth = len(records) - n_forged
     print(f"DocTamper: found {len(records)} images — {n_forged} forged, {n_auth} authentic")
+
+    # Warn if both sets are the same file format (clean) or differ (confounded).
+    forged_exts = {r["path"].suffix.lower() for r in records if r["is_forged"]}
+    auth_exts = {r["path"].suffix.lower() for r in records if not r["is_forged"]}
+    if auth_exts and not forged_exts.isdisjoint(auth_exts):
+        pass  # formats overlap → same-format benchmark (good)
+    elif auth_exts and forged_exts.isdisjoint(auth_exts):
+        print(
+            f"  [WARN] FORMAT CONFOUND: forged={forged_exts} vs authentic={auth_exts}. "
+            "Document-level AUC measures format difference, not forgery detection. "
+            "Use a same-format benchmark for meaningful results."
+        )
+
     return records
 
 

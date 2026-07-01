@@ -77,17 +77,30 @@ def run(data: bytes, ctx: PipelineContext) -> ModuleResult:
 
     # Localization heuristic: ELA fires when error is CONCENTRATED — a few
     # blocks compressing very differently from the bulk of the image. Score
-    # the hottest blocks against a robust scale (p95 of block means): uniform
-    # recompression gives ratio ≈ 1, a localized fresh-pixel edit pushes the
-    # outlier blocks to a multiple of the bulk.
+    # the hottest blocks against a robust scale (p75 of non-zero blocks):
+    # uniform recompression gives ratio ≈ 1, a localized fresh-pixel edit
+    # pushes the outlier blocks to a multiple of the bulk.
+    #
+    # Guard: document JPEGs already at or above the resave quality produce
+    # near-zero error throughout (98%+ zero blocks). In that case p95 = 0,
+    # causing division-by-near-zero → spurious ratio → false 0.9 score.
+    # We require at least 5% of blocks to have non-negligible error before
+    # computing a ratio; fewer than that → no usable bulk reference → score=0.
     h, w = error.shape
     bh, bw = max(h // _BLOCK, 1), max(w // _BLOCK, 1)
     blocks = error[: bh * _BLOCK, : bw * _BLOCK].reshape(bh, _BLOCK, bw, _BLOCK)
     block_means = blocks.mean(axis=(1, 3))
-    bulk = float(np.percentile(block_means, 95))
-    hottest = float(np.sort(block_means.ravel())[-3:].mean())
-    ratio = hottest / max(bulk, 1e-3)
-    sub_score = float(np.clip((ratio - 1.6) / 1.5, 0.0, 0.9))
+    nonzero = block_means[block_means > 0.5]  # threshold: ignore near-white-background
+    n_total = block_means.size
+    if len(nonzero) < max(3, int(n_total * 0.05)):
+        # < 5% of blocks have real signal — image at/near resave quality or
+        # sparse-texture document: ELA has no meaningful bulk reference.
+        sub_score = 0.0
+    else:
+        bulk = float(np.percentile(nonzero, 50))  # median of content blocks
+        hottest = float(np.sort(block_means.ravel())[-3:].mean())
+        ratio = hottest / max(bulk, 1e-3)
+        sub_score = float(np.clip((ratio - 1.6) / 1.5, 0.0, 0.9))
 
     # Quality-aware confidence (§9.2): each generation of recompression below
     # the resave quality erodes the signal ELA reads.

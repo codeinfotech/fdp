@@ -85,6 +85,11 @@ class DocumentResult(BaseModel):
     care_assessment: dict | None = None   # CARE business-rules score + findings
     risk_score: float | None = Field(default=None, ge=0.0, le=1.0)
     risk_band: Literal["clear", "review", "likely_forged"] | None = None
+    # Pre-calibration aggregate + its confidence — exposed (additive) so the
+    # measured-authority tooling (scripts/fit_calibration.py) can fit the
+    # calibration curve on raw ranking scores vs. ground-truth labels.
+    raw_soft: float | None = Field(default=None, ge=0.0, le=1.0)
+    aggregate_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     forced_review: bool
     forced_review_reason: str | None = None
     evidence_index: dict

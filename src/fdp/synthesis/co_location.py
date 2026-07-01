@@ -36,7 +36,14 @@ _FAMILY = {
     "jpeg.bag": "coefficient",
     "jpeg.jpeg_ghost": "coefficient",
     "jpeg.catnet": "coefficient",
-    "jpeg.doctamper": "coefficient",
+    # jpeg.doctamper EXCLUDED: trained on Chinese FCD documents; fires 0.80-0.90
+    # on authentic JPEG receipts with dense JPEG block patterns (domain shift —
+    # same failure mode as jpeg.mantranet). High sub_score + confidence on CORD
+    # authentic images → false co-location when combined with jpeg.ela. Still
+    # contributes to the soft aggregate (weights.yaml "Tampered text in document
+    # JPEG": 0.4) and forces review when the text_tamper_trigger fires — so the
+    # signal is preserved; only the hard co-location floor is gated off.
+    # "jpeg.doctamper": "coefficient",
     # error-level (re-save) — its own family, weak/supporting
     "jpeg.ela": "ela",
     # sensor / noise residual (classical + learned share this family)
@@ -48,9 +55,10 @@ _FAMILY = {
     # slightly different noise from background). Use it for soft aggregation only.
     # contextual / duplication
     # jpeg.mantranet EXCLUDED: fires 0.97-0.99 (full-image mask) on authentic JPEG
-    # receipts — inversely correlated with forgery in this domain. Its full-image
-    # coverage clusters with DocTamper over any OCR token → systematic FP on clean
-    # receipts. Excluded for the same reason it was removed from _CORROBORATING_NEURAL.
+    # receipts — inversely correlated with forgery in this domain (AUC 0.22).
+    # png.mantranet retained: the JPEG anticorrelation was measured on JPEG receipts
+    # (lossy, high-texture); PNG documents have different noise characteristics and
+    # no DCT artifacts. No empirical evidence of the same mismatch on authentic PNGs.
     "png.mantranet": "copymove",
     "png.iml_vit": "copymove",
     "png.copy_move": "copymove",

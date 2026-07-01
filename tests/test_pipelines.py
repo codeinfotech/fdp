@@ -784,10 +784,12 @@ def test_trufor_confidence_unaffected_by_laundering(laundered_jpeg, ctx):
 
 def test_run_jpeg_cpu_returns_deterministic_modules(tampered_jpeg, ctx):
     results = run_jpeg_cpu(tampered_jpeg, ctx)
-    # ELA + EXIF + the classical coefficient/pixel detectors (all deterministic).
-    assert {r.module for r in results} == {
+    # ELA + EXIF + classical coefficient/pixel detectors + recapture (all
+    # deterministic). jpeg.qtable_provenance only appears on editor-class tables.
+    assert {r.module for r in results} >= {
         "jpeg.ela", "jpeg.exif_metadata",
         "jpeg.adq", "jpeg.nadq", "jpeg.jpeg_ghost", "jpeg.bag",
+        "common.recapture",
     }
     assert all(r.deterministic for r in results)
 

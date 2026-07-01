@@ -234,6 +234,8 @@ def _assemble_document_result(job: JobRecord) -> DocumentResult:
         care_assessment=synthesis.get("care_assessment"),
         risk_score=synthesis.get("risk_score"),
         risk_band=synthesis.get("risk_band"),
+        raw_soft=synthesis.get("raw_soft"),
+        aggregate_confidence=synthesis.get("aggregate_confidence"),
         forced_review=synthesis.get("forced_review", False),
         forced_review_reason=synthesis.get("forced_review_reason"),
         evidence_index=synthesis.get("evidence_index") or _build_evidence_index(job),
