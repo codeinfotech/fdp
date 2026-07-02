@@ -85,3 +85,75 @@ Detect residual 8×8 DCT periodicity in PNGs (a "JPEG-was-here" ghost) and raise
 3. **Research:** C1 DocTamper fine-tune → C2 diffusion specialist → C3 seal verifier → C4 TruFor adaptation → C5 prune the dead models.
 
 The in-flight `png.noise_residual` recalibration is directionally right (honest de-inflation) but should be **superseded by B4** (per-family) rather than committed as a single blended curve. The 6 failing `test_classical_forensics.py` tests are environmental (jpegio absent in `.venv`) and are resolved by #0, not by any code fix.
+
+---
+
+### B4 evidence note — 2026-07-02
+
+A 95-doc sanity run (20 forged / 75 authentic, `synthetic_png_forgeries`, `mode=mps`) was used to spot-check the blended `png.noise_residual` re-fit before committing it. Result: the blended curve is a regression, not an improvement, confirming the "supersede by B4" call above.
+
+**Before/after (same 75 authentic docs, `eval_results/eval_png_full` vs `eval_results/eval_png_recal`):**
+
+| Metric | Old curve (175-doc full eval) | Blended curve (95-doc sanity check) |
+|---|---|---|
+| FPR (authentic → flagged) | 25.3% (19/75) | 40.0% (30/75) |
+| Recall | 58.0% | 55.0% (roughly flat) |
+| Precision | 75.3% | 26.8% |
+| AUC-ROC | 0.68 | 0.566 |
+
+**Mechanism:** the blended curve's `0.562 → 0.700` segment is a near-linear ramp that applies an almost-uniform **~+0.28 calibrated boost** to every raw `noise_residual` score in the 0.57–0.77 band (verified by evaluating both curves at the same raw inputs via `calibrate()`). Because `png.noise_residual` (weight 6.0) is the *only* nonzero-weight PNG module in `weights.yaml`, that boost carries through to the document `risk_score` almost 1:1, with no other signal to dilute it. `tau_low = 0.30`, so any doc whose old calibrated score sat just under 0.30 got shoved to just over it.
+
+**The 11 authentic docs that flipped `clear → review`:**
+
+| filename | raw noise_residual | old risk_score | new risk_score |
+|---|---|---|---|
+| authentic_0020.png | 0.576 | 0.155 | 0.310 |
+| authentic_0062.png | 0.682 | 0.199 | 0.386 |
+| authentic_0049.png | 0.683 | 0.199 | 0.386 |
+| authentic_0041.png | 0.717 | 0.207 | 0.413 |
+| authentic_0019.png | 0.723 | 0.209 | 0.417 |
+| authentic_0071.png | 0.724 | 0.210 | 0.419 |
+| authentic_0025.png | 0.730 | 0.213 | 0.423 |
+| authentic_0060.png | 0.740 | 0.217 | 0.431 |
+| authentic_0026.png | 0.741 | 0.218 | 0.432 |
+| authentic_0037.png | 0.772 | 0.277 | 0.456 |
+| authentic_0038.png | 0.774 | 0.284 | 0.458 |
+
+**Conclusion:** on the harder mixed-forgery-family dataset, raw `noise_residual` separation is only +0.084 (AUC ≈0.555, barely above chance) — a signal that weak cannot be rescued by any monotone recalibration; reshaping the curve only trades FPR for TPR along the same weak ROC curve, and here it landed on the wrong side of that trade. This is exactly why B4 (per-forgery-family calibration, since `noise_residual` is genuinely +0.189 on copy-move/splice but much weaker on text-edit/inpaint) plus a stronger/added PNG detector — not a single reshaped curve — is the right fix. The blended re-fit has been stashed (`stash@{0}`, not committed) pending B4.
+
+---
+
+## Addendum — Foundation Phase findings (2026-07-02, post #0/B1/A1/A2/A6)
+
+Discovered while executing the Foundation Phase; recorded here instead of
+acted on (no re-ordering implied, but A5's priority rises):
+
+1. **ELA-alone hair-trigger (sharpens A5/B1).** While building the A6
+   regression fixture: a benign q85→q85 re-save of a real receipt photo lands
+   in `review` from **ELA alone** (raw 0.28 → calibrated 0.867 via the module
+   curve; head coeff +2.01 makes σ(intercept+ela) ≈ 0.51). Measured on 4 of
+   12 fit-pool CORD images with zero coefficient-family corroboration — A6's
+   family cap correctly does not touch it (different family). Same class as
+   the ghost −1.27 anomaly: fold ELA into the A5 head/curve refit on the
+   locked benchmark.
+2. **Historical-contamination residue in the locked benchmark (B1 caveat).**
+   Legacy eval JSONs recorded only basenames, so pre-lock exploratory-eval
+   overlap with the seeded corpora could not be fully excluded (manifest
+   `known_contamination`). FCD entered only via never-evaluated files; the
+   synthetic/cord/benign side is hash-parity split per the Foundation brief.
+   When the B2 generator lands, prefer *fresh* forgeries for a benchmark v2
+   bump and retire the overlapping strata.
+3. **A6 converse-scoring note.** "Forgery scores at least as high as before"
+   holds exactly when ≤1 coefficient-family member fires (the localized
+   case). When several fire, the weighted-mean/logit-sum math necessarily
+   yields a slightly lower soft score; on every measured genuine forgery
+   (DocTamper FCD) the band was preserved (review→review). Escalation past
+   review remains the co-location floor's and hard rules' job, untouched by
+   the cap.
+4. **Prompt/report divergence — arithmetic "calibration entry" (3a).** The
+   Foundation prompt asked for a module-calibration entry for the OCR
+   arithmetic check; ROADMAP A1/A2 does not. Not added: arithmetic is a
+   deterministic hard-rule input (floor 0.6 + `min_confidence` review gate in
+   `weights.yaml arithmetic:`), not a scored module — a `module_curves` entry
+   would be dead config. Its calibration surface is `abs_tol`/`rel_tol`/
+   `min_confidence`.

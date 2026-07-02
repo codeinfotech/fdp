@@ -1,0 +1,5305 @@
+{
+ "version": 1,
+ "created": "2026-07-02T14:50:19Z",
+ "dataset_root": "/Users/aryanchopra747/datasets",
+ "split_rule": "sha256-int parity (even=benchmark, odd=fit_pool); finditagain: dataset test split=benchmark",
+ "empty_strata_reasons": {
+  "pdf": "no uncontaminated PDF corpus on disk (tests/fixtures are dev-contaminated)",
+  "jpeg/inpaint|copy_move|splice|full_synth": "no JPEG corpus for these families yet (training plan B2)",
+  "authentic jpeg scan": "FCD has no authentic negatives; JPEG authentic pool is photo-sourced"
+ },
+ "known_contamination": "Pre-lock exploratory evals (eval_results/*.json) saw documents from synthetic_png_forgeries/cord/benign_set, including some now on the benchmark side. The only config fit on the mixed 175-doc set (blended png.noise_residual curve) was stashed, never committed; committed configs were fit on smaller subsets. The lock takes effect at v1: from now on the benchmark_guard makes fitting on these hashes a hard error.",
+ "changelog": [
+  "v1: initial lock \u2014 seeded from synthetic_png_forgeries (175-doc mixed set), eval_fcd, benign_set, cord, finditagain test split"
+ ],
+ "role": "fit pool (disjoint complement, informational)",
+ "strata": {
+  "authentic|pdf|born_digital": 0,
+  "authentic|pdf|scan": 0,
+  "authentic|pdf|screenshot": 0,
+  "authentic|pdf|photo": 0,
+  "authentic|jpeg|born_digital": 0,
+  "authentic|jpeg|scan": 0,
+  "authentic|jpeg|screenshot": 0,
+  "authentic|jpeg|photo": 96,
+  "authentic|png|born_digital": 0,
+  "authentic|png|scan": 0,
+  "authentic|png|screenshot": 11,
+  "authentic|png|photo": 83,
+  "text_edit|pdf|born_digital": 0,
+  "text_edit|pdf|scan": 0,
+  "text_edit|pdf|screenshot": 0,
+  "text_edit|pdf|photo": 0,
+  "text_edit|jpeg|born_digital": 0,
+  "text_edit|jpeg|scan": 300,
+  "text_edit|jpeg|screenshot": 0,
+  "text_edit|jpeg|photo": 0,
+  "text_edit|png|born_digital": 0,
+  "text_edit|png|scan": 0,
+  "text_edit|png|screenshot": 0,
+  "text_edit|png|photo": 12,
+  "inpaint|pdf|born_digital": 0,
+  "inpaint|pdf|scan": 0,
+  "inpaint|pdf|screenshot": 0,
+  "inpaint|pdf|photo": 0,
+  "inpaint|jpeg|born_digital": 0,
+  "inpaint|jpeg|scan": 0,
+  "inpaint|jpeg|screenshot": 0,
+  "inpaint|jpeg|photo": 0,
+  "inpaint|png|born_digital": 0,
+  "inpaint|png|scan": 0,
+  "inpaint|png|screenshot": 0,
+  "inpaint|png|photo": 11,
+  "copy_move|pdf|born_digital": 0,
+  "copy_move|pdf|scan": 0,
+  "copy_move|pdf|screenshot": 0,
+  "copy_move|pdf|photo": 0,
+  "copy_move|jpeg|born_digital": 0,
+  "copy_move|jpeg|scan": 0,
+  "copy_move|jpeg|screenshot": 0,
+  "copy_move|jpeg|photo": 0,
+  "copy_move|png|born_digital": 0,
+  "copy_move|png|scan": 0,
+  "copy_move|png|screenshot": 0,
+  "copy_move|png|photo": 13,
+  "splice|pdf|born_digital": 0,
+  "splice|pdf|scan": 0,
+  "splice|pdf|screenshot": 0,
+  "splice|pdf|photo": 0,
+  "splice|jpeg|born_digital": 0,
+  "splice|jpeg|scan": 0,
+  "splice|jpeg|screenshot": 0,
+  "splice|jpeg|photo": 0,
+  "splice|png|born_digital": 0,
+  "splice|png|scan": 0,
+  "splice|png|screenshot": 0,
+  "splice|png|photo": 8,
+  "full_synth|pdf|born_digital": 0,
+  "full_synth|pdf|scan": 0,
+  "full_synth|pdf|screenshot": 0,
+  "full_synth|pdf|photo": 0,
+  "full_synth|jpeg|born_digital": 0,
+  "full_synth|jpeg|scan": 0,
+  "full_synth|jpeg|screenshot": 0,
+  "full_synth|jpeg|photo": 0,
+  "full_synth|png|born_digital": 0,
+  "full_synth|png|scan": 0,
+  "full_synth|png|screenshot": 0,
+  "full_synth|png|photo": 0
+ },
+ "entries": [
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0000.png",
+   "sha256": "6cefc7a12734a686fdb177dd13c18b85237685ce689df952cfc1a5e6deb6f119",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0000.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0003.png",
+   "sha256": "9b7fb76b8efa0812f93e82ad1e04b5945c6fe4468e546e32f76ebd48da1ca1b7",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0003.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0004.png",
+   "sha256": "c9fb48252367cfab36d37f5c2f36e3facc3084138e60967aa7c89b93e2b707d7",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0004.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0005.png",
+   "sha256": "06e45ca08d3cb00389941158dbbb72fd812c8dfd97db7daa65ba272107801e31",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0005.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0006.png",
+   "sha256": "a50efbe30bbdcb20d97e8369e96a47b3ed9075824ddbf6ed0dc7830ebcd04ed3",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0006.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0007.png",
+   "sha256": "a9e5ad2ff050105f6f04fba0e7c404b9619e60c3235333e5abc48b71699f2919",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0007.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0008.png",
+   "sha256": "818b1b506c82f8224ddb2a706b6c763918ae4b143f83ab4dd152caac946e116b",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0008.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0009.png",
+   "sha256": "a9d43ad90f815eae98a5d5e2c5bcd2079f2479dd07f4ed30ba03b79cdca4db1f",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0009.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0011.png",
+   "sha256": "6d8ffb2167f306d2fda7c4f69b91fcef24fbe350ea07b846b11984a79f4f73c9",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0011.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0012.png",
+   "sha256": "4e9a4bf1eadcd2c32a219719f56646f4ca295a125937a2e71bf9326513bcb245",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0012.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0014.png",
+   "sha256": "8da34705766a5f2d1ff8635365aa1d584f6071abf45730770ea1c8fc741a7e85",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0014.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0015.png",
+   "sha256": "ab32e5c78c31c7ae13cd904e9d5e15e43a1453bc801a3311573637de257bf5bb",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0015.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/copy_move_0017.png",
+   "sha256": "b71917f0097bd5e8d2cb2002d1cb030b3d2bcbac941fe1f9c8cb2435d13637f9",
+   "label": "forged",
+   "family": "copy_move",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/copy_move_0017.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0000.png",
+   "sha256": "b0507ba3dba48db40cdc30fcc72a84dee0c0ac4001f72c4e7e4ccb2e74410293",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0000.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0002.png",
+   "sha256": "4a09825e58e16e68546f265392d46adb820e1df1e311de932e846450bd7637ff",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0002.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0006.png",
+   "sha256": "217ec6fd74072efee66b01b34e383efc1a9a6f1f60da732805c8245f57b7f1cd",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0006.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0007.png",
+   "sha256": "03aa9e625ca4e987a438023a27cf045adc9a0c9dd1f24e5260f244da3d396e55",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0007.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0011.png",
+   "sha256": "e929cf45043d6b75edba9c1f4ac18b09564a07d14926b1483cbcce4699db5db3",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0011.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0012.png",
+   "sha256": "25cd92913dac01153f1954c694e2bb83e705bd211ba3d49862e4067c84529897",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0012.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0015.png",
+   "sha256": "807fb2866bef3be47643a09d1d06d82a178288927a6d5b46295b2a105f75d535",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0015.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0020.png",
+   "sha256": "796d866d19e16111b7ea7ec85cc924189549607ab699e6a2030102a97c073cb5",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0020.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0021.png",
+   "sha256": "d7e3742047e96861b8c6e6d26fed0f0d945f1d865d7d3c3eb4ea1826992f9315",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0021.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0023.png",
+   "sha256": "4c884ce4c811358f45edb2345c37012751964e44d56b7790ed1e9e81562ad469",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0023.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0024.png",
+   "sha256": "f88218bb4b3b798e0735e7814ff97d2513bd8034ba1d9f665a8b65cbca85b455",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/inpaint_0024.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0006.png",
+   "sha256": "fbe5ae2ad252f579f31a8de23cd8a98f183cc7470a2de793f7c1c1a8d99c3179",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0006.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0013.png",
+   "sha256": "be4a2c42c66e0e6ad40a58e80f0e7fe7716405776453d6a7a0e59a8b36cf2f35",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0013.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0014.png",
+   "sha256": "a9bf0eaeaf39977ebfae2c710c7007235becf88e715c7ac17484eeafd02142d7",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0014.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0019.png",
+   "sha256": "a0f2295987ac1897ef8545477e705c73135953675dd9ac6cbbb05e9f0e3d37ef",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0019.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0020.png",
+   "sha256": "43c987d71acf138bf21d09bd649a4c81f072ca722a36cf55cad244e4876a48f9",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0020.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0021.png",
+   "sha256": "163788adbd1ca2f1752cccfa4f981a3c022bb900536362a38d87e0a4dd4fbeef",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0021.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0023.png",
+   "sha256": "8dadabe22b677046a74549d3106e0e7348958cd025c814e05839bc792163dbbb",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0023.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/splice_0024.png",
+   "sha256": "e037e47c0b0586a454be4836f30c8149fe0ba5c3f9050df17d600915f7eafa6f",
+   "label": "forged",
+   "family": "splice",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/splice_0024.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0000.png",
+   "sha256": "6f72ed4ce973c07be6839e9b527b09cac3d7f30400f888c2db646e0aa7beabc1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0000.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0004.png",
+   "sha256": "5fbb767ed1db2d1fca48a6cd0f7d5b336f7837dda5a92c74c6909759b9ec5579",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0004.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0006.png",
+   "sha256": "8fe327f6bfef570ac43e3b0b4c1aa327c85149a36ba352ccbab487cdd1059f49",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0006.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0009.png",
+   "sha256": "3c75eb8f5ec9e754cd9c4d8f7f2aba97a653850742db4adf37eb4268de6d3ca5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0009.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0011.png",
+   "sha256": "6d143972dae4d5251b3ada60c16364ebc392ed19931b19a477693be047042241",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0011.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0013.png",
+   "sha256": "30e000ac0506fd8a8a0cd8c1d55ce92981498914ab828cad3b24bfb3ad5627e1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0013.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0014.png",
+   "sha256": "26b715c008f3d865414843b62335d4189da6804b71a3fc660016cb41f525e741",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0014.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0015.png",
+   "sha256": "06b80547350521ddd593c625b13256df0779488a38daaf982ed2359fb7ebf00b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0015.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0017.png",
+   "sha256": "ae33f15b01fbc7fd0b6c8743d22bb2b173221d37627d0a62e019aa64fdbee61b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0017.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0018.png",
+   "sha256": "59acf29f7cde23984b4c778e14f364bd5223fe9d64e028fbfdaabf440d4ff083",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0018.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0019.png",
+   "sha256": "d87f1644bb94da914b0f3d598e32c9f44db2c77c26710846ea4f15d9b9aa0135",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0019.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/text_edit_0020.png",
+   "sha256": "4328b766daa0740f50348ea74a4bba6944f36bb8a0f8cdbd9d995a0bfdd58a45",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries",
+   "mask": "synthetic_png_forgeries/masks/text_edit_0020.png"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0001.png",
+   "sha256": "d28dd14228104e9736ea4ea6c7100bdc5cb7c4296646c32ab6afe663223c8783",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0002.png",
+   "sha256": "c638ab4720a059c31dd1fd2094736366cb9a7ab5785a37d3ee74abc68967d0c3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0003.png",
+   "sha256": "b028d4ee01a19cb633c274a0c88891a5101fce5d94479fd0e7d39d06687b4277",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0004.png",
+   "sha256": "106995b8d5cf2fd8b4d91fef3159ec0f9390dd16796972def47b19ee581c68e1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0006.png",
+   "sha256": "5e589d41e01d323d70f3d023f4c0042f42370bc26db69b73bd86846153ae1135",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0008.png",
+   "sha256": "0ba7ef0fe14d131f3d2899cddc1da60f91f62691ac281e488153c4967ea08c57",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0009.png",
+   "sha256": "5cbf3e2d8b66c132b8ecdff64b0ffb3b4a2e468508ce5390c4744557339580f1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0012.png",
+   "sha256": "3c16984ac6c87b665f452f2e5d99a0dbe5556819c66d444617192d9622b450ef",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0014.png",
+   "sha256": "82a79a25cc2326cae4bc0cf20c2f13c086acfc71b7e7fdfcb0e9df79a18b10b7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0016.png",
+   "sha256": "93e2b94639271833d51c750eed510e002d5f67027ba07fae271f5e4823275ab3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0019.png",
+   "sha256": "5d3bfbcebf05de4e8df6119ddaa67a98596b741f0bfc7433601f2e0a3b723d4f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0021.png",
+   "sha256": "7e865433414dc019581a0fce43ef24bc152309010b268c40055f3d2e4ab58ca5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0022.png",
+   "sha256": "6c16b1430425811a9a50847a89b88826ba7f79af0e664715e72a34f44693545b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0023.png",
+   "sha256": "dfc19b7d1f7d1b2fe72665a29df97b57ef85a707736560aa980fdf156e39e297",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0031.png",
+   "sha256": "6a72c04215ecb42d6c03de903e816ebabd50dbb892a0f5a5bf9d16e0a25384eb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0032.png",
+   "sha256": "9eb9c04db59098b3b66adb0aeef75589a7bb0cfb7819dd253912ba99baf42de3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0038.png",
+   "sha256": "2a0440b2cf027d681db15cf4cd4ada8545553a792eac4f150df3b6eaaf31204d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0039.png",
+   "sha256": "653deaeeeb91a32e8aa9a5858eda6e24f128587a3f11a8de3927d236a58823b9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0041.png",
+   "sha256": "747da7b4daac47db019ac417362fc61452fc47f3c109c8b0baf79a588bf58ee7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0042.png",
+   "sha256": "4c28eaebb44144ba8192fd020029cc78d00d7cfc3ef501bd6099c95cfda00e85",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0044.png",
+   "sha256": "688707573cbed07cec6e9dd08fa86c906b8272d864ece46976956e57e470fc6b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0045.png",
+   "sha256": "918db15b8fd462a3c46602198cdc25a5d1169864d0efda101334a832d9a464eb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0046.png",
+   "sha256": "52a722ffc46065bb171e338438c20f6a2209c1cbe273e619289321c60391c721",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0047.png",
+   "sha256": "08892513eb9b02eee34afb26845c7d8904ab75fda3f3561e12878f119e33c077",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0048.png",
+   "sha256": "52fb9e233d124d84c4dac11a3f4de2beb8bafba90752ade469194574a95c94c3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0058.png",
+   "sha256": "c4f465d249e10f74e345e635019ddb4ed72500a951c707013c8eb5e46e8bc987",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0060.png",
+   "sha256": "1e3bf7b886fd4f87e7c07d67ae1bb76b82189e89167abd24d255c21ad9f04a79",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0062.png",
+   "sha256": "0de59669018e21a4c5b02f942e0cf5d35db7a6286ef06c34624239975899ecd3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0063.png",
+   "sha256": "5e3cae112805269c55422fa3178259025fb62aafcbd22695bbe0f0a263c85929",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0064.png",
+   "sha256": "7e087c3ad60467917f95864fa250a091f9ed28a166d44812d1fdfce3fd5021d7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0065.png",
+   "sha256": "dd2b6537e6603f4438c8b1e8ffb7085289bbbee1acb61424858cc37e966a6f6b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0066.png",
+   "sha256": "be922f03c578887bd2e7d42fdc320d00f522b15392813b241f69a2d8bb3dbf63",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0067.png",
+   "sha256": "2916ebbed9b24dcfd70dd703e29a900464a64eded11d932590459c37853699c1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0070.png",
+   "sha256": "fd9820fa7a0b51431ca780c072d4af5be838c130f217edfcacec2180523367a1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0073.png",
+   "sha256": "378429bb4f966f02de4e96ea8d2340f39f2aa739a497d7932c3e580049f0c5d5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "synthetic_png_forgeries"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01591.jpg",
+   "sha256": "1479b91d8ee25de602f40a7f4ff28cd95023bb2b5e1254c448f9542e98ee33b7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01591.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00992.jpg",
+   "sha256": "148f670ae146863770d416a1b4074d9d7458ec708fbbd94090087cee528351a9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00992.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01948.jpg",
+   "sha256": "149da505d1136193726b61515a910cabd9e98ca2e1540f151d079c6c7d43f8ff",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01948.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00753.jpg",
+   "sha256": "14a14f9c18901f228341b5dd3173e2bbe16f6c0ebd7bb2b3227b94cdc5acd068",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00753.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01259.jpg",
+   "sha256": "14bdf697cccc9fcb8aca4cc162d5546b825c8043da2f3a4796288b7abd789743",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01259.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00056.jpg",
+   "sha256": "14d0b841993318c6cd4d96b2d268cd33f3d1e523a7cdf29c226d053042f2fe37",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00056.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00552.jpg",
+   "sha256": "14ec81b876a8b1457fd41fd3d04ccda1defe624a580bd540074da35fe778ad4b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00552.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01293.jpg",
+   "sha256": "14f0f5d0bee16b62c77921f0890bdcc93431ff6fa27564627398ac96c182fd21",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01293.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00490.jpg",
+   "sha256": "14f18a0bb4fcd629bc3095e2f0729cce7cd8bc5e59f4b4a34e68587a56170f1c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00490.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01170.jpg",
+   "sha256": "14f3580ca8442e4ad19245804e2b3ce9d45b542885df02df068a6f436128f77b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01170.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01322.jpg",
+   "sha256": "14f4e6c4448ddf2292887729bafd0ebb0886580c82f3b2f9cafa7fe2da1dd5bd",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01322.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01616.jpg",
+   "sha256": "151d3605280899cee70ca36b53c3fa27e0e32ed12cea270bc682f5e6c53ee7a3",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01616.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01504.jpg",
+   "sha256": "1524a517b943430d353bfc96949dd4972dd4831f81c02b95eb39af889d8e5705",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01504.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00358.jpg",
+   "sha256": "1524c47534cf77cd8228762beaa3a510395c5ee7576e76a4eb110e64aa0b0182",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00358.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01463.jpg",
+   "sha256": "1569919f5d70b22efe0f8cc3e62ab743fc8cf6d19d04895bdd4f1c0a0f70b9f7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01463.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00039.jpg",
+   "sha256": "158162ff0b547f4280b13829bfec5bdd16a30bb60c383b4ea81133d5835b9043",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00039.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01260.jpg",
+   "sha256": "15989d9897c403be3b02d46060a4b799e97fd634ef3d7c3a36c7b95f701c9535",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01260.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01662.jpg",
+   "sha256": "15e4e1b8ee8a0328729844247d37a495b7dd49fd310ed8f9c59f171965a926b6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01662.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01953.jpg",
+   "sha256": "15ff43a753171bd95dcdcbeaba80a97aa8a3508b730b854538dc5a4397bc9df6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01953.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00122.jpg",
+   "sha256": "1612735c311fb4a1665b6d71be73141c8f0d255b7c70e98c386ab1226f927338",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00122.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00501.jpg",
+   "sha256": "162b0ef6b4484f9747f0a253ec2cd6976592504663e0bd08562e7e11a2598f6a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00501.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00110.jpg",
+   "sha256": "1640a7ddb23bf32646dcbf167845516516eba8c193399a7cb2cee4738acf055f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00110.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01175.jpg",
+   "sha256": "165fadf5a1b7312a790659890243b88cf24075f4f56f59d94eb47f2ff396dcf0",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01175.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00028.jpg",
+   "sha256": "16c8c37959b5ab914458d60edca71dd60d1482860c5155be6738ba5718422489",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00028.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00063.jpg",
+   "sha256": "16d8cc0d82a948950735907088e0245580b3821238a5461b4a3931fce343f9dd",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00063.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00968.jpg",
+   "sha256": "16d91ee2e9f81bebd727f84fbb12bdcf7aba5b603e00506e9106c57d6cacdf13",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00968.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01295.jpg",
+   "sha256": "16f25da4c87109930591144ff6f83fcd94267ab6c459624e9974a14792c5a0fd",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01295.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00031.jpg",
+   "sha256": "16f8d1fa22cf99d45c10fe38345bb835cdc86e96903b72a546bfec67335a482f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00031.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01780.jpg",
+   "sha256": "1827bb977852026ab74a9d8a8a1864a7a55f085e67e3b5ddfa19dee92dc5a559",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01780.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01725.jpg",
+   "sha256": "188543c798796a03bbadc3d789b8d470c26c9859d0f34f5009bcfde1a32c2b59",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01725.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00460.jpg",
+   "sha256": "18970888d0eba4dd505f4fb7c0abeea764062e9d83a4babe10ea58c473be7f80",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00460.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01087.jpg",
+   "sha256": "18ab8ac79557ea60590523d9c84941464edaa001a8c96f5b55ec920ac7ec1c97",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01087.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00096.jpg",
+   "sha256": "18abdd302532de674c7766a86b9dd71f9f2aef9e908e6ac19c105e85f39d9ab5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00096.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01845.jpg",
+   "sha256": "18f7c0c664cccf9ae51326d69e2ad07263969488da156520491382aae3f52b33",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01845.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00049.jpg",
+   "sha256": "18ffef118a739cd893e9ff7f44fc3c822fbc838a0e4fa859c30c890950cd2e67",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00049.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01828.jpg",
+   "sha256": "19002124eac77fc1548b41b203763b48b15f24a75deec53c87081e971e2e3efe",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01828.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01240.jpg",
+   "sha256": "19055538488fb9e03031ef78314453cdefa7d025173249a7862a8964e931650f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01240.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00220.jpg",
+   "sha256": "19390f1074d9c3fbcad04b2dde9145788f1ea0a6050284318fe2badba18c18b8",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00220.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01121.jpg",
+   "sha256": "195c1633265a57fe5de747fd01739bd4c9e89676b68d91ac185d3b1c18c98a86",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01121.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01996.jpg",
+   "sha256": "1961e28388543aabc2d753200f6771217e27e2c457e14e3afcdf23fc0da339c5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01996.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01811.jpg",
+   "sha256": "197c9c781d576ee6bf5b8222394f646e9a1159b67ce0a5bbe0e915070eb066c7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01811.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01527.jpg",
+   "sha256": "198a2630700b671483c9cdbbef713dda11cadad140ab75dd548027454b28189b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01527.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00389.jpg",
+   "sha256": "198cccf8a0d84fc6dff310bad261235b4737df1c766df4db73d23dd8164a1198",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00389.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00032.jpg",
+   "sha256": "1a0c0030236cbdd3ec04faa345213cf572b4af89cc1ea340d78e9eb808be0992",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00032.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01522.jpg",
+   "sha256": "1a1b6a1c69950705af98ff6ec910d3f0e5d75db7362b5d584e0a593d81d0509a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01522.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01740.jpg",
+   "sha256": "1a296f3550967d59e0b762f48b6e16792570a76e6f3ec7f01567707da9962ed5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01740.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01108.jpg",
+   "sha256": "1aac359431a0c9993c2d165781fa001d79d65c4f8f1c4791854663fdb44ca75b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01108.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00878.jpg",
+   "sha256": "1b022d9c26b46921839405a1066242db30b69f705de59aec7373a505e93ed559",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00878.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01291.jpg",
+   "sha256": "1b56c97ca96a7db282d04047d29838a6ec3fa2f42bbe0046fae1c3f2b190ad5e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01291.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01433.jpg",
+   "sha256": "1b5987c5037eacb59208791ecd8795ce5b341d552fbee904578c04ff90e39440",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01433.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00867.jpg",
+   "sha256": "1b71d8dcde451ba4bfbb612227266b5fbd6828742b69eee83e7ff1095825ce68",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00867.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00348.jpg",
+   "sha256": "1ba986c163e2b8b197f5cd985db73ca3e369676ad383ae3d1f586ca681ed9d15",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00348.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01974.jpg",
+   "sha256": "1bbf7481c40dd9299a9550fe2e918a109969f8c0236022b081910fe56dfb25a6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01974.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00146.jpg",
+   "sha256": "1bd1e44901f4826c3609fa5e398d9c5cb21d7ae59489bcac00f6f78009f3231d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00146.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00130.jpg",
+   "sha256": "1bd9d0a783fbcc32d6450b109123f884b12033e86d0892d665596c087f4b8dd8",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00130.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01021.jpg",
+   "sha256": "1bdf151020d414f86cfb9e67d9e9aec4a575918221243b774111736615f58c50",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01021.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01197.jpg",
+   "sha256": "1c1192f28c9304eb29a75a74732e7b74f8c611a3d94e605c4a29006b027be66d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01197.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01041.jpg",
+   "sha256": "1c23297a95bb0bcabbe4f7cfaed5291b6eb46f09b5d7d4c62a96ad77bf6c8352",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01041.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01367.jpg",
+   "sha256": "1c4361d004580c022de4484bc74fe9e25265981138142cdd5024c2c2749e27a6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01367.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01600.jpg",
+   "sha256": "1c4993f38edc6028f23303c18404088c4208619f850e0df685ad071012717bcd",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01600.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01590.jpg",
+   "sha256": "1c4d4501573cd7893b8110ec42c409280818bad443b80015a1c48e85f1b452c3",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01590.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00685.jpg",
+   "sha256": "1c5448f06c9d425de32f6fe515a5b054a90358e6d65bba95a978ff7134e91506",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00685.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01286.jpg",
+   "sha256": "1ce833f4f91eba2ec1cbfb0d6b109560d278e6cd9522a817573a6c222bfa83a6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01286.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00345.jpg",
+   "sha256": "1cf0f9da17d4966c23b5aa8006c5d3fd2a586abcf96f66b63b24e2103cc448c5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00345.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01727.jpg",
+   "sha256": "1cf813a6fe26fa814bfcba944255eb58f89adf45b67e4d409480d927e4af0588",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01727.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00372.jpg",
+   "sha256": "1d14c190ab169554ea54c8dacc2c76032c062d67f9cf8c50bebd390af6a47f68",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00372.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01361.jpg",
+   "sha256": "1d1560c0293a2312d28b220e114129b9efeabecfa02baad8a05d7b5ce92d060f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01361.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00545.jpg",
+   "sha256": "1d1a3b6f4c7b30f0715ab0dfeaf83e94720f0a08122e51891ca06b7ba8b82760",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00545.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00849.jpg",
+   "sha256": "1d21294fd78df2267e7d26171e6b0d0c4cb0caa128b3e40b9b6a7d245834945f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00849.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00739.jpg",
+   "sha256": "1d2f8a02d8bce21845f3d971ca817e4aa83de77b91f0d0db161c01e93236890a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00739.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00745.jpg",
+   "sha256": "1d46dda35971563ef458a4ac58746ceb60a0ac7842b38fbe537e54f7cfb12572",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00745.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00826.jpg",
+   "sha256": "1d90e3422d96f203b51497e9b2b17016d1aff5846b23e35045a0d691d365c596",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00826.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00077.jpg",
+   "sha256": "1da03f08074aa4c191fe6d99284aaaef4d636668d4fdc1f1f8f66a2e108623ac",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00077.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01770.jpg",
+   "sha256": "1da87b0b4c0689b06957ff304addf81b6591986e4760f21567861c83fa6c8d29",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01770.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01901.jpg",
+   "sha256": "1dadbf3f4707dd02e5de8adefca9d8c74598be32dce3d93b5031d5aab76b1ed7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01901.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01569.jpg",
+   "sha256": "1dcd31d351d550425c0d75830cc60cd13fffd7e2424ef97f299a75f16001fd21",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01569.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01548.jpg",
+   "sha256": "1dd2cfd843bb5c72c34ec9010d151af1512df93ec942dfe71d1c83757f391d36",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01548.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01720.jpg",
+   "sha256": "1dd6c2c5cb248e628c111e8058255ed026718bc63f631e0317443ba7b5360407",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01720.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00920.jpg",
+   "sha256": "1ddbab5ce34a5b89ba33464604afffa8155a1e0bfd29e9a871c4c8bc5823c6f6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00920.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01564.jpg",
+   "sha256": "1df9fe732a53906d06c6edbecc0d36354d776f49bde61a596c924aa4406d72ae",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01564.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00767.jpg",
+   "sha256": "1e315985a4dd4ec826a64453b0e6053ff8ca0d05fff4adb322e9839781026934",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00767.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01848.jpg",
+   "sha256": "1e50d9d0bdfa653250eb25cf8081d2729eb46af6aedbc84a87ad80f094bc3270",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01848.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00584.jpg",
+   "sha256": "1e91a9dd88cf148920355f14e03d2ce0386560e87387572bbbecf304f0caafe4",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00584.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01787.jpg",
+   "sha256": "1ea6ae8491be278ffd67e724f37c049f730e78572dde389fec09ed965339783d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01787.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00562.jpg",
+   "sha256": "1eb23a765fe3837a499a37f94b7c47af2560dd9cb25d67a30a92e5286ff10938",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00562.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01266.jpg",
+   "sha256": "1f5b8435d374c60715e622f4c0f1c419ff3f8fe3c516088c9f442ab5d126cf1b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01266.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00686.jpg",
+   "sha256": "1f8dd2e64e7f55991c95b1a8747502b3434ddb108f8a1b272a5dd9bdbde22b46",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00686.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00153.jpg",
+   "sha256": "1f96cf82cd13046414636a19d412008ec86f63ecd599a457e7259157f704a7c5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00153.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01232.jpg",
+   "sha256": "1fb91f66288ee43c79ca57775af384f8aaf3126d512e2b5017ceb50c563fdb19",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01232.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00525.jpg",
+   "sha256": "20023a3c5460c486f694f1908c8035d1fef82515a438674d54f2d56b483d8072",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00525.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00813.jpg",
+   "sha256": "2048b67442ffe5a90441ae6d4a296d5e3f5e4e06076f08d06710a5d280d507ed",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00813.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00120.jpg",
+   "sha256": "2061651922dc17785c8506b6075686c827da3f2e0dbfa72dec563b2523cc120c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00120.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00830.jpg",
+   "sha256": "20aa0072ab17f9a2be507a7528b60cd78cc076442749b18e76b9bd3ef1188c45",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00830.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00489.jpg",
+   "sha256": "210af82430793089dd6d4d0f50cf15c9a3ddf3cd1257352df5b1a5d20ad726ea",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00489.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01683.jpg",
+   "sha256": "21189ca907167982f73d1e63976037cabc2c415c0fae7dc00075819250d20018",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01683.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00630.jpg",
+   "sha256": "2128f2598a58ad83f1a25cd3882a6b5c29b811693fad436b9e77b7c3791278b7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00630.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00526.jpg",
+   "sha256": "213b315d5c2462990e6ca02ca7cbcddf1914c363cf18bde7a4533c09a4b90a64",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00526.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00492.jpg",
+   "sha256": "216e4815d346e345f3779eafc3af8153bd55bf01ebb0184f91661f4d7744417b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00492.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01505.jpg",
+   "sha256": "218a34d313c8277a8c0e9f87635fcf54e0e1de6af8f57001191aa749627435fc",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01505.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01993.jpg",
+   "sha256": "2194d58742a8c8c9c6be1c2a468dd03205263e36d2de1e57258d0a4cb6f522f7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01993.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01301.jpg",
+   "sha256": "21bd76f8f553611f57002cafa960c83ef1727751b5dc81d54755b445ba085224",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01301.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01380.jpg",
+   "sha256": "21c625e494721657365eec95b0e2741ae27cff67f56e0060a2f7af4da4558b94",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01380.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01222.jpg",
+   "sha256": "21cbeb4c4a5cfab79bfd05d90952578bda81de1049d8c86e44b367117fa9c52a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01222.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00151.jpg",
+   "sha256": "21d4114399b9d0485c12b648f35254384a0e4e44de8a92cd96fe7a0d871d73af",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00151.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00038.jpg",
+   "sha256": "21db67ed350dd6e574576ef6bd1503d06e4a2a1a3edfeb129129d1e1a83ffc98",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00038.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00045.jpg",
+   "sha256": "2218131ac64c1bd0ff0d82f4d89661616dc368a35bb3b4f89138583924ad575c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00045.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01366.jpg",
+   "sha256": "223f68cc293c07da17149a361fe1893a077493fd552c7afb157bb52279fa43b1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01366.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00289.jpg",
+   "sha256": "2298c13ed6adbe3f00db1643b487ed226db6ce0c55d5df357040498d9e87e004",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00289.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00916.jpg",
+   "sha256": "229a06876e581f0aaae8e76d30fcf7bbcddeea0f5ed2a7d011d5a8f5c3b2885a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00916.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01020.jpg",
+   "sha256": "22baa10614cc8571635c63b31fb3d1cc9b0fda111b7a174bcc50db11e760a0f0",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01020.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00779.jpg",
+   "sha256": "22e8f3bc95b090de548c495160fd114af084ae0f8f0895642e3c718f7e495207",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00779.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01372.jpg",
+   "sha256": "232e20fefd329769aa021fb1838d06b3c8ddf798b6aa24fd7c30a4017a22cb4e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01372.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01038.jpg",
+   "sha256": "238415013656dcc1d8e16352a001b2b30ec24bfc07fb2422cc093365c2deaa92",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01038.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01982.jpg",
+   "sha256": "23a99e37f10e2884d3bfa80a5b527e28e918f156fd2b26aede8ca8e15e50664a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01982.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00883.jpg",
+   "sha256": "23bdacc7b4bfd697d01588544b1c4f1ec96b1be2b0e07e57c4fc6feaa5eee1c3",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00883.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01212.jpg",
+   "sha256": "2424f3675c7b6726449f54fe4e478457d362f1155f2740e9b09ac41bb684f9b1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01212.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01184.jpg",
+   "sha256": "24afede07a7b8b118de8361ab23adf7b59d9bcb7096bff0fd6b7b0d9739164af",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01184.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01360.jpg",
+   "sha256": "24bffe43e4fcdc72e40106026d51611c2ba2b454fe35c01d8720da953db0f22c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01360.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00382.jpg",
+   "sha256": "24c9ed0f7aeae9b0e46679d213d27b383c55566026cf0a093db03f18bf7e5b6d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00382.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01598.jpg",
+   "sha256": "24ccf496b5c30c5035f37df3c5a87b1cfabed786a9636965ea605bacd580f82c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01598.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01928.jpg",
+   "sha256": "250a2cd41fe71bed6fe12bfa6d8078ebfe2ab200db47a4b1740bf225b28948f5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01928.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00955.jpg",
+   "sha256": "252bfd69ad569d1c3ae1caa3114d4be1be85cca255c5ede794eaea046ba77e62",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00955.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01389.jpg",
+   "sha256": "2548dfaf3044d4b7669a2388a11adf622a21267892d21adee4c3b51b602a96ef",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01389.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00900.jpg",
+   "sha256": "254fefd265b608db3392f6dc870661024ea1bbf7b96a7bfb3ebc778f6da35473",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00900.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00964.jpg",
+   "sha256": "254fefd265b608db3392f6dc870661024ea1bbf7b96a7bfb3ebc778f6da35473",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00964.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01413.jpg",
+   "sha256": "255baf7215f190d514272bff60cb4e4a077a7f057a6d07a1c1df138ec98a9c17",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01413.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01185.jpg",
+   "sha256": "2565b220626b55f41405debd9bd7f4798348afeb3ba0941da90df1327775c5da",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01185.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01891.jpg",
+   "sha256": "25718be8e9d03f679ec89c5ba8ffd294c97fe00d692f45c29a7565cbf88d07a2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01891.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00344.jpg",
+   "sha256": "25b82acfb18286f069830b3e0a48706c5ab06f95ab8329bc3e65bb2fb5d7bf9b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00344.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01440.jpg",
+   "sha256": "25c5508171670874ae59c1029c0210e3d259941180309e091f9c7368bbd3a630",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01440.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00959.jpg",
+   "sha256": "25ea888019316bc2a390f8bf7b820c21cc13fe6bfc169ad05a9fb39f4865e79f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00959.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01566.jpg",
+   "sha256": "2646d6b4c804a7f14941967f27bb47671fc793bace3a9b9c04456e555124f3f7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01566.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00374.jpg",
+   "sha256": "2657aec662a6eba6c77caa2714a08345e42736391c497f9521959558ef9a0895",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00374.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00660.jpg",
+   "sha256": "265b952b7c43443fee455d7b3a575bbabbc8c10de75b24942e536324501bbe49",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00660.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00558.jpg",
+   "sha256": "26a04dec99e3cd79ca022a17f94c16e03888198607fcf14331c08c98d970b678",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00558.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01133.jpg",
+   "sha256": "26ae7d063102819fe6b1baf601c898afcc8560d9216c7b0d17d550145d9b1905",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01133.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01636.jpg",
+   "sha256": "26b64bbd23abb09a1635bf36b1d9e2fe9ac8054e6a3e92504bfde1aead2bd43c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01636.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01435.jpg",
+   "sha256": "26d4e18a9e09f2a5aabe234951e811894836248a7e254b74d4d01f110bcf6780",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01435.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01607.jpg",
+   "sha256": "2774cb2be0d4cf138729ca098b0fbc5c31ad145daace45d96c2fae1834517204",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01607.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00963.jpg",
+   "sha256": "2780814aa434b79525bdbc025c2aea42cca9e690864cc4bb9c6e6ee8b26ab123",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00963.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00724.jpg",
+   "sha256": "27c059d123bd8c2775867538d1e6e5a72414d5c8791a5c1f61d7a71d62d95a87",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00724.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00125.jpg",
+   "sha256": "27c38be06e69ac0f90113fb790ff27bc6839352019ed147ce572f3f652d1781d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00125.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00488.jpg",
+   "sha256": "27c793df96ddb979c9702b6af0028a3857a910830d1ffe20a314f2771ee08d10",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00488.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01585.jpg",
+   "sha256": "27c793df96ddb979c9702b6af0028a3857a910830d1ffe20a314f2771ee08d10",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01585.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00575.jpg",
+   "sha256": "27e7292d211dac73cd2e464d1617e914b9a43f2d20675f45b61f47d431d99421",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00575.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01195.jpg",
+   "sha256": "27ebb800b4809db4a588eea00cb722daa9228478f50fe2397a95cce38f17ca6b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01195.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01312.jpg",
+   "sha256": "281c4cf08857dba4c939866450125737e077983b200aea379f297541083d295e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01312.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00701.jpg",
+   "sha256": "28229ab4356a0606767d408eddd48fa0e0e7c58179e06b2fafdf2676753221ec",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00701.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00335.jpg",
+   "sha256": "282f00d00ca8b4b6155935927474492f882bde621e57388ab626570eed272b4e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00335.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00274.jpg",
+   "sha256": "283c0772b00034be8496b5f99dde639c74814d31c5db3e553632e9e5a9047fc2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00274.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00053.jpg",
+   "sha256": "2852ad45df71e8f7615260be1d2da9b400e0bcdd037cb6c7b865b8a653139ade",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00053.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01532.jpg",
+   "sha256": "28581dd1c7cca1de33a85e0fdab399f7582b3a2538d9c7f7d4c69e4cd98edaa9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01532.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01235.jpg",
+   "sha256": "2882851eb2452096ce9415825f8e78e3e4f4c6b9e093e3f6adb54b1c64ee86e6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01235.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01998.jpg",
+   "sha256": "28ce4879269b4c7af520b6e3f3f4e7f693614f734bf90a741e93bdecf81c2ffb",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01998.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00126.jpg",
+   "sha256": "28ec0faab9b21a5a6f6e77d53d11ee3834e62a19d0e7ad6ce348594ee7d5eff6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00126.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01029.jpg",
+   "sha256": "294c5944ffa87499edfaf3ec3205c0317e2312ae41f256befc5389cc921c85b4",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01029.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00800.jpg",
+   "sha256": "29d47ed8dc1fb25ab45896fbb0f9f1445d00c11c551e43d7c6798a40215be627",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00800.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00680.jpg",
+   "sha256": "2a0372bc72b64dc18ea6efabc435a4660565ec3642bfdf16853a5e2d6ec0cc6f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00680.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00514.jpg",
+   "sha256": "2a1878132aa5bb12509d5d8e9e0bae7d58c92ffb1849da195c658c2e91e669f6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00514.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01912.jpg",
+   "sha256": "2a626f4dde8adb0f9831849c51c0c1a0d8394a7dc6631e63ce92b0bc9a09538b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01912.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00154.jpg",
+   "sha256": "2a6bfa1f0d75a00977f1f50c1e5fe2b37f300aa07e095880d42f03a397da3e49",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00154.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01544.jpg",
+   "sha256": "2aa2a0d441f53f2356893d80fd08c98aed786d0a9ff7583fe4b1afc79738b69c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01544.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00599.jpg",
+   "sha256": "2b1a89e475a75ee23de9e5c3dac4fbec496b6817b2691e3419805bd5e7b51f49",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00599.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01960.jpg",
+   "sha256": "2b2d2615e784c71b4ef3f3a75d115322d383056fcf6310ec9d4a92513d5b3cae",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01960.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01832.jpg",
+   "sha256": "2b6e1bc7ceb04f1186c79ae80e370e3dd853d989538e7f4e2d5f685b1aa8d11d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01832.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00566.jpg",
+   "sha256": "2b8cca0bd99fef960fe5d3ec97bc35512f7a35fa09c2efe75ce2109c80a7219b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00566.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00727.jpg",
+   "sha256": "2b9026ad80529ef8342b193179fa37b127e2abbab43532588e33f33b0c064266",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00727.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01997.jpg",
+   "sha256": "2b952aed3f99775f20dc99ccb9d3c1178fc46b4e7f41b23b236ec8374de61622",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01997.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01371.jpg",
+   "sha256": "2b9ac50c8119b21835c0a2f4ea558d203506b7e2ab1491a786253614424c326b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01371.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00493.jpg",
+   "sha256": "2bd6c5c2ba22e04d4cb198942343fde9d0cb43470d1139a87faeef89f0d3479e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00493.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00310.jpg",
+   "sha256": "2bd715d5b7c0784f31f9abb3681760a2044da85286ce2686f9cea08a3800ddc6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00310.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01437.jpg",
+   "sha256": "2be89ed46896b7d77f127adfbcdfe6484d1dcf4e80b20a6ad57d054190356e58",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01437.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01510.jpg",
+   "sha256": "2bf236ec00e8b38653064e54a8600671d46ce939b35f8b4b544dcc8d226aa442",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01510.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00529.jpg",
+   "sha256": "2c4182364b3f69f70f2d4785eeb8d3cf44476b04e06a1d5cf51e8d59aecf62cb",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00529.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00907.jpg",
+   "sha256": "2c55708db14d2906ef98a63d17d06420e4c5b6d06e51bf54fe596d4a6c3644d8",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00907.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00771.jpg",
+   "sha256": "2ca47368a8342f494fb8bdb2e75cc92e6be3847928a9c7d66586c85e263a91b2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00771.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01346.jpg",
+   "sha256": "2d139dd84c21228238e8e855bd8ab75c0421eb8b005ca685f314ba36af4186f9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01346.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00531.jpg",
+   "sha256": "2d1530d94497becccdfb9f13162599a4c0e5e07f300b3e25d95fdf866750c068",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00531.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01668.jpg",
+   "sha256": "2d1a5543628a5250e8cefdb8e20579cc126c2c930b27ff5f1f14e7ddf7e45193",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01668.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01626.jpg",
+   "sha256": "2d60c2435ce8a3139266ab07d3e674220d401f2525fb31703da419487f83f6c2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01626.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00786.jpg",
+   "sha256": "2d649bbe68482a997fea1c2ae535919e57d9ae995a9ff466e30dda5eb1d02e7b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00786.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01704.jpg",
+   "sha256": "2d794d8275075767e4f48be06d7a072218c20521875bf566f8a7583a906a6fb2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01704.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01043.jpg",
+   "sha256": "2db0e835ce4a19414dfd0a6972a35fde89defc4a67f376f9cd0353c1719de201",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01043.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01104.jpg",
+   "sha256": "2dc982d34a9d709ec3d2346e666274aa120de2f7182124f50f52ecf2168bf587",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01104.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01303.jpg",
+   "sha256": "2de283a08cc4a6a2941543b83f0ded3bc906168310ecb9381010cf39314248f5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01303.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00245.jpg",
+   "sha256": "2e4aee2293c3f32ea50b995f3c13c2d6b0a82e0fc759dd12aa93d1216b37249f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00245.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00757.jpg",
+   "sha256": "2e4c6c9979e129d7e118595e8a2a8039897dc4381724df93b99e3d6e5e464090",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00757.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00943.jpg",
+   "sha256": "2e726fa32b75222d24c81adef62f1f8d00a7a69f9ec185b54def9d025ab15fa6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00943.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01595.jpg",
+   "sha256": "2ea682529c2c8224814956561e15075a288f29f6049aa086b04f8216f3a34587",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01595.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01088.jpg",
+   "sha256": "2ea737e82dc71d03be9e5fa511b5b75dc9266313ac4327297f90f25774a95b29",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01088.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01708.jpg",
+   "sha256": "2ec453131b5d2cad29c05fdeadeeba84e38a7dbd4a96df6a4bf402f2a3fa9b8a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01708.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01332.jpg",
+   "sha256": "2ecc38dafb3658b483476c559ac7c51f03e4c69ec46fbcd92d51ed4088323c5c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01332.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00218.jpg",
+   "sha256": "2ee218dda84f67fece5bf857092a37314feaff5901cf0387b03a74fb1761f253",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00218.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00728.jpg",
+   "sha256": "2f0e12e1a198bef15a0d9f054c6c0796698789af55722abcaac19846a56b67dc",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00728.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00894.jpg",
+   "sha256": "2f16c642dd6f0afd6da459c4ea3046024a31f45b30c3297cb9e7b3f5e2b4c0e9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00894.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01373.jpg",
+   "sha256": "2f21497b0b79206f05a638539bbbc768082deb878fb7cec6649e5d4e13bfc0b7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01373.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00473.jpg",
+   "sha256": "2f3f9b86fdd74dceeb0291ad727fbe79b792e167c1b030e4e992ba6f10acc2bf",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00473.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00461.jpg",
+   "sha256": "2f4e39d2eb1237c5e109302033091150355b390e376523990664beb509547f3c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00461.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01994.jpg",
+   "sha256": "2f611b69a0bd958bcad802e50bf6cec97e6190a4bb5abd8b559aa20f58e6ab5d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01994.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00930.jpg",
+   "sha256": "2f66434c49ef0a7885f0ed36cdea1c3e10dde5517e27ed27abb54dcf17f96793",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00930.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00370.jpg",
+   "sha256": "2f752e02f2d49071a937c3a5127e9c0ed302b87e4108e91ef4562d4d62d584ac",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00370.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01751.jpg",
+   "sha256": "2f8bdffac7b1a64f741f55d27d29d3d378c4459c0a1c2a5fe4d55ba602cdfc3e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01751.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01006.jpg",
+   "sha256": "3000042b662938df7f21f2e8179593072e6ba3ec61178a78ce65055d3f142b9d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01006.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00647.jpg",
+   "sha256": "30039fb5f3dd6529d5fbcc9fd1732d9bacb0de083670cf256e87c868c526a4a4",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00647.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01147.jpg",
+   "sha256": "30222425711cf4baf9946fc0916f5800e7e871210912da0ea1d996bce922ee34",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01147.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01703.jpg",
+   "sha256": "306c23a347dbb05c01517a2cc212c328e0386f907efda84f4e78286367658de9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01703.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00814.jpg",
+   "sha256": "3093cb54ec693da1947dc2a83a1ff494b66f5f8b53433d31dca9d8b332b42597",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00814.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01012.jpg",
+   "sha256": "30a2303e437bb35811123edb0a07f97054f1caf26cc2966a21b3c799457406b3",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01012.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00626.jpg",
+   "sha256": "31025d5ab2a2af1fba0445f738f607633305389a3480229fdbeb0e0453b90469",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00626.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01406.jpg",
+   "sha256": "310a5cc3bd1b584b120d452a85f14e269618a615a774f658b25b0da3489c6384",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01406.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00482.jpg",
+   "sha256": "310fa632ef3d1407b308aa0034b8701c42222a65488f2eba6e414763adb42273",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00482.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00149.jpg",
+   "sha256": "312fdec474be3da154bc338731190d45dffdc34a402efbcbb555686ee174adb0",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00149.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01673.jpg",
+   "sha256": "31367d7d0afe670ae67c15ea6f8098aebe6c4e567bdac4b666384f9e847f2ae9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01673.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01925.jpg",
+   "sha256": "317dd765348453c2c4185b911cdb3e0c0154e6f6bccc14ca05a3346eba6cbac2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01925.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01457.jpg",
+   "sha256": "31820ded9a1f74eb8a022bd21d42fdeff31f19e0eeddc0f4621cee8db898a7f4",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01457.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01205.jpg",
+   "sha256": "31aaa338629cad5877b6338e6e7b4ec76dd1a5aee9f6b8632cd6c6f4d1d2631c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01205.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00199.jpg",
+   "sha256": "31bba94acc66827f3ff84f862b0a641beb9be58eb31d79ee4b4f8a9bb40a3bb6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00199.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00585.jpg",
+   "sha256": "31e37c5b5190b73133767e3bf4cbbafe3b0005443a88aa7343006a2425b9dbae",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00585.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00119.jpg",
+   "sha256": "32138365e2caeedf811a5dc97772261d4a190f33747a9a9598c846223918421a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00119.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01827.jpg",
+   "sha256": "32192e668a405e5ca9ca409dfd7e5d2feda1202baff4cc394ad37806c2181440",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01827.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01458.jpg",
+   "sha256": "323c176e75724ce957912800127c2225b8bbbb732602a3f29aa4a12acca85447",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01458.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01456.jpg",
+   "sha256": "328ba725d668267db41332674f723d69e661d86fd8e316ff135f50937994c74f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01456.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00541.jpg",
+   "sha256": "32d44e7ac2dbdc40d49ce16f009d4759e3031888d0e520360b6a2d343acd8cd5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00541.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00421.jpg",
+   "sha256": "32e501291987b4516b6b02bc56f608163e1d995b0d496ab73d8d2f716e1284c1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00421.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00889.jpg",
+   "sha256": "334f5d2ea676d666b792763ad2b398c082b7b26990fbaddee846019fa546241e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00889.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00430.jpg",
+   "sha256": "335eb3c05e2fc2612243c03aeffc68c2b338367066d2271776695e65bf24ecee",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00430.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00840.jpg",
+   "sha256": "33717f87713b5331dd55f8fe4d99f49d1495dead787d72db65f5addf6daa7e7d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00840.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01768.jpg",
+   "sha256": "338051b46ed897d5d360844b4fb626847850cb7246eb2e18d2aa621c4c07d7b0",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01768.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01441.jpg",
+   "sha256": "3386d8dd60b6970b85f2f0164e954fa0ddd41b9a6eba9f540c7aecb563f91b97",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01441.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00836.jpg",
+   "sha256": "33bd3b60e496657d34fded01f6d633d2268289150dde012dc0a3becba6a414a2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00836.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00678.jpg",
+   "sha256": "33dd5dd3d8b0f3499661cab0f14ceb29376e0b5e704f21bab9fb05e8afbcc5b7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00678.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00267.jpg",
+   "sha256": "344dd567e40493f8b087507c7649db38b136c9b45975927f839e3bb563209ad1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00267.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00760.jpg",
+   "sha256": "345b849a748a808535bfdb50a243c5cdd94e2ceaa296b72f3449cf6eea1093b2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00760.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00976.jpg",
+   "sha256": "34a0612a69f5308d164a6ea4b26f479f4d4589d18acc22af73f0040e9860e0fb",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00976.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01415.jpg",
+   "sha256": "34b54b58ee6c92fa93d0c0f0235e86c92e727bada3bdd0147a965c141f63f37d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01415.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00417.jpg",
+   "sha256": "34c4bd1ef3d31165a8a62a10e89e0e069a130ad1a70b110c6e532da4de3bbba4",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00417.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01410.jpg",
+   "sha256": "3517ad27974c5a7ca5250b8331356492d08a2bb877018e63f5d9273a700c1bac",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01410.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00980.jpg",
+   "sha256": "353203c909e3dc977b459b799fb8fef68b4c450da0d01e80a78744c50b3d7158",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00980.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00921.jpg",
+   "sha256": "353c65860d4d692462b385d4e005bcced9bee41ae55c0a8a53a6664a6a308de1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00921.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01686.jpg",
+   "sha256": "353c65860d4d692462b385d4e005bcced9bee41ae55c0a8a53a6664a6a308de1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01686.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00068.jpg",
+   "sha256": "355abef768621fa0b3e195baead3bc57a77ef020ad190472cfe5d33d4731e8ca",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00068.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00581.jpg",
+   "sha256": "3568a39e8f19e4cc417b09fb86d58332d74a982bcfdf2314aaaed9e2ced37832",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00581.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01091.jpg",
+   "sha256": "358bfb77dc47f035dd5fab071c7e7bc2b4900b3f98637ba48468d933183abbcf",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01091.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00872.jpg",
+   "sha256": "3593a1c516d8a16870d5c27f73af2cb040e9d15412517f6e2bba5f0fe3e69da5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00872.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00540.jpg",
+   "sha256": "35c2985ce2145d3bf59db5c62d631ec530aba81ca77ecca66b3b05d374eeb595",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00540.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00086.jpg",
+   "sha256": "35c3480b513bb584876b4784707ae033b2592bf0ec76887ea3c38af19c57b348",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00086.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01247.jpg",
+   "sha256": "35de914dc2d7afc81173599728e810e6113883ca437ee98acfe798862b325703",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01247.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00510.jpg",
+   "sha256": "360aca3159e33a04fa2fe531cc10101b9ada0aaa48feeaa8c37aa255ad0e170e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00510.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00958.jpg",
+   "sha256": "3637bb1372226db3b795648380a7cf40ef8190a0a8b11316ce9effa9dfec5636",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00958.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01363.jpg",
+   "sha256": "364ffdb00bc3f3c57fdad660e30312d710cbb82e31a0a5a2c589a8bce4bad5d6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01363.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00697.jpg",
+   "sha256": "3680eb19b23e2eec4b624f632096676cbf6b2b8e949955dc2215b3707d74f053",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00697.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01540.jpg",
+   "sha256": "368c206ea799d1e0d5ced3ce29324010c5c8eed3ce9a723696a09ea13d893494",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01540.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00192.jpg",
+   "sha256": "369b7549df398aed53ffe8dd6ae2f1738d93f8addb0c1af842ad54041e709b92",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00192.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00764.jpg",
+   "sha256": "36e91a2cc550a88801ef3d6f7841178b16d6a48185e24ed18bde594ce75dfd47",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00764.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01898.jpg",
+   "sha256": "370c9f01daef30440af6b852d900b7b03ee6f119beffc375a4ca7766a0c914ce",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01898.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00718.jpg",
+   "sha256": "3724340756eb3a9d76a7b048994670fd20490866bb38fbf745d281c7842128a7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00718.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00850.jpg",
+   "sha256": "37549224bbf57a259a629871861b140f935b5b1c450cf887b5cf9d271a744fa1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00850.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01954.jpg",
+   "sha256": "37680a549d5f290ab9575262e771010f7d4d8121a778dff6035c03ca28840e01",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01954.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01368.jpg",
+   "sha256": "377281a607981d47d010f8a15d2f918122cbf48453d52b52c4793eee0d9c3bf6",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01368.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01432.jpg",
+   "sha256": "379f4a22a13a49b67102573efd8eb2f9f9a537fbd590d9d60db5e48a76939a54",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01432.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01304.jpg",
+   "sha256": "37ebbaeaa85fd56cf14b64dc15e0953d5c9807be450eeefc6fe510a548ab2079",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01304.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01597.jpg",
+   "sha256": "37f0758781262f61088d19ee43ed6ba1ce884dc8dbab8e6c8ce4d40b6e6e536e",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01597.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00853.jpg",
+   "sha256": "383916c27f2ed3b527e8c7d1bddc1eb200c3db15a9e3d055e94d9f844a0b48c4",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00853.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00140.jpg",
+   "sha256": "385eace0449170d392c11420398366ee54d88441a68b4d46ce3cfb94f4910c45",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00140.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00327.jpg",
+   "sha256": "38ad7f4b4068fbd37174140bac6f52a01c569276158d8a704e4c4d964b823fd1",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00327.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01047.jpg",
+   "sha256": "38b6671c40698050bd9dda75c16802696d0fdb4900ae8626c00767159f82c977",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01047.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00618.jpg",
+   "sha256": "38e5784361cffd12e4705e0bee6d4478fc9c6b5103d592cfe29e1164a7d412c9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00618.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01506.jpg",
+   "sha256": "3926c60fbe9ca35058999c2402fa1f2a77037d24061b07e1a611f459a6b72871",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01506.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01773.jpg",
+   "sha256": "392cf194e8f4bc6538ad628aa0652faceb24838d8a2bf7ee6f064b814e8088a2",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01773.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01462.jpg",
+   "sha256": "39349e562916785f371edd9dadf91a4fcb6a1f5783d8dcc70c0305308c28ef95",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01462.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00456.jpg",
+   "sha256": "393c72cc394157cdaf43b3248285f513a84455cf63e7ebb312e861ca2a74788a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00456.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00733.jpg",
+   "sha256": "397207b775733088384e5326c650117eaeed612d9d1ee9adeab3e7b96614689d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00733.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01809.jpg",
+   "sha256": "397207b775733088384e5326c650117eaeed612d9d1ee9adeab3e7b96614689d",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01809.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01257.jpg",
+   "sha256": "398b9a242cae9d43c8bd7d44f4f8478f6d6877a520bbb79d0e279672d5c47b59",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01257.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01355.jpg",
+   "sha256": "39b5134210d9aabbfd49a3ea779c5e86f9d717cba92b4aea2ddb889a40314fa7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01355.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00259.jpg",
+   "sha256": "39ca1dd20e77a57e1fedcb96644f18925f91a747a423e971f8c22c00c91717fb",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00259.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01348.jpg",
+   "sha256": "3a18f2f1eba35e8fd54e1526f23a8c69cc28faedf174aa0531622e30148ff09b",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01348.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01647.jpg",
+   "sha256": "3a30c912aa3e1b1a05ad7413909dabb7d4b4fae9eb1e3a1d7d92f3e953307236",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01647.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00835.jpg",
+   "sha256": "3a48a06d34fba2ad9295b7c37275b47b19208ffec0884aea408dd21a5c0af6ed",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00835.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00144.jpg",
+   "sha256": "3a6502f0b458e3f9e1c753eeafc16fe05d72a3d6ab6ce8605704cfe969685de3",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00144.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00442.jpg",
+   "sha256": "3a84fd61411b66995f9f286b7f8ebeb7528d33af0d6624bba8b45225c03df7d9",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00442.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00556.jpg",
+   "sha256": "3aa4bf2cced1734f392b3b05e3f800176ac7417daf16da19108f0c16d916a9ca",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00556.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01203.jpg",
+   "sha256": "3ad504c12ffbef121d174d88d8a21e0835d9e4c689d9e1ed844c7430999b66bd",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01203.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01736.jpg",
+   "sha256": "3ae235469cf14e76fa8a5ab900ec4cbaa1823804d18b4e800fd274a800837f59",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01736.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00346.jpg",
+   "sha256": "3b57e0f68c52d8766d95ae5aacf167fca72b0e898e6d1bed4272d00e2e47cc4f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00346.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00443.jpg",
+   "sha256": "3b75e36c6c73a2e36665078ab0c97f6bc6fbe4443e873a46e008087d0a3bd02a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00443.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00694.jpg",
+   "sha256": "3b8f459d3983515cb1958ffaa5c7999b461a8d14cd247ad37af4014f77f3f7a7",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00694.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00819.jpg",
+   "sha256": "3bd1f2768453f791bf765943ce652a786440857f964bb9bc27079da69726bf09",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00819.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00993.jpg",
+   "sha256": "3bd9496b6b926b792f9e5dcdc9a5537817764dee58e356ba3ab976935ad8b019",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00993.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00174.jpg",
+   "sha256": "3be318fcd122c64f26d16884a0ba910c6911d563e4084a847a1d4af4b2cf8994",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00174.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00071.jpg",
+   "sha256": "3bed269407be80b2b51440b6e5e809ed00f30156831fec43e77606875b2d8985",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00071.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01323.jpg",
+   "sha256": "3bfc42529637b9b73c639af7a0530af166eface893d1db2d86ef22e7feaa3f86",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01323.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00465.jpg",
+   "sha256": "3c00b4da5ed1000c5f94c543cb82c731a3d486424a07ee8578d5d719640e7868",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00465.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00454.jpg",
+   "sha256": "3c15855e9fa018ea8cd33bd48ec5e9bbf06e5d74a67fa974e4dab063da0d391c",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00454.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/00692.jpg",
+   "sha256": "3c1732fd61d2fc6dddc803a56838616287adb11cd599884c1300f98d09ea7456",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/00692.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01661.jpg",
+   "sha256": "3c1ec0449fefa520eb3273f63fa54aecbf19cbdd80674966d663d4cdc272b604",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01661.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01500.jpg",
+   "sha256": "3c289e631e600e83d4755041390f41ba054fc1c199ef952521584986f06f8c7f",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01500.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01592.jpg",
+   "sha256": "3c314cb6bf7256dbb94bd9ae088f35d5f0cd075dba1345ed8534c1dcb2c11b58",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01592.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01610.jpg",
+   "sha256": "3c41b4a9a892291ed2c774969f27402830bc60035f597688b6f56a99324542a5",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01610.png"
+  },
+  {
+   "path": "doctamper_extracted/DocTamper FCD/images/01749.jpg",
+   "sha256": "3c78eaa5909bcaf9296c07b43c16632a980d8fd40401c5b195c1936b8957491a",
+   "label": "forged",
+   "family": "text_edit",
+   "format": "jpeg",
+   "source": "scan",
+   "origin": "doctamper_fcd",
+   "mask": "doctamper_extracted/DocTamper FCD/masks/01749.png"
+  },
+  {
+   "path": "benign_set/0007__photo_capture_q80.jpg",
+   "sha256": "5d67d4dd2491176fc50c977c352fd57e0057c7d914ac13f6690cc533f896b167",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0007__resave_q75_q85.jpg",
+   "sha256": "453603eda573cfc0d3fb543e6deb018da40c9da15a4040ce40a7f5d46cc306ad",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0007__resave_q90.jpg",
+   "sha256": "8e3a8f697dd6fc380a28088706ead1882bb9100fd76a4558f7fefe56a631b507",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0007__screenshot_png.png",
+   "sha256": "dc3f291187130f9c8febb4d47c0630b336a51214f3fe707565af515cd4df3511",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0009__photo_capture_q80.jpg",
+   "sha256": "56ff0b5ebcee1d849ed554819dceb1f63d5a956f89551fc7e4cdb6bccd935e83",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0010__mobile_downscale_q70.jpg",
+   "sha256": "9bc70327b84340c91a205e9f8b049b8087e5c8d13ed7b5ae79af62f3e9b886a7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0010__resave_q75_q85.jpg",
+   "sha256": "41f2e59313cad28a8af93fa4c4fda19c253d104e8ea159062356e3b205817d4f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0010__screenshot_png.png",
+   "sha256": "5fac3d7b61c40ca4ba644079c02e560839b1d826846269e1202de016ed2f8071",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0011__mobile_downscale_q70.jpg",
+   "sha256": "7af61d9c3d865c88ff331c075e77151b90652c5be34a33c903e5c336f6cea20b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0011__resave_q90.jpg",
+   "sha256": "096299e2db1ae0a3ebb217824df5213e1218e624cfccb1e92fe68376412c23df",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0012__photo_capture_q80.jpg",
+   "sha256": "bc044739d4ccb7f2ee212b57f29bf3d01ae5ccc86aeb0fac7b534eea5748e6c3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0012__resave_q90.jpg",
+   "sha256": "14abe53e849ec3fae5141559efdf906051db7b57da9e8812ef248e9edc947c07",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0012__screenshot_png.png",
+   "sha256": "43717377577822484b7414c6f2318bea8a2322ad5f63da7b450fc622ac7bb033",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0015__photo_capture_q80.jpg",
+   "sha256": "db7f9c12b0ffe7fe3d1f9461c7ab915953cb316892c94a7e296c33659fcecac7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0015__resave_q75_q85.jpg",
+   "sha256": "62ad1fdcfbc66a410210cd9f535f8e0e34ab01e02fe76ffb66438b633f52a8d1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0018__mobile_downscale_q70.jpg",
+   "sha256": "3536d219dfd5974cb952ec020e69efc69757eb24e348ae713fb727afb50f03a9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0018__resave_q90.jpg",
+   "sha256": "eb050d3b58e8c454d7366ac3c0b91d7f945767fb26e01cdc828e96cb937a54fd",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0018__screenshot_png.png",
+   "sha256": "ab3ea0e1e4854223fe8caba2fd310bf1c984055e6298af396a9feb3a0f9a48c9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0019__resave_q90.jpg",
+   "sha256": "9ec10763293ff9f588c10a79a11af82dd49ee9c0342e673dda48e9ca87a779ed",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0024__mobile_downscale_q70.jpg",
+   "sha256": "a8c1709b826f3e6ecd56df231446b9e305d019e5ae550f4fc753786c832c3fdf",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0024__photo_capture_q80.jpg",
+   "sha256": "11bd23eda91e9aa315b3927f71c30ccb5d2d45aeab4678fd4e8576ad0448d451",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0024__resave_q90.jpg",
+   "sha256": "f8a81e0cd1d6cc0eef0d432eb8efb8fa942d8cfda428db75d1636d8fef8a49eb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0033__resave_q75_q85.jpg",
+   "sha256": "fc8eb5b5f28528ba6de96f6ad8b522ab32ee1d45275accaa65d9b4e32650ac8d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0033__resave_q90.jpg",
+   "sha256": "660e56d9914a437ac48637f70850f07dd28ead12e1ed849cf788277cbe8be9fd",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0034__photo_capture_q80.jpg",
+   "sha256": "ae815850ad45ca5ae2afc2d8b0447d59d50d6afcfb416e6e11c2e4e3ff84fa4f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0034__resave_q90.jpg",
+   "sha256": "ae7396ce8f0dcc4d9d2862686a2e2825ce719e531ea10cdb45609c3e23c1102b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0037__mobile_downscale_q70.jpg",
+   "sha256": "8c8385adcfbbf38702f15901a681963a2fa36ad1d9b64fe4d301497c053f01c1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0037__resave_q90.jpg",
+   "sha256": "02e3fbd295118610193960fa5ac58fb2a9f9e1ce89dbfcb902a35a2825223edb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0037__screenshot_png.png",
+   "sha256": "a5eb0066751bd3f195e69330bd7fe019d59cd96f5fc8c5789e6c0c205af486b9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0040__mobile_downscale_q70.jpg",
+   "sha256": "cc64a6dba10210d3aa81ac17733c1059374278ebd1d7fdece25b38b16dc91bdd",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0040__photo_capture_q80.jpg",
+   "sha256": "70d645cc2bcf10638900c05d957623dbba9ab39198f9e59b4abcde250688577d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0040__resave_q90.jpg",
+   "sha256": "76dd0b7b3570b481095a1d693a3cbc88893d2580fedf63f857f65280fd73b171",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0040__screenshot_png.png",
+   "sha256": "b2071f526ae4934d3d222f8066488a6ff0666a9602df477ed74b80d3f60f2629",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0049__resave_q90.jpg",
+   "sha256": "26469d1a7f7d4b51105bb1f380c3f120f0fe8668fe3594c83511dde0fdff750d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0057__resave_q75_q85.jpg",
+   "sha256": "5c28a9c96661b6ae4b1e89a67ef4ba85861747e2859d1e11e37d716f3a14c39f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0057__resave_q90.jpg",
+   "sha256": "105f2fd83d2778bff60bc6e9d3963953ba8caa081c6027eec16935ddec04b207",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0057__screenshot_png.png",
+   "sha256": "87587921d77609a0216d2da1988440443da7c9089fa93df5836df098aae2c749",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0061__photo_capture_q80.jpg",
+   "sha256": "7554de55d6bd2238124a45e4d3c342ded27592d748d3fc4910b8b5e6abd77ccb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0068__resave_q75_q85.jpg",
+   "sha256": "a6b955aa814b66012e7a4474afaa5d1b6117839bbafa54abfdd72a757b54db4f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0068__resave_q90.jpg",
+   "sha256": "ce9f1430f8ae442eab7700b7b6e24f5b6b0e6df7993b10798701f72a32b7b51b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0071__mobile_downscale_q70.jpg",
+   "sha256": "643e7f8f7439cf1e5deba8ca84a244046ae673f290f752dd23964b19d1647cc1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0071__photo_capture_q80.jpg",
+   "sha256": "7840360d2b2f763955105fe6a180ae2749737c01ee5153b8ec1d87a65c478eb7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0071__screenshot_png.png",
+   "sha256": "b11fec0b71dea1a0641b5cbaf6ad038d9e78b161a2dde0cd3e8c0c016aa61de3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0075__mobile_downscale_q70.jpg",
+   "sha256": "94d94f591e3bf9e0b100c7ba9eaa444370f3d70ca5086c2162a101fc93f4d6f5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0075__photo_capture_q80.jpg",
+   "sha256": "8da75aab40478662cb141ebf3aaa32d01ba44ea32938b81351efb751d15b4dc5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0075__resave_q75_q85.jpg",
+   "sha256": "ec9a35a278d7511032515aceeaf8d3a758d32950b84f69c9e1f8c8dd3c3373a1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0075__resave_q90.jpg",
+   "sha256": "b70090b5d13450bbd77c717ffa3edaecbc56bcbcf433add7f09d79a77d634115",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0075__screenshot_png.png",
+   "sha256": "967aa1ba3b7885c68261e8f0ff9695601824409aadefc41d7a6fb7c6fa57ae87",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0079__photo_capture_q80.jpg",
+   "sha256": "a5ce3b9e2b946e9e257f293e457fbe8ee1cb0233e68d5f609bcb5bc77f47e1a1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0079__resave_q75_q85.jpg",
+   "sha256": "09ab41c61295d3142d5127b263cca91cd64b5fa5f719d6755cb6eb900b4f6b51",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0080__mobile_downscale_q70.jpg",
+   "sha256": "f593d2bea3d7f458af6c71e6366090c76d771b215ea4cda634e35909e1524141",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0080__photo_capture_q80.jpg",
+   "sha256": "2011d8ab1f490a16b7f1467a20d9a8de1bfa5e17e25a25ccb285b9a7cad595d7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0080__resave_q75_q85.jpg",
+   "sha256": "73a380059831c70ff37fc216cd9e3223d535b7f7e1c556ac291d53049ba2de7d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0080__screenshot_png.png",
+   "sha256": "7ea2258e05a01b596b6424f385b35ba1332c7ca911d1409bf2db22ec4b54f793",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0086__mobile_downscale_q70.jpg",
+   "sha256": "03a979ad10a64d4855b319b97a8bcb7f56619cd07d5d6b02b4192d2146ba1c4d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0086__resave_q75_q85.jpg",
+   "sha256": "421a0a52e71487ac54fe269a097f443a7ebc06c2a162a75d309164c9354c7a5f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0091__resave_q75_q85.jpg",
+   "sha256": "c0fff278341837d0df2d1693161f41f85ea48a099fc69d21e3044029102e5b17",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0091__resave_q90.jpg",
+   "sha256": "5711f05245de17dc894e4609e78f8710aa7a6fb94827bdeb856dbf71c44001d7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "benign_set/0091__screenshot_png.png",
+   "sha256": "c32ab6e0a719f82052995e6515b524683ed89b2b2596d6c34bf3035619f042c7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "origin": "benign_set",
+   "variant": "screenshot_png"
+  },
+  {
+   "path": "benign_set/0092__mobile_downscale_q70.jpg",
+   "sha256": "e5cb61c4b753bdcd2856341e7384ec16b72cc7197f73d53d8438e59fc5d62d19",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "mobile_downscale_q70"
+  },
+  {
+   "path": "benign_set/0092__photo_capture_q80.jpg",
+   "sha256": "fa63e9b6821bd739f3897abb21b6a0d17b6fa56f4ed4b61fd0c73362287bdca9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "photo_capture_q80"
+  },
+  {
+   "path": "benign_set/0092__resave_q75_q85.jpg",
+   "sha256": "1fafc22079412d93138869a3cf753489df9281d34a4e850fc36e1be14a1348e9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q75_q85"
+  },
+  {
+   "path": "benign_set/0092__resave_q90.jpg",
+   "sha256": "8e69c03a9b7674041e72ac15f26ed94a45a9ff63d5c79c3dcfe1dde287a6172f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "benign_set",
+   "variant": "resave_q90"
+  },
+  {
+   "path": "cord_images/0000.jpg",
+   "sha256": "48dd4ab5a8cd4e2d4822c2f3aaa742dc6718ddb61cc6ed63ce98ad2eec1b92eb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0002.jpg",
+   "sha256": "49ed5a4886c077c2c20604497a799ebe5e1d0f34137916270ddb5aa9ddb2f907",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0004.jpg",
+   "sha256": "6bc9a2b7e25d79d4b08652f1a70d311bd442d430ff1469254c9baef870f1d5c3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0010.jpg",
+   "sha256": "0817d54619926d8d40052987d6fd79927c3d1c3b0f8cd7900d93d03ec0cf31b9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0012.jpg",
+   "sha256": "a86194b9fa5bccf5e588caaa6b2a21d14b278e825fe158da3e08f3689f784071",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0013.jpg",
+   "sha256": "bc95ee62e0abc49ba693f911811c5ff08717242f3184df5dbc3083c7be630b71",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0016.jpg",
+   "sha256": "2fa1f8027c9696e90802cb5276ea2636a8d785214dcadcfc44c3660ad17f5e8f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0017.jpg",
+   "sha256": "2af8026d0e414208ddedba881a864fd1a88ff9d3540cf56bfa0a40c4c783af69",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0018.jpg",
+   "sha256": "729d1719cc8142273769cfa7a3dc521918487d944c27e17113ac1a5c55c26071",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0024.jpg",
+   "sha256": "7fd466f0e4e94e8b4da945dd18b414333fbac4b0330e954fd4b6ee772343830b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0025.jpg",
+   "sha256": "c73d1af02607cd611664585ebd229d137e61e685b6371d5fac404e319c140e47",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0027.jpg",
+   "sha256": "73aafb280738fa838f654df0952af200df8d3f6367db133374c2387551f07e0b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0028.jpg",
+   "sha256": "e23cd2fdcc15a2b0fc32a1b8e9c330644f4df1f4eb2a773b4f92f4934f248977",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0033.jpg",
+   "sha256": "8b2ee7ff2b8f4b0e5c18b57c36b9e9a3ad4c02a0c88b1ff58dea6ddcf22df2a1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0036.jpg",
+   "sha256": "e67466b118a554beead4ff4410301d2e2216c07038c71cf361e0b1e37ccc25b1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0041.jpg",
+   "sha256": "d8faf50885fe36d6f8ea562913e8c46a2ede0cbf455e7ee6062a3719c3be4593",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0042.jpg",
+   "sha256": "75c2b3dd4deb8372b71c6a635b34ff6fb872fcb6501b803255f32e3105ba6f27",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0043.jpg",
+   "sha256": "87ceb0165ce7aebf376b3ba8b7bdbc4dd394d721910914fb569c35b6f8065c97",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0044.jpg",
+   "sha256": "a282713f2d6e57161343f420633de395680644f0121dc336f910a19386c14371",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0047.jpg",
+   "sha256": "3673a1e53bd7cc4922f6cd042e552c9656a158adb7ee7007cde97589312cd40f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0048.jpg",
+   "sha256": "778f2a1c25ba2b1f92f4ac2bb02500211b70937afd587edc99b6556f02310e57",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0050.jpg",
+   "sha256": "6bd1b684139c109fe5e1ce9c1537d29b2d68c4b8fd3252a9663259790b28cee3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0052.jpg",
+   "sha256": "5cf77315bfbfe57ef1f51762b1b6a67ccc41be4f199280d2fc41ac10974dd303",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0055.jpg",
+   "sha256": "398c63fa2413ecb3a8b35030843f1e218f51fe7bcb08d224edc2ce061ebf0ffd",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0057.jpg",
+   "sha256": "4da37d6209ec4de639ca5bbb9e62f03c0aa0138796426369fefd7609ef84b143",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0060.jpg",
+   "sha256": "23ba4ee44a70cf24d178718ac3671f169336452a24fc273ad9d4171e2d90cf47",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0061.jpg",
+   "sha256": "d7d9f2acf89cc40efb5862fd50dd26908d387f154af25a703f77067bad0739ad",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0063.jpg",
+   "sha256": "d9f5e9bb33781aa950d8f0ef6a4bfdc8b20426c1ff31c3527ac105898abb1e89",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0064.jpg",
+   "sha256": "57208480dd4914e897cea4b08367babeac6e04fee536993ffaf087fa5d54d697",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0065.jpg",
+   "sha256": "bd968eeec29e5421c14836399c3a43d0d22eec94334eacb80b4663e544df4c27",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0068.jpg",
+   "sha256": "68f258b36c2eec6bf34d84ac03d91bc017c53938518fafbe0c436b0f5471e143",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0069.jpg",
+   "sha256": "4eacf13add0f1b6c3b0225c4fb0481cdfdc81d631983bdacd6efa70a351f3b3b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0072.jpg",
+   "sha256": "408667fc048a9daebb57677b6f21f87f3a70bcace74a900c58d0039518b85f77",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0073.jpg",
+   "sha256": "3961108eae78f8297f6bd5b130fba29c9c69e09b3342922f7bc160774c0f31b3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0074.jpg",
+   "sha256": "c1a742885aedfd296bfa0e9769fc00c5d8a66acc1c2fe04d3b754c5b3bd05d2b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0078.jpg",
+   "sha256": "579708a1b7db625c0809b99f142032a5c96e64cf64dbe58e96ea42ca607818a7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0081.jpg",
+   "sha256": "c93d40b8c21980bebe832a64b74777a664ba158e93292d3dcf0884edb3294d45",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0082.jpg",
+   "sha256": "d81cc375802db6b8b2a3a9519ae0f80c777ba63e80ba024766a8bbbeb4a1fdd5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0083.jpg",
+   "sha256": "093835eb468d4da9a15ceb499b9db3f3df9af43b7cf85c19b4d65d9e7d3533d7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0087.jpg",
+   "sha256": "ae981939edd8b98a8eddc1c0397e697c7483cfb05fd661d88e44700184830973",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0088.jpg",
+   "sha256": "2f1b75809e7aeaec843c4fc03324aa50f765132a151bb59ed3b1afbf3a9cd121",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0091.jpg",
+   "sha256": "cd9b422ca2153ce05cde932ae45d9ffd15a18123b1c2becdf73f7140853bfb09",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0096.jpg",
+   "sha256": "d8fd678270ae663ebe01bfa53de37e35609e98b97c36c5a03a1791cca657c9c1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images/0098.jpg",
+   "sha256": "89681f4ae43e50ab4581f311188aaa2655c218b40e329eda125457b63c089acf",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "origin": "cord_images"
+  },
+  {
+   "path": "cord_images_png/0000.png",
+   "sha256": "918db15b8fd462a3c46602198cdc25a5d1169864d0efda101334a832d9a464eb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0001.png",
+   "sha256": "b9d90c30eb7ac134ffe9c45e87c650c34de4c3f8dba94ed4ac9c5ec503f547d1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0004.png",
+   "sha256": "1e3bf7b886fd4f87e7c07d67ae1bb76b82189e89167abd24d255c21ad9f04a79",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0007.png",
+   "sha256": "dfc19b7d1f7d1b2fe72665a29df97b57ef85a707736560aa980fdf156e39e297",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0009.png",
+   "sha256": "66dcd7a8ef117ad73fe09100dd689838216f40d5350ca2470108ab86fcfd4a6f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0011.png",
+   "sha256": "5e3cae112805269c55422fa3178259025fb62aafcbd22695bbe0f0a263c85929",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0012.png",
+   "sha256": "82a79a25cc2326cae4bc0cf20c2f13c086acfc71b7e7fdfcb0e9df79a18b10b7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0013.png",
+   "sha256": "be922f03c578887bd2e7d42fdc320d00f522b15392813b241f69a2d8bb3dbf63",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0014.png",
+   "sha256": "378429bb4f966f02de4e96ea8d2340f39f2aa739a497d7932c3e580049f0c5d5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0015.png",
+   "sha256": "53f5550976df484897c24689d6401e4f7d346b628bd3832db00e57834551eaa5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0017.png",
+   "sha256": "2916ebbed9b24dcfd70dd703e29a900464a64eded11d932590459c37853699c1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0018.png",
+   "sha256": "5d3bfbcebf05de4e8df6119ddaa67a98596b741f0bfc7433601f2e0a3b723d4f",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0020.png",
+   "sha256": "688707573cbed07cec6e9dd08fa86c906b8272d864ece46976956e57e470fc6b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0021.png",
+   "sha256": "3c220f9120a5a66cc67bec076fc03291ba4d507a880497880cbf36fa2db7772b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0023.png",
+   "sha256": "93e2b94639271833d51c750eed510e002d5f67027ba07fae271f5e4823275ab3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0026.png",
+   "sha256": "c638ab4720a059c31dd1fd2094736366cb9a7ab5785a37d3ee74abc68967d0c3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0032.png",
+   "sha256": "f7d5aac93c4c7eea5845ae473bf8460f6e18e2aa3c2d5b4f4a7af9edf3e2ecc9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0033.png",
+   "sha256": "106995b8d5cf2fd8b4d91fef3159ec0f9390dd16796972def47b19ee581c68e1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0035.png",
+   "sha256": "fd9820fa7a0b51431ca780c072d4af5be838c130f217edfcacec2180523367a1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0037.png",
+   "sha256": "d17a36fde4128f93893be500d9b101d84a6b0e5ba5cbeb9e40d044bc77eeb88d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0041.png",
+   "sha256": "799de9e6fc1ab8cb3baf035c769a22d7160e31ad9cea9949cc24a51e56c2f72d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0043.png",
+   "sha256": "4c28eaebb44144ba8192fd020029cc78d00d7cfc3ef501bd6099c95cfda00e85",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0045.png",
+   "sha256": "33a83dd8a8ee515546486dc33b0f8c5cc94a5e039319db1178eead2f8c59ce31",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0047.png",
+   "sha256": "5e589d41e01d323d70f3d023f4c0042f42370bc26db69b73bd86846153ae1135",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0052.png",
+   "sha256": "3c16984ac6c87b665f452f2e5d99a0dbe5556819c66d444617192d9622b450ef",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0057.png",
+   "sha256": "08892513eb9b02eee34afb26845c7d8904ab75fda3f3561e12878f119e33c077",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0058.png",
+   "sha256": "6a72c04215ecb42d6c03de903e816ebabd50dbb892a0f5a5bf9d16e0a25384eb",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0060.png",
+   "sha256": "6c16b1430425811a9a50847a89b88826ba7f79af0e664715e72a34f44693545b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0061.png",
+   "sha256": "7e865433414dc019581a0fce43ef24bc152309010b268c40055f3d2e4ab58ca5",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0063.png",
+   "sha256": "0ba7ef0fe14d131f3d2899cddc1da60f91f62691ac281e488153c4967ea08c57",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0067.png",
+   "sha256": "2a0440b2cf027d681db15cf4cd4ada8545553a792eac4f150df3b6eaaf31204d",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0068.png",
+   "sha256": "9eb9c04db59098b3b66adb0aeef75589a7bb0cfb7819dd253912ba99baf42de3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0069.png",
+   "sha256": "7e087c3ad60467917f95864fa250a091f9ed28a166d44812d1fdfce3fd5021d7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0073.png",
+   "sha256": "d513f2111858577abbaa6c8b319763e8500ea5f393bb95bfce18099e28f3a4b3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0074.png",
+   "sha256": "5cbf3e2d8b66c132b8ecdff64b0ffb3b4a2e468508ce5390c4744557339580f1",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0075.png",
+   "sha256": "0de59669018e21a4c5b02f942e0cf5d35db7a6286ef06c34624239975899ecd3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0078.png",
+   "sha256": "9773a1542d06793d52e3732cce77bbe8e58ec88895a513b6400b350f58420573",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0079.png",
+   "sha256": "747da7b4daac47db019ac417362fc61452fc47f3c109c8b0baf79a588bf58ee7",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0080.png",
+   "sha256": "f8ce7b00853f21d4b66b21d98715a1fe12768c26cccb3e0d008a81c2b682541b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0082.png",
+   "sha256": "653deaeeeb91a32e8aa9a5858eda6e24f128587a3f11a8de3927d236a58823b9",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0083.png",
+   "sha256": "d28dd14228104e9736ea4ea6c7100bdc5cb7c4296646c32ab6afe663223c8783",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0086.png",
+   "sha256": "dd2b6537e6603f4438c8b1e8ffb7085289bbbee1acb61424858cc37e966a6f6b",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0087.png",
+   "sha256": "b028d4ee01a19cb633c274a0c88891a5101fce5d94479fd0e7d39d06687b4277",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0088.png",
+   "sha256": "c4f465d249e10f74e345e635019ddb4ed72500a951c707013c8eb5e46e8bc987",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0092.png",
+   "sha256": "a39f753981182bfafca9ffb45b275222e166d20a694e99e3fe5da32640c9e435",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0093.png",
+   "sha256": "52fb9e233d124d84c4dac11a3f4de2beb8bafba90752ade469194574a95c94c3",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0095.png",
+   "sha256": "52a722ffc46065bb171e338438c20f6a2209c1cbe273e619289321c60391c721",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  },
+  {
+   "path": "cord_images_png/0096.png",
+   "sha256": "bd27f1e689bab19177ba878325ab97bab06b9a5b9ce54c272d6f0bc42ee04281",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "origin": "cord_images_png"
+  }
+ ]
+}

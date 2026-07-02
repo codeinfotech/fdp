@@ -85,10 +85,15 @@ def load_eval_data(
     if not paths:
         raise SystemExit(f"No JSON files matched: {eval_jsons}")
 
+    # HARD RULE: documents in the locked benchmark are never fit on.
+    from benchmark_guard import assert_fit_pool_disjoint
+
     all_modules: set[str] = set()
     rows: list[tuple[dict[str, float], int]] = []
     for p in paths:
         data = json.loads(Path(p).read_text())
+        assert_fit_pool_disjoint(data.get("per_document", []),
+                                 context=f"fit_fusion_head({p})")
         for doc in data.get("per_document", []):
             label = 1 if doc.get("is_forged") else 0
             scores: dict[str, float] = {}

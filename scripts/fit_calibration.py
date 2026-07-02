@@ -54,10 +54,15 @@ def main() -> None:
     paths: list[str] = []
     for pat in args.eval_json:
         paths.extend(glob.glob(pat))
+    # HARD RULE: documents in the locked benchmark are never fit on.
+    from benchmark_guard import assert_fit_pool_disjoint
+
     pairs: list[tuple[float, int]] = []
     used_raw = True
     for p in paths:
         data = json.loads(Path(p).read_text())
+        assert_fit_pool_disjoint(data.get("per_document", []),
+                                 context=f"fit_calibration({p})")
         for doc in data.get("per_document", []):
             label = 1 if doc.get("is_forged") else 0
             score = doc.get("raw_soft")

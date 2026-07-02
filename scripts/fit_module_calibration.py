@@ -66,10 +66,15 @@ def fit_module_calibration(
         raise SystemExit(f"No JSON files matched: {eval_jsons}")
 
     # Collect (sub_score, is_forged) per module across all eval files.
+    # HARD RULE: documents in the locked benchmark are never fit on.
+    from benchmark_guard import assert_fit_pool_disjoint
+
     module_pairs: dict[str, list[tuple[float, int]]] = defaultdict(list)
     total_docs = 0
     for p in paths:
         data = json.loads(Path(p).read_text())
+        assert_fit_pool_disjoint(data.get("per_document", []),
+                                 context=f"fit_module_calibration({p})")
         for doc in data.get("per_document", []):
             total_docs += 1
             label = 1 if doc.get("is_forged") else 0
