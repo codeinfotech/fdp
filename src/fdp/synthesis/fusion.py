@@ -54,7 +54,41 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from fdp.synthesis.calibration import band_for, calibrate
+from fdp.synthesis.co_location import _FAMILY as _REGION_FAMILY
 from fdp.synthesis.weights import FusionConfig, load_weights
+
+# ── Correlated-family de-duplication (ROADMAP A6 / GAP #10) ─────────────────
+# The co-location hard-rule path already refuses to count two detectors of the
+# same signal family as independent corroboration (co_location._FAMILY). The
+# SOFT paths had no such de-correlation: ADQ+NADQ+BAG+ghost all read the same
+# DCT-recompression physics, so a benign editor re-save that tickles the family
+# once used to contribute three-to-four times to the aggregate (and additively
+# in the learned head). Fix: per correlated family, the family speaks ONCE,
+# with its strongest voice — among members that actually fire, only the largest
+# contribution survives; the rest are suppressed (not treated as abstentions).
+# A genuinely localized forgery is unaffected (≤1 family member firing → no
+# change) and keeps its escalation via the co-location floor, where
+# coefficient+ELA/noise counts as two independent families.
+_DEDUP_FAMILIES = {"coefficient"}
+_DEDUP_FIRE = 0.30   # same "actually fired" bar as co_location._MIN_FIRE
+
+
+def correlated_family_drops(
+    scores: dict[str, float], contribution: dict[str, float]
+) -> set[str]:
+    """Module names to suppress: for each correlated family, every firing
+    member except the one with the largest (positive) contribution."""
+    drops: set[str] = set()
+    for fam in _DEDUP_FAMILIES:
+        firing = [
+            m for m, f in _REGION_FAMILY.items()
+            if f == fam and scores.get(m, 0.0) >= _DEDUP_FIRE
+            and contribution.get(m, 0.0) > 0
+        ]
+        if len(firing) >= 2:
+            keep = max(firing, key=lambda m: contribution[m])
+            drops.update(m for m in firing if m != keep)
+    return drops
 
 
 @dataclass
@@ -93,12 +127,32 @@ def soft_aggregate(
     score_num = score_den = 0.0
     conf_num = conf_den = 0.0
     _MEANINGFUL_CONF_THRESHOLD = 0.05
+
+    # Correlated-family de-dup (A6): the family speaks once, strongest voice.
+    drops: set[str] = set()
+    if config.correlated_family_dedup:
+        scores = {m.get("module", ""): float(m.get("sub_score", 0.0)) for m in modules}
+        contrib = {
+            m.get("module", ""): (
+                config.weight_for(m.get("forgery_method", ""), m.get("module", ""))
+                * float(m.get("confidence", 0.0)) * float(m.get("sub_score", 0.0))
+            )
+            for m in modules
+        }
+        drops = correlated_family_drops(scores, contrib)
+
     for m in modules:
         w = config.weight_for(m.get("forgery_method", ""), m.get("module", ""))
         c = float(m.get("confidence", 0.0))
         s = float(m.get("sub_score", 0.0))
-        score_num += w * c * s
-        score_den += w * c
+        # A6 dedup suppresses the SCORE contribution of redundant same-family
+        # voices only. Their confidence readings are real measurements and
+        # still count toward aggregate confidence below — the §9.2 laundering
+        # push (low-confidence forced review) must not change because a
+        # redundant detector's score was capped.
+        if m.get("module", "") not in drops:
+            score_num += w * c * s
+            score_den += w * c
         # For aggregate confidence: errored modules degrade confidence;
         # successful abstentions (conf=0, no error) do not.
         if m.get("error"):

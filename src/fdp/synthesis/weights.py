@@ -87,6 +87,11 @@ class FusionConfig(BaseModel):
     use_learned_head: bool = False
     fusion_head: dict[str, float] = Field(default_factory=dict)   # module → coefficient
     fusion_head_intercept: float = 0.0
+    # ROADMAP A6: de-duplicate correlated-family signals (the DCT coefficient
+    # family: ADQ/NADQ/BAG/ghost/CAT-Net) in the soft aggregate and learned
+    # head — the family speaks once, with its strongest member. Kill switch
+    # for eval comparisons; the co-location hard-rule path is unaffected.
+    correlated_family_dedup: bool = True
 
     def weight_for(self, forgery_method: str, module: str = "") -> float:
         """Return the effective weight for a module result.

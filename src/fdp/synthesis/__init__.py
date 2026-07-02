@@ -426,6 +426,19 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         import math
         head_scores = {m.get("module", ""): float(m.get("sub_score") or 0.0)
                        for m in fusable}
+        # Correlated-family de-dup (A6), mirrored from soft_aggregate: the head
+        # sums coefficient-family terms additively (nadq+bag+catnet), so a
+        # benign whole-image re-save can stack them. Contribution here is
+        # coeff×score; only positive-coefficient members are deduped (zeroing a
+        # negative-coefficient member would RAISE risk on benign docs).
+        if config.correlated_family_dedup:
+            from fdp.synthesis.fusion import correlated_family_drops
+            head_contrib = {
+                mod: config.fusion_head.get(mod, 0.0) * score
+                for mod, score in head_scores.items()
+            }
+            for mod in correlated_family_drops(head_scores, head_contrib):
+                head_scores[mod] = 0.0
         # The head was trained on JPEG data only; for PNG-only documents all
         # JPEG coefficients map to 0 and the head collapses to σ(intercept) ≈ 0.20,
         # silencing every PNG module. Fall back to rule-based soft_aggregate instead.
