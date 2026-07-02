@@ -1,0 +1,87 @@
+# FDP Improvement Roadmap
+
+**Audit date:** 2026-07-02 · **Branch:** `phase6-7-completion`
+
+Ranked by **fraud-risk reduction ÷ effort**. Each item lists the files to touch, an acceptance criterion (a test or eval delta that proves it worked), and any dependency on the in-flight recalibration or the split-environment problem.
+
+**Dependency #0 (blocks most of Tier B/C training work): unify the environment.** No single env has torch + jpegio + pikepdf + OCR (verified). `.venv` = torch + pikepdf, no jpegio/OCR. Anaconda = jpegio + pdfplumber + pytesseract, no pikepdf/torch. Any recommendation needing both real PDF parsing and real inference in one process requires this first. *Fix:* one conda/uv env pinned with `torch`, `jpegio`, `pikepdf`, `pdfplumber`, `pytesseract`+`tesseract`, and `pdfsig`/`pngcheck` binaries. Acceptance: `pytest tests/test_classical_forensics.py` passes in the *same* env that runs `FDP_MODEL_BACKEND=mps`.
+
+---
+
+## Tier A — quick wins (< 1 day each)
+
+**A1. Restore OCR in the inference environment (unblocks image arithmetic).** *Gap #2.*
+Install PaddleOCR (or wire the Tesseract fallback that's already coded) wherever image jobs run. No code change — `content_extract.py:428-439` already degrades to `engine="none"` silently.
+*Files:* environment/deps only. *Acceptance:* an image-only receipt with a broken subtotal produces non-empty `amounts` and hits the arithmetic floor (0.6) in a new `test_arithmetic_image_ocr_path` test; today it silently produces zero amounts.
+
+**A2. Add the qty×rate row check for image inputs.** *Gap #2.*
+Populate `LineItemRow` rows from OCR word boxes for image inputs, not just pdfplumber for PDFs.
+*Files:* `pipelines/common/content_extract.py` (image branch, add row assembly from `word_bboxes`), consumed unchanged by `synthesis/arithmetic.py:138`. *Acceptance:* a JPEG invoice with qty×rate≠total flags via `check_rows` (determinate=True), not just the subset-sum fallback; new test asserting `arith.determinate` on an image.
+
+**A3. Escalate the scanned-PDF-loophole bypass to fusion.** *Gap #8 / E9.*
+Emit a low `METADATA_FLAG` ModuleResult when a page is routed via the scanned loophole (structural analysis skipped), so fusion sees "structure was bypassed" instead of inferring it.
+*Files:* `triage/router.py:252-267` (attach a flag), `synthesis/weights.yaml` (small weight). *Acceptance:* a scanned-PDF-wrapped image produces a `scanned_structural_bypass` flag in `evidence_index`; test in `test_triage.py`.
+
+**A4. Fix the dead PNG text-tamper forced-review path.** *Gap #9.*
+The PNG DocTamper forced-review trigger can never fire because it requires `weight_for>0` and the weight is 0 (`synthesis/__init__.py:207`, `weights.yaml:96`). Decouple the forced-review trigger from the soft-aggregate weight (a zero *risk* weight should not disable *routing to a human*).
+*Files:* `synthesis/__init__.py:200-239` (drop the `weight_for>0` gate for the forced-review path, or use a separate `review_eligible` flag). *Acceptance:* a PNG with a high-confidence localized DocTamper mask routes to `needs_review` even at weight 0; new test.
+
+**A5. Investigate the negative `jpeg_ghost` learned coefficient.** *Gap in trust, not coverage.*
+The head gives ghost −1.27 (firing lowers risk) — almost certainly overfit to 15 docs. Refit the head on the locked benchmark (Tier B) or drop ghost from the head until then.
+*Files:* `synthesis/fusion_head.yaml`, `scripts/fit_fusion_head.py`. *Acceptance:* no module has a sign that contradicts its physics on the locked set. *Depends on:* B1 (locked benchmark).
+
+**A6. De-correlate the JPEG coefficient family in the soft aggregate.** *Gap #10 / soft-spot #8 residual.*
+ADQ+NADQ+BAG can additively inflate a benign re-saved JPEG. Apply the same benign-double-compression downweight to ADQ/NADQ that already applies to ghost/BAG, or cap the coefficient-family contribution.
+*Files:* `pipelines/jpeg/__init__.py:120-122`. *Acceptance:* a benign double-compressed authentic JPEG stays `clear`; extend `test_jpeg_classical_low_fp_on_clean`.
+
+---
+
+## Tier B — 1–2 week items
+
+**B1. Build the locked, stratified benchmark.** *Foundational — gates every future calibration change.*
+Family × format × source strata, frozen manifest, per-stratum AUC + Pixel-F1 + recall@5%FPR. Detailed spec in `IMAGE_PIPELINE_TRAINING_PLAN.md §3.3`.
+*Files:* new `eval_results/locked_benchmark/manifest.json`, harness under `scripts/`. *Acceptance:* one command reproduces per-stratum numbers; a CI gate rejects a calibration PR that regresses recall@5%FPR. *Depends on:* #0 (unified env).
+
+**B2. Synthetic document-forgery generator.** *Feeds all retraining.*
+Programmatic erase-retype, diffusion-inpaint, copy-move, splice over real claim docs + hard negatives (benign re-save/screenshot/scan/WhatsApp). Spec in training plan §3.1.
+*Files:* new `scripts/generate_synthetic_forgeries.py`. *Acceptance:* ≥20k/20k stratified set with masks; feeds B1 and C1.
+
+**B3. Conditional (source-aware) module calibration.** *Calibration architecture fix.*
+Extend `module_calibration.yaml` keys to `{module × source_class}` (source_class already computed). Fit `catnet@scan` vs `catnet@photo` etc.
+*Files:* `synthesis/module_calibration.py` (key lookup), `module_calibration.yaml`, `scripts/fit_module_calibration.py`. *Acceptance:* a model that's usable on scans but not photos contributes on scans without raising photo FPR on the locked set. *Depends on:* B1.
+
+**B4. Split noise_residual calibration per forgery family (finish the in-flight re-fit correctly).** *In-flight WIP.*
+Keep noise_residual as a copy-move/splice specialist calibrated where it's genuinely +0.189; stop blending the hard families into one AUC-0.555 curve.
+*Files:* `synthesis/module_calibration.yaml` (the uncommitted `png.noise_residual` block), possibly a family-conditioned key. *Acceptance:* per-family recall on the locked PNG strata beats the single-curve baseline. *Depends on:* B1, and supersedes the current uncommitted change.
+
+**B5. Text-layer vs OCR-raster cross-check.** *Gap #6 / E7.*
+Compare the PDF text layer against OCR of the rendered page; a mismatch is a strong native-PDF-over-scan signal.
+*Files:* new module in `pipelines/pdf_structural/`, wire into `content_extract.py`. *Acceptance:* a PDF with an edited text layer over an unchanged raster flags; fixture test. *Depends on:* #0 (needs pikepdf + OCR together).
+
+**B6. Carry compression provenance across format shifts.** *Gap #1 / D5.*
+Detect residual 8×8 DCT periodicity in PNGs (a "JPEG-was-here" ghost) and raise a provenance flag; the physics survives a single transcode.
+*Files:* new `pipelines/png/` detector reusing `_classical` DCT machinery, `co_location.py` family entry. *Acceptance:* a JPEG-edited-then-saved-as-PNG image raises the flag; benign born-digital PNG does not.
+
+---
+
+## Tier C — research-grade
+
+**C1. Fine-tune DocTamper on the synthetic claim-forgery set.** *Highest-ROI model work.* Right tool, wrong data; restore separation on our receipts and add a doc-level calibration head so it stops saturating at 0.9. *Acceptance:* DocTamper AUC on the erase-retype stratum beats the classical baseline; head coefficient turns positive. *Depends on:* B1, B2, #0.
+
+**C2. Small diffusion-inpainting specialist.** *Gap #1 / A4 — biggest capability hole.* Build a lean (ResNet/EfficientNet-scale) diffusion-artifact classifier on the synthetic inpaint set instead of the 7B MLLM stubs — it fits the 16GB MPS budget and actually runs. *Acceptance:* real (non-stub) AIGC signal on inpainted docs; the forced-review-on-unavailable fallback can be replaced by detection. *Depends on:* B2.
+
+**C3. Stamp/seal/signature verifier.** *Gap #3 / G1.* Seal-region detection + anomaly/verification on hospital seals and signatures. *Acceptance:* a cloned/forged seal flags on a fixture set; currently zero coverage.
+
+**C4. TruFor/Noiseprint++ document-domain self-supervised adaptation.** Fine-tune the noiseprint on clean claim scans so foreign-device splices stand out. *Acceptance:* splice-stratum AUC improves without raising benign-scan FPR. *Depends on:* B1.
+
+**C5. Decide CAT-Net / IML-ViT / ManTraNet fate.** After C1–C4, retrain-or-formally-drop based on whether a fine-tune beats the classical baseline on the locked set. Today all are effectively off; don't invest before C1.
+
+---
+
+## Sequencing summary
+
+1. **Now:** #0 env unification, A1–A6 quick wins (A1/A2 close the highest-prevalence, lowest-effort gap — image number edits).
+2. **Weeks 1–2:** B1 locked benchmark (gates everything), B2 synthetic generator, then B3/B4 calibration architecture, B5/B6 the structural/laundering gaps.
+3. **Research:** C1 DocTamper fine-tune → C2 diffusion specialist → C3 seal verifier → C4 TruFor adaptation → C5 prune the dead models.
+
+The in-flight `png.noise_residual` recalibration is directionally right (honest de-inflation) but should be **superseded by B4** (per-family) rather than committed as a single blended curve. The 6 failing `test_classical_forensics.py` tests are environmental (jpegio absent in `.venv`) and are resolved by #0, not by any code fix.

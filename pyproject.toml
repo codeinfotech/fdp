@@ -47,10 +47,21 @@ dev = [
 forensic = [
     "pyexiftool>=0.5.0",
     "python-magic>=0.4.27",
+    # DCT-coefficient reads for the classical JPEG detectors (ADQ/NADQ/CAT-Net/
+    # DocTamper provenance). Builds from source (Cython + bundled libjpeg);
+    # verified on cp313 macosx-arm64. Without it the JPEG classical path
+    # degrades and 6 tests in test_classical_forensics.py fail.
+    "jpegio>=0.2.8",
 ]
+# Chosen OCR engine for the unified environment: Tesseract via pytesseract
+# (system dep: `brew install tesseract`). Decision + criteria recorded in
+# docs/audit/ENVIRONMENT.md. content_extract.py still prefers PaddleOCR when
+# importable, so installing [ocr-paddle] later requires no code change.
 ocr = [
-    "paddleocr>=2.7.0",
     "pytesseract>=0.3.10",
+]
+ocr-paddle = [
+    "paddleocr>=2.7.0",
 ]
 # Real-weights neural backend on Apple Silicon (FDP_MODEL_BACKEND=mps, §7 / Phase 6).
 # Kept optional so the default install + hermetic stub test-suite stay light and
@@ -62,6 +73,9 @@ mps = [
     "timm>=0.9.0",
     "einops>=0.7.0",
     "scipy>=1.11.0",
+    # Config reader required by the vendored CAT-Net sources under
+    # models/weights/catnet/ (pure-python, MIT).
+    "yacs>=0.1.8",
 ]
 # PDF page rasterization for the review UI (display-only — no forensic analysis).
 # `pip install -e '.[viewer]'` or just `pip install pymupdf`.
