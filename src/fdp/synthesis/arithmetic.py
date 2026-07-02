@@ -121,13 +121,19 @@ def _normalize_rows(rows: list[Any]) -> list[dict]:
                         "confidence": getattr(r, "confidence", 1.0),
                         "bbox_pdf": getattr(r, "bbox_pdf", None),
                         "width_pt": getattr(r, "width_pt", None),
-                        "height_pt": getattr(r, "height_pt", None)})
+                        "height_pt": getattr(r, "height_pt", None),
+                        "bbox_img": getattr(r, "bbox_img", None),
+                        "img_width": getattr(r, "img_width", None),
+                        "img_height": getattr(r, "img_height", None)})
         elif isinstance(r, dict) and "cells" in r:
             out.append({"cells": dict(r["cells"]), "page": int(r.get("page", 0)),
                         "confidence": float(r.get("confidence", 1.0)),
                         "bbox_pdf": r.get("bbox_pdf"),
                         "width_pt": r.get("width_pt"),
-                        "height_pt": r.get("height_pt")})
+                        "height_pt": r.get("height_pt"),
+                        "bbox_img": r.get("bbox_img"),
+                        "img_width": r.get("img_width"),
+                        "img_height": r.get("img_height")})
     return out
 
 
@@ -167,9 +173,9 @@ def check_rows(
     for r in norm_rows:
         cells, page, conf = r["cells"], r["page"], r["confidence"]
         label = (cells.get(names[0]) or "").strip() or None
-        bbox_pdf = r.get("bbox_pdf")
-        width_pt = r.get("width_pt")
-        height_pt = r.get("height_pt")
+        loc = {"bbox_pdf": r.get("bbox_pdf"), "width_pt": r.get("width_pt"),
+               "height_pt": r.get("height_pt"), "bbox_img": r.get("bbox_img"),
+               "img_width": r.get("img_width"), "img_height": r.get("img_height")}
 
         # 2. non-numeric token in a numeric column (letters = unambiguous).
         for col in numeric_cols:
@@ -179,7 +185,7 @@ def check_rows(
                     kind="nonnumeric_token", page=page, row_label=label,
                     claimed=val, expected=None,
                     check=f"non-numeric token in {col} column",
-                    bbox_pdf=bbox_pdf, width_pt=width_pt, height_pt=height_pt,
+                    **loc,
                 ), conf)
 
         # 1. row mismatch: quantity × rate ≠ total.
@@ -193,7 +199,7 @@ def check_rows(
                         kind="row_mismatch", page=page, row_label=label,
                         claimed=_fmt(t), expected=_fmt(expected),
                         check=f"{_fmt(q)} × {_fmt(ra)}",
-                        bbox_pdf=bbox_pdf, width_pt=width_pt, height_pt=height_pt,
+                        **loc,
                     ), conf)
 
         # 3. column incoherence: a negative count/price/total is impossible.
@@ -206,7 +212,7 @@ def check_rows(
                     kind="column_incoherent", page=page, row_label=label,
                     claimed=cells.get(col, ""), expected=None,
                     check=f"negative value in {col} column",
-                    bbox_pdf=bbox_pdf, width_pt=width_pt, height_pt=height_pt,
+                    **loc,
                 ), conf)
 
     # Confidence of the verdict = the LEAST confident row that produced a finding

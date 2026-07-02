@@ -62,6 +62,11 @@ class LineItemRow(BaseModel):
     bbox_pdf: list[float] | None = None  # [x0, y0, x1, y1] PDF user-space pts
     width_pt: float | None = None
     height_pt: float | None = None
+    # Pixel-space row bbox [x0, y0, x1, y1] (top-left origin) — OCR/image path
+    # counterpart of bbox_pdf; mutually exclusive with it.
+    bbox_img: list[int] | None = None
+    img_width: int | None = None
+    img_height: int | None = None
 
 
 class ExtractedContent(BaseModel):
@@ -121,8 +126,12 @@ _PADDLE_TIMEOUT_S = 60.0   # per-image hard ceiling; falls through to Tesseract 
 _PADDLE_MAX_EDGE = 1280    # downsample large images to avoid extreme OCR latency
 
 
-def _ocr_paddle(data: bytes) -> tuple[str, list[dict], int | None, int | None] | None:
-    """Returns (text, word_bboxes, img_width, img_height) or None on failure."""
+def _ocr_paddle(
+    data: bytes,
+) -> tuple[str, list[dict], int | None, int | None, list[dict]] | None:
+    """Returns (text, word_bboxes, img_width, img_height, ocr_words) or None.
+    ocr_words: same row-assembly form as `_ocr_tesseract` (paddle boxes are
+    line/phrase segments — coarser than words, still column-bucketable)."""
     import concurrent.futures
 
     try:
@@ -150,6 +159,7 @@ def _ocr_paddle(data: bytes) -> tuple[str, list[dict], int | None, int | None] |
             return None  # Tesseract fallback
     lines: list[str] = []
     bboxes: list[dict] = []
+    ocr_words: list[dict] = []
     for page in result or []:
         for entry in page or []:
             text: str = entry[1][0]
@@ -160,11 +170,25 @@ def _ocr_paddle(data: bytes) -> tuple[str, list[dict], int | None, int | None] |
             ys = [p[1] for p in quad]
             bboxes.append({"text": text, "x0": min(xs), "y0": min(ys),
                            "x1": max(xs), "y1": max(ys)})
-    return "\n".join(lines), bboxes, img_w, img_h
+            try:
+                conf = float(entry[1][1])
+            except (TypeError, ValueError, IndexError):
+                conf = 1.0
+            ocr_words.append({"text": text, "x0": float(min(xs)), "x1": float(max(xs)),
+                              "top": float(min(ys)), "bottom": float(max(ys)),
+                              "conf": conf})
+    return "\n".join(lines), bboxes, img_w, img_h, ocr_words
 
 
-def _ocr_tesseract(data: bytes) -> tuple[str, list[dict], int | None, int | None] | None:
-    """Returns (text, word_bboxes, img_width, img_height) or None on failure."""
+def _ocr_tesseract(
+    data: bytes,
+) -> tuple[str, list[dict], int | None, int | None, list[dict]] | None:
+    """Returns (text, word_bboxes, img_width, img_height, ocr_words) or None.
+
+    `ocr_words` is the full word stream in row-assembly form (pdfplumber-style
+    keys + per-word `conf` 0..1 + tesseract's native `line_id`), consumed only
+    in-process by `_image_line_item_rows` — it is never persisted (PII rule:
+    only the assembled row cells and numeric bboxes leave this module)."""
     try:
         import pytesseract
         from PIL import Image
@@ -175,6 +199,7 @@ def _ocr_tesseract(data: bytes) -> tuple[str, list[dict], int | None, int | None
         img_w, img_h = img.width, img.height
         text = pytesseract.image_to_string(img)
         bboxes: list[dict] = []
+        ocr_words: list[dict] = []
         try:
             data_dict = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT)
             for i, word in enumerate(data_dict["text"]):
@@ -186,9 +211,18 @@ def _ocr_tesseract(data: bytes) -> tuple[str, list[dict], int | None, int | None
                 h = data_dict["height"][i]
                 bboxes.append({"text": word, "x0": x, "y0": y,
                                "x1": x + w, "y1": y + h})
+                conf = float(data_dict["conf"][i])
+                ocr_words.append({
+                    "text": word, "x0": float(x), "x1": float(x + w),
+                    "top": float(y), "bottom": float(y + h),
+                    # tesseract conf is 0-100 (−1 for non-word artifacts)
+                    "conf": max(0.0, conf) / 100.0,
+                    "line_id": (data_dict["block_num"][i], data_dict["par_num"][i],
+                                data_dict["line_num"][i]),
+                })
         except Exception:
             pass
-        return text, bboxes, img_w, img_h
+        return text, bboxes, img_w, img_h, ocr_words
     except Exception:
         return None
 
@@ -220,8 +254,16 @@ def _looks_numeric(token: str) -> bool:
 
 
 def _cluster_lines(words: list[dict]) -> list[list[dict]]:
-    """Group words into physical lines by their top coordinate, each line sorted
-    left→right. pdfplumber gives a stable `top` per visual line."""
+    """Group words into physical lines. Words carrying a `line_id` (native line
+    structure from the OCR engine — tesseract's block/par/line numbering) are
+    grouped exactly by it; otherwise fall back to top-coordinate clustering
+    (pdfplumber gives a stable `top` per visual line)."""
+    if words and all("line_id" in w for w in words):
+        by_line: dict[object, list[dict]] = {}
+        for w in words:
+            by_line.setdefault(w["line_id"], []).append(w)
+        ordered = sorted(by_line.values(), key=lambda ws: min(w["top"] for w in ws))
+        return [sorted(ws, key=lambda w: w["x0"]) for ws in ordered]
     lines: list[tuple[float, list[dict]]] = []
     for w in sorted(words, key=lambda w: (round(w["top"], 1), w["x0"])):
         if lines and abs(w["top"] - lines[-1][0]) <= _LINE_TOL:
@@ -264,6 +306,7 @@ def _nearest_col(word: dict, centers: list[float]) -> int:
 def _rows_from_page(
     words: list[dict], page_index: int, confidence: float = 1.0,
     width_pt: float | None = None, height_pt: float | None = None,
+    img_width: int | None = None, img_height: int | None = None,
 ) -> list[LineItemRow]:
     """Reconstruct logical line-item rows from one page's words.
 
@@ -331,6 +374,27 @@ def _rows_from_page(
             row.width_pt = width_pt
             row.height_pt = height_pt
 
+    # OCR/image path: pixel-space bbox (top-left origin, no y-flip) + per-row
+    # confidence from the LEAST confident word in the row. Minimum, not mean:
+    # one misread digit is enough to fabricate an arithmetic violation, so the
+    # row's asserted confidence must track its weakest read — the arithmetic
+    # checker's min_confidence gate then routes doubtful rows to human review
+    # instead of asserting a hard floor (§7.3 bias: a false "arithmetic
+    # forgery" flag on a legit claim is the costliest error).
+    if img_width and img_height:
+        for row, ws in zip(rows, row_words):
+            if not ws:
+                continue
+            row.bbox_img = [round(min(w["x0"] for w in ws)),
+                            round(min(w["top"] for w in ws)),
+                            round(max(w["x1"] for w in ws)),
+                            round(max(w.get("bottom", w["top"]) for w in ws))]
+            row.img_width = img_width
+            row.img_height = img_height
+            confs = [w["conf"] for w in ws if w.get("conf") is not None]
+            if confs:
+                row.confidence = round(row.confidence * min(confs), 4)
+
     return rows
 
 
@@ -365,6 +429,25 @@ def _pdf_line_item_rows(data: bytes, page_index: int | None) -> list[LineItemRow
     except Exception:
         return []
     return rows
+
+
+def _image_line_item_rows(
+    ocr_words: list[dict], page_index: int,
+    img_width: int | None, img_height: int | None,
+) -> list[LineItemRow]:
+    """Structured rows from OCR word boxes (ROADMAP A2 — the image counterpart
+    of `_pdf_line_item_rows`). Reuses the exact same header/column/row assembly
+    (`_rows_from_page`); only the word source differs. Best-effort: any failure
+    returns [] (invariant #7)."""
+    if not ocr_words or not img_width or not img_height:
+        return []
+    try:
+        return _rows_from_page(
+            ocr_words, page_index,
+            img_width=img_width, img_height=img_height,
+        )
+    except Exception:
+        return []
 
 
 def parse_fields(text: str) -> tuple[list[str], list[str], list[str]]:
@@ -426,17 +509,22 @@ def extract_content(
             except Exception:
                 pass
         else:
+            ocr_words: list[dict] = []
             paddle_result = _ocr_paddle(data)
             if paddle_result is not None:
-                text, raw_bboxes, img_width, img_height = paddle_result
+                text, raw_bboxes, img_width, img_height, ocr_words = paddle_result
                 word_bboxes = _filter_numeric_bboxes(raw_bboxes)
                 engine = "paddleocr"
             else:
                 tess_result = _ocr_tesseract(data)
                 if tess_result is not None:
-                    text, raw_bboxes, img_width, img_height = tess_result
+                    text, raw_bboxes, img_width, img_height, ocr_words = tess_result
                     word_bboxes = _filter_numeric_bboxes(raw_bboxes)
                     engine = "tesseract"
+            # Structured line-item rows from OCR words (ROADMAP A2): feeds the
+            # same §10.2.3 arithmetic row check as the native-PDF path.
+            rows = _image_line_item_rows(
+                ocr_words, page_index or 0, img_width, img_height)
     except Exception:
         # OCR/extraction failure degrades to empty fields — never a crash (§11).
         text, engine = "", "none"
