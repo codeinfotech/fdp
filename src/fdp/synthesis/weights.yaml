@@ -94,12 +94,14 @@ module_weights:
   # synthetic copy-move eval). Method weight override "Tampered text in document PNG":0.0
   # already zeros this, but module override is explicit to prevent ambiguity.
   png.doctamper_textsleuth: 0.0
-  # Noise residual: the ONLY real discriminator on PNG receipts (forged mean 0.886,
-  # auth mean 0.697, sep = +0.189). Weight raised from 0.4 to 6.0 so the signal is
-  # not diluted by the silent-but-present methods above (chunk_metadata, recapture).
-  # Combined with the per-module isotonic calibration (module_calibration.yaml), this
-  # gives recall ≈ 80% / FPR ≈ 40% on the balanced synthetic eval (vs 100%/100% without).
-  png.noise_residual: 6.0
+  # Noise residual — B4 re-fit (module_calibration.yaml) showed the claimed
+  # +0.189 separation does not replicate on hash-clean fit-pool data (sep
+  # +0.035; isotonic curve ≈ base rate). The old 6.0 existed to keep a sharp
+  # signal from being diluted; with a base-rate curve that rationale inverts —
+  # 6.0 would amplify a non-signal into the denominator and dilute the real
+  # ones (chunk_metadata, recapture). Restored to the pre-boost 0.4 pending
+  # B2-generated foreign-device splice data.
+  png.noise_residual: 0.4
 
 # Hard rules (§10.4.1) — applied to the CALIBRATED score so the floor/ceiling
 # values keep their stated meaning in the final risk_score.

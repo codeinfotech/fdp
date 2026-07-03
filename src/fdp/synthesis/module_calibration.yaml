@@ -99,18 +99,26 @@ module_curves:
     - [0.709, 0.333]
     - [0.716, 0.519]
     - [1.000, 0.519]
-  # PNG noise_residual: the ONLY discriminating PNG module on balanced synthetic eval.
-  # Forged mean = 0.886, auth mean = 0.697, sep = +0.189.
-  # Curve fitted by isotonic regression (combined_raw.json, 20F/20A synthetic PNGs).
-  # Note: both classes saturate at 0.95 cap (print/scan noise on CORD JPEG→PNG receipts),
-  # so the 0.87-0.95 zone maps both classes equally → the fitted upper end reflects
-  # forged-only surplus at that cap (8/20 forged vs 6/20 auth → P≈0.57 there).
-  # All other PNG neural modules are excluded via module_weights=0.0 in weights.yaml.
+  # PNG noise_residual — B4 specialist re-fit (2026-07-03), FIT POOL ONLY
+  # (eval_results/fitpool_noise_residual.json, hash-verified disjoint from the
+  # locked benchmark by benchmark_guard). Fit per training-plan §4 option (a):
+  # positives restricted to the module's physics families, copy_move + splice
+  # (21F / 94A); text_edit/inpaint excluded by design (other detectors' job).
+  #
+  # The honest result is a BASE-RATE curve: raw forged mean 0.557 vs authentic
+  # 0.522 (photo-PNG receipts saturate the detector — 20% of authentics score
+  # ≥0.93), isotonic P(forged|raw) ≈ 0.16–0.21 everywhere vs base rate 0.18.
+  # The previous curve's 0.95 top was fit circularity on an earlier 20F/20A
+  # eval; it does not replicate on clean fit data. Physics agrees: a copy-move
+  # clone carries the HOST's own noise floor (no anomaly except at boundaries),
+  # and this corpus's splices transplant between same-capture-pipeline receipts.
+  # The module remains wired for the real foreign-device splice case and for
+  # mask evidence; it can no longer push saturated authentic photos to review.
+  # Superedes the stashed blended 175-doc re-fit (AUC 0.555, same conclusion).
+  # PNG copy-move/splice RECALL requires B2 data + C-tier detectors, not
+  # recalibration — see docs/audit/ROADMAP.md addendum.
   png.noise_residual:
     - [0.000, 0.000]
-    - [0.270, 0.000]
-    - [0.640, 0.400]
-    - [0.765, 0.450]
-    - [0.870, 0.800]
-    - [0.937, 0.950]
-    - [1.000, 0.950]
+    - [0.052, 0.158]
+    - [0.193, 0.207]
+    - [1.000, 0.207]

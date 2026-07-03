@@ -157,3 +157,15 @@ acted on (no re-ordering implied, but A5's priority rises):
    `weights.yaml arithmetic:`), not a scored module — a `module_curves` entry
    would be dead config. Its calibration surface is `abs_tol`/`rel_tol`/
    `min_confidence`.
+5. **B4 executed — outcome falsifies the premise (2026-07-03).** The
+   copy-move/splice specialist re-fit on hash-clean fit-pool data (21F/94A)
+   found sep +0.035 and an isotonic curve flat at base rate — the +0.189 the
+   original curve was built on was fit circularity, and the physics agrees
+   (copy-move clones carry the host's own noise floor; the corpus's splices
+   move patches between same-pipeline receipts). Landed as: base-rate curve +
+   weight 6.0→0.4. Benchmark: authentic png photo/screenshot review-FPR
+   0.29/0.38 → 0.0, text_edit|png|scan AUC 0.540→0.590, forged-PNG
+   recall@5%FPR unchanged at 0.0, JPEG untouched. B4's acceptance ("recall
+   beats the single-curve baseline") is unachievable by recalibration — PNG
+   copy-move/splice recall now depends on B2 foreign-device splice data and
+   the C-tier detectors. The stashed blended re-fit is fully superseded.
