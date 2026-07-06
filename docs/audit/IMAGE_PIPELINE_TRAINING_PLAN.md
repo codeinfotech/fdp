@@ -4,7 +4,7 @@
 
 This is the priority section: per-model verdicts, why each underperforms on *documents*, a concrete fine-tuning data plan, a locked-benchmark proposal, and calibration-architecture recommendations. All model additions cite real, obtainable weights only.
 
-Scope note on backends: the six light detectors (CAT-Net, ManTraNet, TruFor, IML-ViT, DocTamper on JPEG+PNG) have real `mps` adapters in `models/mps.py` with checkpoints on disk. SDiFL, ForgerySleuth, FakeShield, TextSleuth are `mps_capable=False` and stub-served even under `mps`. Default backend is `stub`. So "is it earning its place" is answered against the *real-weights* behaviour recorded in `weights.yaml`/`module_calibration.yaml`/`fusion_head.yaml` and the exploratory evals, not against stub output.
+Scope note on backends: the five light detectors (CAT-Net, ManTraNet, TruFor, IML-ViT, DocTamper — one adapter each, shared across JPEG+PNG pipeline entry points) have real `mps` adapters in `models/mps.py` with checkpoints on disk. SDiFL, ForgerySleuth, FakeShield, TextSleuth are `mps_capable=False` and stub-served even under `mps`. Default backend is `stub`. So "is it earning its place" is answered against the *real-weights* behaviour recorded in `weights.yaml`/`module_calibration.yaml`/`fusion_head.yaml` and the exploratory evals, not against stub output.
 
 ---
 

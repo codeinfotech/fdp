@@ -78,8 +78,9 @@ Remaining (next session, requires a GPU + weights — DO NOT do in sandbox):
   image → poll → envelope with model-produced masks/rationales.
 
 ### Phase 6 (Apple Silicon track) — `FDP_MODEL_BACKEND=mps` lean direct-PyTorch
-Real backend for Apple Silicon — runs the 6 light CNN/ViT detectors; the 3
-7B-class MLLMs fall back to the stub (16 GB budget). Plan:
+Real backend for Apple Silicon — runs the 5 light CNN/ViT detectors (CAT-Net,
+TruFor, ManTraNet, IML-ViT, DocTamper); the 3 7B-class MLLMs (SDiFL,
+ForgerySleuth, FakeShield) fall back to the stub (16 GB budget). Plan:
 `~/.claude/plans/we-re-starting-phase-7-sleepy-gray.md`.
 - [x] `[mps]` optional extra (torch/torchvision/timm/einops/scipy) + `weights_dir`
       setting + git-ignored `models/weights/`

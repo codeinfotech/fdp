@@ -35,20 +35,34 @@ Read @docs/ARCHITECTURE.md and the relevant section before writing any module.
    document content, audit every access (chain of custody).
 
 ## Model boundary (§0, §7) — the one big decision
-Two backends behind `ForensicModel`:
-- `stub` (default, `FDP_MODEL_BACKEND=stub`) — deterministic, seeded by content
-  hash, **no GPU/weights**. This is the acceptance target.
+Four backends behind `ForensicModel` (`FDP_MODEL_BACKEND=`):
+- `stub` (default) — deterministic, seeded by content hash, **no GPU/weights**.
+  This is the acceptance target.
 - `forensichub` — real weights via `scu-zjz/ForensicHub`. Do **not** download
   weights or attempt GPU inference in this environment.
+- `forensichub_4bit` — NF4-quantized seam for the 7B MLLM/SDiFL class on a
+  16 GB budget; the quantization step itself is a documented not-yet-
+  implemented raise, not a working path.
+- `mps` — direct-PyTorch adapters for five CNN/ViT models (CAT-Net, TruFor,
+  ManTraNet, IML-ViT, DocTamper) with real checkpoints on disk; runs on
+  Apple-Silicon CPU on this machine (MPS itself needs macOS 14+). The three
+  7B-class MLLMs fall back to the stub on this backend.
 **Target the stub-mode acceptance bar** (full JSON envelope, every tag
-populated, no GPU). Only touch the ForensicHub path if explicitly asked.
+populated, no GPU). Only touch the ForensicHub/mps paths if explicitly asked.
 
-## Fusion (§10.4) — rules, not a learned classifier
-Calibrated rule-based fusion. Hard rules first (valid signature → risk ceiling;
-invalid NPI → risk floor; arithmetic inconsistent → floor; cross-doc reuse →
-floor), then confidence-weighted soft aggregation, then a conservative
-calibration curve. Reason: DocForge-Bench calibration gap + auditability.
-Treat raw model scores as ranking signals, not probabilities.
+## Fusion (§10.4) — calibrated rules, with a user-authorized learned hybrid
+Calibrated rule-based fusion is the default and the hard floor: hard rules
+first (valid signature → risk ceiling; invalid NPI → risk floor; arithmetic
+inconsistent → floor; cross-doc reuse → floor; CARE-critical → floor;
+co-location → floor), then confidence-weighted soft aggregation, then a
+conservative calibration curve. Reason: DocForge-Bench calibration gap +
+auditability. Treat raw model scores as ranking signals, not probabilities.
+**Deviation (user-authorized, hybrid mode):** a learned logistic head can
+replace the soft-aggregation step for JPEG documents (`synthesis/
+fusion_head.yaml`) — all hard rules still apply unchanged; it does not
+replace the rules-based floor/ceiling stack, only the confidence-weighted
+mean. Present (with `use_learned_head=True`) only when `fusion_head.yaml`
+is committed; delete the file to revert to pure rule-based fusion.
 
 ## Forced human review (§10.5) — mandatory
 AI-inpainting-suspected (AIForge-Doc collapse zone, AUC 0.98→0.56) OR

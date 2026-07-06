@@ -131,8 +131,8 @@ hard_rules:
                                     # mismatch, policy-number↔QR inconsistency, premium
                                     # words≠figures, invalid GSTIN state code — indicates
                                     # a data-level inconsistency that pixel forensics cannot
-                                    # catch. Floor set conservatively below arithmetic_floor
-                                    # (0.6) because CARE critical rules are semantic, not
+                                    # catch. Floor set just ABOVE arithmetic_floor (0.6)
+                                    # because CARE critical rules are semantic, not
                                     # structural; a real mistake may also produce a hit.
 
 # Conservative monotone calibration curve (§10.4.3) — piecewise-linear control

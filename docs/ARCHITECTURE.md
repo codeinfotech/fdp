@@ -328,7 +328,7 @@ class ForensicModel(Protocol):
     def infer(self, image: ImageInput, ctx: InferContext) -> NeuralOutput: ...
 ```
 
-Implementations:
+Implementations (four, not two):
 
 * **`StubForensicModel`** — deterministic, seeded by the image content hash so
   tests are reproducible. Returns a plausible `sub_score`, a synthetic mask
@@ -338,6 +338,14 @@ Implementations:
   One YAML per model maps `name → ForensicHub config`. Loaded warm inside the
   GPU worker (`warmup()` at worker boot). Document the weight-download step in
   `models/WEIGHTS.md`; do not attempt to download weights in the sandbox.
+* **`ForensicHub4BitModel`** (`forensichub_4bit`) — the NF4 quantization seam
+  for the three 7B MLLMs on a 16 GB T4; `_quantize_4bit()` is a documented
+  not-yet-implemented raise, not a working path yet.
+* **`MpsForensicModel`** (`mps`) — direct-PyTorch adapters (no ForensicHub) for
+  the five CNN/ViT models with `mps_capable=True` (CAT-Net, TruFor, ManTraNet,
+  IML-ViT, DocTamper), real checkpoints on disk; the MLLM/SDiFL class falls
+  back to the stub on this backend. Runs on Apple-Silicon CPU when the MPS
+  device itself is unavailable (macOS < 14).
 
 Registry (`models/registry.py`) maps logical model names to the active backend:
 
@@ -346,8 +354,9 @@ CAT-Net, TruFor(Noiseprint++), ManTraNet, IML-ViT, DocTamper/DTD,
 SDiFL, ForgerySleuth, FakeShield, TextSleuth
 ```
 
-`FDP_MODEL_BACKEND=stub` (default) | `forensichub`. Switching backends changes
-*zero* pipeline code — only which adapter the registry returns.
+`FDP_MODEL_BACKEND=stub` (default) | `forensichub` | `forensichub_4bit` | `mps`.
+Switching backends changes *zero* pipeline code — only which adapter the
+registry returns.
 
 **Important forensic constraint enforced in code:** models that read compression
 history (CAT-Net, ELA, DocTamper on JPEG) **must receive the ORIGINAL bytes**,
@@ -439,7 +448,7 @@ to deterministic." Modules:
 |---|---|---|---|---|
 | `object_tree.py` | **Direct text/object editing** | Parse object tree; forged value appears as a new object in a later xref revision; object-level hashing flags the exact changed object + page coords | `BYTE_OBJECT_RANGE` | pikepdf, pypdf |
 | `xref_revisions.py` | **Incremental update ("save") attacks** | Count cross-reference revisions (a once-exported PDF should have 1); extract earlier revisions and diff | `REVISION_CHAIN` | pikepdf, pdfid |
-| `metadata_regex.py` | **Metadata manipulation** AND **Producer-tool identity forgery** | Timestamp cross-check (ModDate ≥ CreationDate, timezone match) + **192-regex coding-style fingerprint** of the true generator vs. the claimed Producer/Creator | `METADATA_FLAG` | regex ruleset, pikepdf |
+| `metadata_regex.py` | **Metadata manipulation** AND **Producer-tool identity forgery** | Timestamp cross-check (ModDate ≥ CreationDate, timezone match) + **coding-style fingerprint** (21 rules shipped, target 192 — see below) of the true generator vs. the claimed Producer/Creator | `METADATA_FLAG` | regex ruleset, pikepdf |
 | `signature.py` | **Digital signature bypass** | Validate signed byte range vs. current contents; cross-check which objects each revision modified relative to the signed snapshot (shadow / wrapping attacks) | `SIGNATURE_FLAG` | **pikepdf, pdfsig, pdfid** |
 | `embedded_images.py` | **Embedded image tampering**, **Print-and-rescan laundering** | **REQUIRED HANDOFF** (below) | hands off | pikepdf extract |
 
@@ -454,11 +463,14 @@ becomes identical to the image-forensics problem.** A native-looking PDF whose
 content is a rescanned forgery will pass all four structural modules; only the
 image pipelines (and cross-document hashing) can catch it.
 
-The 192-regex ruleset lives in `pipelines/pdf_structural/coding_style_rules.py`
+The coding-style ruleset lives in `pipelines/pdf_structural/coding_style_rules.py`
 as data (a list of `{pattern, generator, weight}`), seeded from the
 "Robust PDF Files Forensics Using Coding Style" approach (100% on LibreOffice/
-LaTeX, 90%+ on Word). Ship a starter subset with a TODO to expand to the full
-192; the count is a target, the mechanism is the point.
+LaTeX, 90%+ on Word). **Currently ships 21 rules** (latex, libreoffice, word,
+acrobat, ghostscript, qpdf, reportlab, skia, manual/script-editor) with an
+explicit `TODO: expand this starter subset to the full 192-rule set` in the
+module (`coding_style_rules.py:10`); the 192 count is the paper's target, the
+mechanism (weighted regex votes over raw bytes) is what's actually shipped.
 
 ### 9.2 JPEG Pipeline — Lossy Compression Forensics (neural + ELA)
 JPEG's forensic advantage is the double-quantization trace. Run on **original
@@ -576,23 +588,36 @@ Why rules over a learned meta-classifier:
 * **Deterministic signals are high-precision** and deserve to be *hard
   constraints*, not soft features a learner might dilute.
 
-Fusion logic (implement in `synthesis/fusion.py`):
-1. **Hard rules first (override soft scores):**
+Fusion logic (implemented in `synthesis/fusion.py`):
+
+**Implemented order is soft → calibrate → hard rules — a deliberate deviation
+from this section's original listing, documented in `fusion.py:14-23`.**
+Floors/ceilings are statements about the FINAL risk_score ("invalid NPI → risk
+floor 0.8" must mean the *delivered* score is ≥ 0.8); applying them before
+calibration would let the calibration curve silently pull a floored score back
+down. So hard rules apply last, to the calibrated value, not first:
+
+1. **Confidence-weighted soft aggregation** of module sub_scores:
+   `Σ wᵢ·confidenceᵢ·sub_scoreᵢ / Σ wᵢ·confidenceᵢ`. Laundered/low-quality
+   inputs carry low `confidence` and thus self-downweight (§9.2). Per-method
+   weights `wᵢ` live in config (`synthesis/weights.yaml`), tunable without code
+   change; deterministic structural methods get higher base weight than
+   degraded-precision neural ones. (User-authorized deviation: for JPEG
+   documents a learned logistic head — `synthesis/fusion_head.yaml` — can
+   replace this step; see CLAUDE.md's Fusion section.)
+2. **Calibration layer** (`synthesis/calibration.py`): map the soft aggregate
+   through a conservative monotone calibration curve fit to held-out real docs,
+   NOT to benchmark data — because of the DocForge-Bench gap, raw model scores
+   are treated as *ranking signals, not probabilities*.
+3. **Hard rules (override the calibrated score):**
    * Valid cryptographic signature, no objects changed after signing →
      authenticity strong → **risk ceiling 0.2** (still allow override by reuse).
    * Provider registry lookup fails (NPI/HFR not found) → **risk floor 0.8**.
    * Arithmetic internally inconsistent → **risk floor 0.6**.
    * Cross-document image reuse hit → **risk floor 0.7**.
-2. **Confidence-weighted soft aggregation** of remaining (mostly neural) module
-   sub_scores: `Σ wᵢ·confidenceᵢ·sub_scoreᵢ / Σ wᵢ·confidenceᵢ`. Laundered/low-
-   quality inputs carry low `confidence` and thus self-downweight (§9.2).
-   Per-method weights `wᵢ` live in config (`synthesis/weights.yaml`), tunable
-   without code change; deterministic structural methods get higher base weight
-   than degraded-precision neural ones.
-3. **Calibration layer** (`synthesis/calibration.py`): map the raw aggregate
-   through a conservative monotone calibration curve fit to held-out real docs,
-   NOT to benchmark data — because of the DocForge-Bench gap, raw model scores
-   are treated as *ranking signals, not probabilities*.
+   * (Also implemented, beyond the original listing: hostile-editor floor 0.85,
+     fully-synthetic floor 0.85, CARE-critical floor 0.65, co-location floor
+     0.7, and a bounded-learned-authority cap at τ_high — see weights.yaml.)
 4. **Decision bands:** `clear` (< τ_low), `review` (τ_low–τ_high),
    `likely_forged` (> τ_high). Thresholds in config.
 
@@ -688,7 +713,7 @@ flowchart TD
     subgraph SGPDF ["PDF Pipeline — Structural Forensics (CPU, deterministic)"]
         P1["Direct text/object editing -> object-tree parse (BYTE/OBJECT RANGE)"]
         P2["Incremental update attacks -> XREF revision count (REVISION CHAIN)"]
-        P3["Metadata manipulation + Producer-tool identity forgery -> 192-regex + timestamp (METADATA FLAG)"]
+        P3["Metadata manipulation + Producer-tool identity forgery -> coding-style regex (21 rules, target 192) + timestamp (METADATA FLAG)"]
         P4["Digital signature bypass -> pikepdf/pdfsig/pdfid (SIGNATURE FLAG)"]
         P5["Embedded image tampering + Print-and-rescan laundering -> EXTRACT + HANDOFF to image pipelines"]
     end
@@ -788,7 +813,7 @@ fdp/
 │   ├── triage/                    # Node 1 (§8): format detect, pdf classify, router
 │   ├── pipelines/
 │   │   ├── common/                # image_normalize, content_extract/OCR
-│   │   ├── pdf_structural/        # §9.1 + coding_style_rules.py (192-regex)
+│   │   ├── pdf_structural/        # §9.1 + coding_style_rules.py (21 rules, target 192)
 │   │   ├── jpeg/                  # §9.2
 │   │   └── png/                   # §9.3
 │   ├── models/                    # §7 adapter: base, stub, forensichub, registry
