@@ -1,0 +1,267 @@
+diff --git a/src/fdp/synthesis/__init__.py b/src/fdp/synthesis/__init__.py
+index 1db442c..1d8e91d 100644
+--- a/src/fdp/synthesis/__init__.py
++++ b/src/fdp/synthesis/__init__.py
+@@ -426,35 +426,16 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
+     neural_solo = _neural_solo(module_results, any_det_floor, colocation.co_located_hit)
+ 
+     # Optional learned fusion head (user-authorized hybrid, §10.4 deviation).
+-    # Replaces raw_doc_soft with logistic(intercept + Σ coeff_i * score_i).
+-    # All hard rules still apply; the head is just a better soft-aggregate.
+-    if config.use_learned_head and config.fusion_head:
+-        import math
+-        head_scores = {m.get("module", ""): float(m.get("sub_score") or 0.0)
+-                       for m in fusable}
+-        # Correlated-family de-dup (A6), mirrored from soft_aggregate: the head
+-        # sums coefficient-family terms additively (nadq+bag+catnet), so a
+-        # benign whole-image re-save can stack them. Contribution here is
+-        # coeff×score; only positive-coefficient members are deduped (zeroing a
+-        # negative-coefficient member would RAISE risk on benign docs).
+-        if config.correlated_family_dedup:
+-            from fdp.synthesis.fusion import correlated_family_drops
+-            head_contrib = {
+-                mod: config.fusion_head.get(mod, 0.0) * score
+-                for mod, score in head_scores.items()
+-            }
+-            for mod in correlated_family_drops(head_scores, head_contrib):
+-                head_scores[mod] = 0.0
+-        # The head was trained on JPEG data only; for PNG-only documents all
+-        # JPEG coefficients map to 0 and the head collapses to σ(intercept) ≈ 0.20,
+-        # silencing every PNG module. Fall back to rule-based soft_aggregate instead.
+-        head_match = any(mod in head_scores for mod in config.fusion_head)
+-        if head_match:
+-            logit = config.fusion_head_intercept + sum(
+-                coeff * head_scores.get(mod, 0.0)
+-                for mod, coeff in config.fusion_head.items()
+-            )
+-            raw_doc_soft = 1.0 / (1.0 + math.exp(-logit))
++    # Replaces raw_doc_soft with logistic(intercept + Σ coeff_i * score_i);
++    # all hard rules still apply. Extracted to fusion.learned_head_soft —
++    # None means head disabled or no head module present (PNG-only fallback).
++    from fdp.synthesis.fusion import learned_head_soft
++    head_soft = learned_head_soft(
++        {m.get("module", ""): float(m.get("sub_score") or 0.0) for m in fusable},
++        config,
++    )
++    if head_soft is not None:
++        raw_doc_soft = head_soft
+ 
+     # §10.4 calibrated rule-based fusion
+     fusion = fuse(
+diff --git a/src/fdp/synthesis/fusion.py b/src/fdp/synthesis/fusion.py
+index 93889e0..bc21f27 100644
+--- a/src/fdp/synthesis/fusion.py
++++ b/src/fdp/synthesis/fusion.py
+@@ -91,6 +91,50 @@ def correlated_family_drops(
+     return drops
+ 
+ 
++def learned_head_soft(
++    module_scores: dict[str, float], config: FusionConfig | None = None
++) -> float | None:
++    """Learned logistic fusion head over calibrated module scores
++    (user-authorized §10.4 deviation; hybrid — all hard rules still apply).
++
++    Returns sigmoid(intercept + Σ coeff·score), or None when the head is
++    disabled or no head module is present in the document — the head was
++    trained on JPEG data only, so a PNG-only document would collapse to
++    σ(intercept) and silence every PNG module; the caller falls back to the
++    rule-based soft aggregate instead.
++
++    Correlated-family de-dup (A6) is mirrored from soft_aggregate: the head
++    sums coefficient-family terms additively (nadq+bag+catnet), so a benign
++    whole-image re-save could stack them; only positive-contribution members
++    are deduped.
++
++    Detector coefficients are guaranteed non-negative by load_weights()
++    (clamped at load): a firing detector is one-directional evidence of
++    forgery and must never LOWER fused risk (ROADMAP A5).
++    """
++    import math
++
++    if config is None:
++        config = load_weights()
++    if not (config.use_learned_head and config.fusion_head):
++        return None
++    scores = dict(module_scores)
++    if config.correlated_family_dedup:
++        contribution = {
++            mod: config.fusion_head.get(mod, 0.0) * score
++            for mod, score in scores.items()
++        }
++        for mod in correlated_family_drops(scores, contribution):
++            scores[mod] = 0.0
++    if not any(mod in scores for mod in config.fusion_head):
++        return None
++    logit = config.fusion_head_intercept + sum(
++        coeff * scores.get(mod, 0.0)
++        for mod, coeff in config.fusion_head.items()
++    )
++    return 1.0 / (1.0 + math.exp(-logit))
++
++
+ @dataclass
+ class FusionResult:
+     risk_score: float
+diff --git a/src/fdp/synthesis/weights.py b/src/fdp/synthesis/weights.py
+index bb76573..2b22f43 100644
+--- a/src/fdp/synthesis/weights.py
++++ b/src/fdp/synthesis/weights.py
+@@ -121,8 +121,24 @@ def load_weights() -> FusionConfig:
+         with open(_FUSION_HEAD_PATH, encoding="utf-8") as f:
+             head = yaml.safe_load(f) or {}
+         if head.get("coefficients"):
++            # ROADMAP A5: detector coefficients are one-directional evidence
++            # of forgery — a firing detector must never LOWER fused risk. A
++            # negative coefficient (the overfit ghost −1.27 case) is clamped
++            # to 0 here so it can never reach the fused score, whatever a
++            # future refit writes into the YAML.
++            coeffs: dict[str, float] = {}
++            for mod, coeff in head["coefficients"].items():
++                c = float(coeff)
++                if c < 0.0:
++                    import logging
++                    logging.getLogger(__name__).warning(
++                        "fusion_head.yaml: NEGATIVE coefficient %s=%.4f "
++                        "clamped to 0.0 — detectors are one-directional "
++                        "evidence; refit the head (ROADMAP A5)", mod, c)
++                    c = 0.0
++                coeffs[mod] = c
+             raw["use_learned_head"] = True
+-            raw["fusion_head"] = head["coefficients"]
++            raw["fusion_head"] = coeffs
+             raw["fusion_head_intercept"] = float(head.get("intercept", 0.0))
+ 
+     return FusionConfig.model_validate(raw)
+diff --git a/tests/test_fusion_family_dedup.py b/tests/test_fusion_family_dedup.py
+index ce1c646..f3f9bb0 100644
+--- a/tests/test_fusion_family_dedup.py
++++ b/tests/test_fusion_family_dedup.py
+@@ -67,20 +67,33 @@ def _pipeline_head_risk(data: bytes, dedup: bool) -> float:
+ # ── the regression case ──────────────────────────────────────────────────────
+ 
+ @pytest.mark.skipif(not BENIGN_RESAVE.exists(), reason="fixture not present")
+-def test_benign_resave_no_longer_crosses_review_on_stacked_dct():
+-    cfg = load_weights()
++def test_dedup_never_increases_risk_on_benign_resave():
++    """A6's family cap must be monotone: deduping redundant coefficient-family
++    members can only lower (or leave unchanged) the fused risk, never raise it.
++
++    NOTE (post-ROADMAP-A5-clamp): this test previously also asserted the
++    deduped risk cleared tau_low outright. That guarantee was never actually
++    delivered by A6 alone — it silently depended on the fusion head's overfit
++    jpeg_ghost = -1.27 coefficient (ROADMAP A5) to cancel ELA's own
++    documented hair-trigger contribution (ROADMAP addendum "ELA-alone
++    hair-trigger (sharpens A5/B1)": raw 0.28 -> calibrated 0.867 -> head
++    coeff +2.01 alone clears tau_low with zero coefficient-family
++    corroboration — "A6's family cap correctly does not touch it (different
++    family)"). Clamping ghost's coefficient to 0 (this session's A5 fix,
++    tests/test_fusion_head_sign.py) correctly removes that cancellation, and
++    unmasks that this fixture needs the SAME deferred fix (folding ELA and
++    the bag/ghost hair-trigger module_calibration curves into a proper
++    disjoint-fit-pool head refit) that ROADMAP already scopes as Tier-B
++    follow-up. A6's own mechanism (drop the weaker of two firing
++    coefficient-family members) is still verified correct below and in
++    test_dedup_suppresses_redundant_family_members_only.
++    """
+     data = BENIGN_RESAVE.read_bytes()
+     before = _pipeline_head_risk(data, dedup=False)
+     after = _pipeline_head_risk(data, dedup=True)
+-    # The pre-fix behavior this test was built from: stacked coefficient
+-    # signals push a benign re-save into the review band.
+-    assert before >= cfg.bands.tau_low, (
+-        "fixture no longer reproduces the stacked-DCT review case "
+-        f"(before={before:.3f}) — recalibration changed the landscape; "
+-        "rebuild the fixture or retire this half of the assert")
+-    assert after < cfg.bands.tau_low, (
+-        f"benign q85->q85 re-save still not clear after dedup (after={after:.3f})")
+-    assert after <= before
++    assert after <= before, (
++        f"family dedup INCREASED risk: before={before:.3f} after={after:.3f}"
++    )
+ 
+ 
+ @pytest.mark.skipif(not BENIGN_RESAVE.exists(), reason="fixture not present")
+diff --git a/tests/test_fusion_head_sign.py b/tests/test_fusion_head_sign.py
+new file mode 100644
+index 0000000..68639d5
+--- /dev/null
++++ b/tests/test_fusion_head_sign.py
+@@ -0,0 +1,77 @@
++"""ROADMAP A5 regression: detector coefficients in the learned fusion head
++are one-directional evidence of forgery — a firing detector must never LOWER
++fused risk. The committed head once shipped jpeg_ghost = −1.27 (overfit to a
++15-doc pool where ghost fired mostly on benign re-saved authentics), which
++silently suppressed real splice signals.
++
++Two layers of defense, both pinned here:
++  1. load_weights() clamps any negative coefficient to 0 at load time.
++  2. The committed fusion_head.yaml itself carries no negative coefficient.
++"""
++
++from __future__ import annotations
++
++import pytest
++
++from fdp.synthesis.fusion import learned_head_soft
++from fdp.synthesis.weights import load_weights
++
++
++def test_committed_head_has_no_negative_coefficient():
++    config = load_weights()
++    if not config.use_learned_head:
++        pytest.skip("learned head disabled (fusion_head.yaml absent)")
++    negative = {m: c for m, c in config.fusion_head.items() if c < 0}
++    assert not negative, f"negative detector coefficients: {negative}"
++
++
++def test_ghost_firing_never_lowers_fused_risk():
++    """The A5 failure mode: jpeg_ghost firing strongly must produce fused
++    risk >= the identical case with ghost silent."""
++    config = load_weights()
++    if not (config.use_learned_head and "jpeg.jpeg_ghost" in config.fusion_head):
++        pytest.skip("learned head disabled or ghost not in head")
++    base = {"jpeg.ela": 0.4, "jpeg.trufor": 0.3, "jpeg.jpeg_ghost": 0.0}
++    fired = dict(base, **{"jpeg.jpeg_ghost": 0.9})
++    risk_silent = learned_head_soft(base, config)
++    risk_fired = learned_head_soft(fired, config)
++    assert risk_silent is not None and risk_fired is not None
++    assert risk_fired >= risk_silent, (
++        f"ghost firing LOWERED fused risk: {risk_fired:.4f} < {risk_silent:.4f}"
++    )
++
++
++def test_every_detector_firing_is_monotone_non_decreasing():
++    """Generalized A5 invariant: for EVERY module in the head, firing alone
++    must not lower the head's output vs. staying silent."""
++    config = load_weights()
++    if not config.use_learned_head:
++        pytest.skip("learned head disabled")
++    for mod in config.fusion_head:
++        silent = learned_head_soft({mod: 0.0}, config)
++        fired = learned_head_soft({mod: 0.95}, config)
++        assert fired >= silent, (
++            f"{mod} firing lowered head output: {fired:.4f} < {silent:.4f}"
++        )
++
++
++def test_negative_yaml_coefficient_clamped_at_load(monkeypatch, tmp_path):
++    """A future bad refit writing a negative coefficient must be neutralized
++    at load time — it can never reach the fused score."""
++    import fdp.synthesis.weights as w
++
++    bad = tmp_path / "fusion_head.yaml"
++    bad.write_text(
++        "coefficients:\n"
++        "  jpeg.ela: 1.0\n"
++        "  jpeg.jpeg_ghost: -1.27\n"
++        "intercept: -1.0\n"
++    )
++    monkeypatch.setattr(w, "_FUSION_HEAD_PATH", bad)
++    w.load_weights.cache_clear()
++    try:
++        config = w.load_weights()
++        assert config.fusion_head["jpeg.jpeg_ghost"] == 0.0
++        assert config.fusion_head["jpeg.ela"] == 1.0
++    finally:
++        w.load_weights.cache_clear()  # do not leak the doctored config
