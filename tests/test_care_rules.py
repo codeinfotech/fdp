@@ -675,3 +675,44 @@ class TestEnvelopeDegradedMarker:
         assert care.get("status") == "error"
         assert care.get("degraded") is True
         assert "NameError" in care.get("error", "")
+
+
+class TestMetaCreatorProducerMismatchBugfix:
+    """Rule 7 (meta_creator_producer_mismatch) read keys the producer check
+    never writes (`mismatch`/`fingerprint_mismatch`) — it could never fire.
+    The real signal is `coherent is False`. SCRATCH: not committed without
+    a decision on this session's checkpoint (see docs/audit item2/CARE note)."""
+
+    def _pdf_metadata_regex_module(self, *, coherent: bool, hostile: str | None = None) -> dict:
+        flag = {"field": "Producer", "claimed": "Microsoft Word",
+                "coherent": coherent, "observed": "coding-style mismatch"}
+        if hostile:
+            flag["hostile_editor"] = hostile
+        return {
+            "module": "pdf.metadata_regex",
+            "forgery_method": "Producer-tool identity forgery",
+            "pipeline": "pdf", "page_index": None,
+            "sub_score": 0.0 if coherent else 0.66, "confidence": 0.9,
+            "deterministic": True, "error": None,
+            "evidence": {"tag": "METADATA_FLAG", "metadata_flag": flag},
+        }
+
+    def test_true_mismatch_fires(self):
+        mods = [self._pdf_metadata_regex_module(coherent=False)]
+        r = _eval(_fields(), module_results=mods)
+        f = _finding(r, 7)
+        assert f is not None
+        assert f.result == "flagged"
+
+    def test_coherent_producer_passes(self):
+        mods = [self._pdf_metadata_regex_module(coherent=True)]
+        r = _eval(_fields(), module_results=mods)
+        f = _finding(r, 7)
+        assert f is not None
+        assert f.result == "passed"
+
+    def test_no_claim_is_na(self):
+        r = _eval(_fields(), module_results=[])
+        f = _finding(r, 7)
+        if f:
+            assert f.result == "na"

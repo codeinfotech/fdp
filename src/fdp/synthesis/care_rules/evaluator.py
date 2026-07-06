@@ -205,10 +205,14 @@ def _check_forensic_mapped(
     # ── Metadata relationship checks (rules 7, 9–11) ─────────────────────
     if cid == "meta_creator_producer_mismatch":
         pflag = _meta_producer_flag(module_results)
-        mismatch = pflag.get("mismatch") or pflag.get("fingerprint_mismatch")
         if pflag.get("claimed") is None:
             return _na(rule)
-        return _flag(rule, basis="Creator and Producer fields reference different tools") \
+        # BUGFIX (audit discrepancy log #14): the producer check writes
+        # `coherent`/`hostile_editor`, never `mismatch`/`fingerprint_mismatch` —
+        # this rule could never fire. `coherent is False` is the real signal.
+        mismatch = not pflag.get("coherent", True)
+        return _flag(rule, basis=pflag.get("observed")
+                     or "Creator and Producer fields reference different tools") \
             if mismatch else _pass(rule)
 
     if cid == "meta_creation_mod_date_mismatch":
