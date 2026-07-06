@@ -179,6 +179,24 @@ forced_review:
   corroborate_conf: 0.40          # corroborating module must also have this confidence
                                   # (localized finding); prevents broad low-confidence
                                   # activations from triggering false corroboration.
+  inpainting_unavailable_policy: no_sensor_class
+                                  # §10.5 / ROADMAP A4 + GAP #2. When the AI-inpainting
+                                  # (SDiFL/MLLM) class is UNAVAILABLE on this backend, a
+                                  # clean band cannot be trusted in the AIForge-Doc
+                                  # collapse zone. This picks which CLEAR-band docs to
+                                  # force-route to review (docs already in review/
+                                  # likely_forged route regardless). Measured review-
+                                  # volume impact on the locked v2 corpus (mps, SDiFL
+                                  # unavailable for all docs):
+                                  #   off             — marker only, 0% auto-routed
+                                  #   no_sensor_class — screenshots+born-digital, ~18%
+                                  #                     (catches 117+ born-digital PNG
+                                  #                     forgeries currently reading clear)
+                                  #   all_png         — ~41%
+                                  #   all_image       — ~68% ("review everything")
+                                  # Default no_sensor_class: the no-camera-sensor class
+                                  # is where AI generation is most plausible and pixel
+                                  # forensics is already N/A (PRNU/CFA downweighted).
 
 # Cross-document reuse (§10.1)
 cross_document:

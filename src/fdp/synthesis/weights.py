@@ -49,6 +49,19 @@ class ForcedReview(BaseModel):
     text_tamper_corroborate: float = 0.60  # moderate specialist fire, needs corroboration
     corroborate_other: float = 0.50      # an independent pixel detector must also fire
     corroborate_conf: float = 0.40       # corroborating module confidence gate (localized)
+    # §10.5 / ROADMAP A4 + GAP #2 — when the AI-inpainting (SDiFL/MLLM) detector
+    # class is UNAVAILABLE on the running backend, a clean-looking band cannot be
+    # trusted in the AIForge-Doc collapse zone. This policy decides which
+    # CLEAR-band documents are force-routed to human review anyway (docs already
+    # in review/likely_forged route regardless). A review-workload vs. coverage
+    # tradeoff — configurable; conservative default routes only the no-sensor
+    # class (screenshots + born-digital renders), where AI generation/inpainting
+    # is most plausible and pixel forensics is already N/A.
+    #   off              — degraded-coverage marker only, never auto-route (0% vol)
+    #   no_sensor_class  — route clear no-sensor image docs (~18% corpus on mps)
+    #   all_png          — route all clear PNG docs (~41%)
+    #   all_image        — route every clear image doc (~68%; "review everything")
+    inpainting_unavailable_policy: str = "no_sensor_class"
 
 
 class CrossDocument(BaseModel):

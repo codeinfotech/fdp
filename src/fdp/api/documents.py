@@ -238,6 +238,7 @@ def _assemble_document_result(job: JobRecord) -> DocumentResult:
         aggregate_confidence=synthesis.get("aggregate_confidence"),
         forced_review=synthesis.get("forced_review", False),
         forced_review_reason=synthesis.get("forced_review_reason"),
+        coverage=synthesis.get("coverage"),
         evidence_index=synthesis.get("evidence_index") or _build_evidence_index(job),
         audit_ref=f"audit_{job.job_id}_root",
         created_at=job.created_at,

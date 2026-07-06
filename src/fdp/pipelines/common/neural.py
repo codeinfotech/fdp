@@ -164,6 +164,10 @@ def run_neural_module(
         sub_score=output.sub_score,
         confidence=max(0.0, min(1.0, output.confidence * confidence_scale)),
         deterministic=False,
+        # Carry the capability-fallback flag through to synthesis so an
+        # unavailable inpainting-class detector reads as a coverage GAP, not a
+        # (placeholder) clean score (§10.5, ROADMAP A4 / GAP #2).
+        unavailable=output.unavailable,
         evidence=evidence,
     )
 

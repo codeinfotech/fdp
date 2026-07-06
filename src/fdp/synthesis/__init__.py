@@ -168,6 +168,68 @@ def _synthesis_module_result(true_format: str | None, verdict: dict,
     }
 
 
+# The AI-inpainting / diffusion detector class (SDiFL + the MLLM rationale
+# models). It is the ONLY coverage for AI generative fill; when it is a stub on
+# the running backend (the 7B models do not fit the mps budget), a clean band
+# sits in the AIForge-Doc collapse zone (AUC 0.98→0.56) and cannot be trusted.
+_INPAINTING_MISSING_SDIFL = "AI-inpainting / diffusion (SDiFL)"
+_INPAINTING_MISSING_MLLM = "AI-inpainting / MLLM rationale"
+_IMAGE_PIPELINES = {"jpeg", "png"}
+
+
+def _inpainting_coverage(
+    module_results: list[dict], aigc_signals: list[dict] | None
+) -> tuple[bool, list[str], bool]:
+    """Assess AI-inpainting detection coverage (§10.5, ROADMAP A4 / GAP #2).
+
+    Returns (unavailable, missing, no_sensor):
+      unavailable — the inpainting-class detector did NOT really run on any
+                    image page (SDiFL signal `available=False`, or the JPEG
+                    MLLM-rationale module ran as an unavailable stub). This is
+                    the existing unavailable-vs-zero signal semantics — a stub
+                    substituted for a missing model, NOT a real model scoring 0.
+      missing     — human-readable list of the absent detector classes.
+      no_sensor   — any image page is a screenshot / born-digital render (the
+                    no-camera-sensor class the coverage policy keys on).
+    """
+    aigc = aigc_signals or []
+    missing: list[str] = []
+    # SDiFL region signal: available=False means the backend flagged it a stub.
+    sdifl_unavailable = bool(aigc) and not any(
+        s.get("available", True) for s in aigc)
+    if sdifl_unavailable:
+        missing.append(_INPAINTING_MISSING_SDIFL)
+    # JPEG MLLM rationale carries `unavailable` through its ModuleResult.
+    mllm_unavailable = any(
+        m.get("unavailable")
+        and m.get("forgery_method") == ForgeryMethod.AI_INPAINTING
+        for m in module_results
+    )
+    if mllm_unavailable and _INPAINTING_MISSING_SDIFL not in missing:
+        missing.append(_INPAINTING_MISSING_MLLM)
+    no_sensor = any(s.get("no_sensor_class") for s in aigc)
+    return (sdifl_unavailable or mllm_unavailable), missing, no_sensor
+
+
+def _inpainting_policy_routes(
+    policy: str, no_sensor: bool, pipelines: set[str]
+) -> bool:
+    """Whether the inpainting-coverage gap should force a CLEAR-band document
+    to review under the configured policy (§10.5). Documents already in the
+    review / likely_forged band route regardless of this — this only decides
+    the clean-band case where the silent pass-through lives."""
+    images = pipelines & _IMAGE_PIPELINES
+    if policy == "off" or not images:
+        return False
+    if policy == "all_image":
+        return True
+    if policy == "all_png":
+        return "png" in pipelines
+    if policy == "no_sensor_class":
+        return no_sensor
+    return False  # unknown policy value → conservative (marker only, no route)
+
+
 def _forced_review(module_results: list[dict], aigc_signals: list[dict],
                    aggregate_confidence: float,
                    arithmetic_low_confidence: bool = False,
@@ -197,6 +259,15 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
     # hard-rule stack promotes diluted structural signals — we route to a human.
     # We do NOT raise risk_score: the clean-doc FPR is unknown and the
     # DocForge-Bench gap means a neural fire is a ranking signal, not a probability.
+    # NOTE (ROADMAP A4): the `weight_for(...) > 0` gate below is DELIBERATELY
+    # retained. It excludes the PNG text-tamper twin (png.doctamper_textsleuth,
+    # weight 0.0) from firing this path — not because of a coupling bug, but
+    # because that detector was MEASURED non-discriminative (+0.012 separation),
+    # and un-gating it force-routed 100% of live PNGs to review (commit 7fb0876).
+    # A weight-0-because-measured-non-discriminative module must not demand
+    # review on its raw score. The genuinely-unavailable capability gap (a stub
+    # substituted for a missing model) is handled separately and additively by
+    # the inpainting-coverage path below, keyed on `unavailable`, not weight.
     def _specialist_fire(threshold: float, conf_threshold: float = 0.0) -> bool:
         return any(
             m.get("module") in _TEXT_TAMPER_MODULES
@@ -238,19 +309,34 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
             "pixel detector corroborated — routed to human (two agreeing detectors)"
         )
 
-    # The diffusion detector (SDiFL) was unavailable on this backend (e.g. mps —
-    # too large for 16 GB), so we are blind in EXACTLY the AIForge-Doc collapse
-    # zone. Per §10.5 we do not trust a clean reading there: route to a human
-    # rather than let a possibly AI-generated document pass as clear.
-    aigc_unavailable = bool(aigc_signals) and not any(
-        s.get("available", True) for s in aigc_signals
-    )
-    if aigc_unavailable and not aigc_hit and risk_band != "clear":
-        reasons.append(
-            "AIGC/diffusion detector (SDiFL) unavailable on this backend — "
-            "cannot rule out AI generation (AIForge-Doc collapse zone); "
-            "routed to review"
-        )
+    # The diffusion detector (SDiFL/MLLM) was unavailable on this backend (e.g.
+    # mps — too large for 16 GB), so we are blind in EXACTLY the AIForge-Doc
+    # collapse zone. Per §10.5 we do not trust a clean reading there. Previously
+    # this only routed when band≠clear, so a clean-looking inpainted document
+    # passed SILENTLY (GAP #2 / ROADMAP A4). Now: non-clear bands still route
+    # (already elevated), and clean bands route per the configured coverage
+    # policy — force-routing the risk-relevant class rather than trusting a
+    # clean band we cannot actually stand behind.
+    inpainting_unavailable, _missing, no_sensor = _inpainting_coverage(
+        module_results, aigc_signals)
+    pipelines = {s.get("pipeline") for s in (aigc_signals or [])}
+    if inpainting_unavailable and not aigc_hit:
+        if risk_band != "clear":
+            reasons.append(
+                "AI-inpainting detector (SDiFL/MLLM) unavailable on this backend "
+                "— cannot rule out AI generation (AIForge-Doc collapse zone); "
+                "band already elevated, routed to review"
+            )
+        elif _inpainting_policy_routes(
+            _full_cfg.forced_review.inpainting_unavailable_policy,
+            no_sensor, pipelines,
+        ):
+            reasons.append(
+                "AI-inpainting detector (SDiFL/MLLM) unavailable on this backend "
+                f"— clean band not trusted for the coverage policy "
+                f"'{_full_cfg.forced_review.inpainting_unavailable_policy}' "
+                "(AIForge-Doc collapse zone); routed to review"
+            )
     if aggregate_confidence < config.low_confidence_threshold:
         reasons.append(
             f"low-confidence aggregate ({aggregate_confidence:.2f} < "
@@ -489,6 +575,25 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     status = "needs_review" if (forced or fusion.risk_band == "review") else "completed"
     completed_at = datetime.now(timezone.utc)
 
+    # Detection-coverage transparency (§10.5, ROADMAP A4 / GAP #2): if the
+    # AI-inpainting detector class was unavailable, mark the assessment degraded
+    # so a clean band is never silently trusted — even when the coverage policy
+    # did not force this particular document to review.
+    inpainting_unavailable, cov_missing, _cov_ns = _inpainting_coverage(
+        module_results, job.aigc_signals)
+    coverage = None
+    if inpainting_unavailable:
+        coverage = {
+            "degraded": True,
+            "missing": cov_missing,
+            "note": (
+                "AI-inpainting / diffusion detector class unavailable on this "
+                "backend — a clean band does NOT rule out AI generation "
+                "(AIForge-Doc collapse zone, AUC 0.98→0.56). Coverage policy: "
+                f"{config.forced_review.inpainting_unavailable_policy}."
+            ),
+        }
+
     synthesis_payload = {
         "pages": [p.model_dump(mode="json") for p in pages],
         "cross_document": cross_document,
@@ -507,6 +612,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         "aggregate_confidence": round(fusion.aggregate_confidence, 4),
         "forced_review": forced,
         "forced_review_reason": forced_reason,
+        "coverage": coverage,
         "evidence_index": _build_evidence_index(fusable, fusion.risk_score),
         "fusion": {
             "raw_soft": fusion.raw_soft,

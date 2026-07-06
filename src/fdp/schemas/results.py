@@ -53,6 +53,13 @@ class ModuleResult(BaseModel):
     deterministic: bool
     error: str | None = None
     explanation: str | None = None
+    # True when a StubForensicModel was substituted as a capability fallback
+    # (the real model is unavailable on this backend — e.g. the 7B MLLM/SDiFL
+    # class on mps). Distinct from error (the module ran cleanly, but on a stub):
+    # consumers must NOT read the placeholder sub_score as analysis, and
+    # synthesis treats an unavailable inpainting-class detector as a coverage
+    # GAP, never as a clean verdict (§10.5, ROADMAP A4 / GAP #2).
+    unavailable: bool = False
 
     @model_validator(mode="after")
     def _populate_explanation(self) -> "ModuleResult":
@@ -92,6 +99,12 @@ class DocumentResult(BaseModel):
     aggregate_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     forced_review: bool
     forced_review_reason: str | None = None
+    # Detection-coverage transparency (§10.5, ROADMAP A4 / GAP #2): when a
+    # designated detector class (e.g. AI-inpainting / SDiFL) is unavailable on
+    # the running backend, this marks the document's assessment as degraded so a
+    # clean-looking band is never silently trusted. None = full coverage.
+    # Shape: {"degraded": bool, "missing": [str], "note": str}.
+    coverage: dict | None = None
     evidence_index: dict
     audit_ref: str
     created_at: datetime

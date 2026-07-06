@@ -315,11 +315,18 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
     # record the entry — signal=None / available=False means SDiFL was
     # UNAVAILABLE on this backend (e.g. mps), which synthesis must surface
     # rather than letting the absence read as a clean document.
+    # no_sensor_class (screenshot / born-digital: no camera sensor) is the
+    # runtime signal the §10.5 inpainting-coverage policy keys on — recorded
+    # here (format-agnostic flat-block heuristic) so synthesis need not re-read
+    # the bytes. It is exactly the class where AI generation/inpainting is most
+    # plausible and pixel forensics is weakest (PRNU/CFA already N/A).
+    from fdp.pipelines.png.sensor_guard import is_no_sensor_class
     store.append_list(job_id, "aigc_signals", [{
         "page_index": entry["page_index"],
         "pipeline": pipeline,
         "signal": aigc_signal,
         "available": aigc_signal is not None,
+        "no_sensor_class": is_no_sensor_class(data),
     }])
 
     _store_page_hashes(job_id, data, entry["page_index"], entry["source_kind"])
