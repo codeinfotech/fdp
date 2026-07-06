@@ -13,7 +13,10 @@ evaluate() is the single entry point.  It:
   5. Returns CareResult.
 
 Design rules (same as arithmetic.py):
-  - Never raise: missing data → "na", not a crash (invariant #7).
+  - Never raise: missing data → "na", not a crash (invariant #7). A checker
+    that crashes anyway (a programming bug, not missing data) yields a
+    per-rule "error" finding and marks the CareResult degraded — loud in the
+    envelope, never a silent null.
   - Missing data is never a false flag: N/A preserves innocent-until-proven.
   - Pure function: no I/O, no side effects.
   - PII discipline: findings name field names and computed values only,
@@ -30,6 +33,7 @@ from typing import Any
 from fdp.pipelines.common.insurance_fields import (
     InsuranceFields,
     _GSTIN_STATE_CODES,
+    _parse_date,
     gstin_checksum_valid,
     gstin_state_code,
     words_to_number,
@@ -879,19 +883,29 @@ def evaluate(
             continue
 
         scope = rule.scope
-        if scope == "forensic_mapped":
-            finding = _check_forensic_mapped(rule, module_results, cross_doc, docinfo)
-        elif scope == "barcode":
-            finding = _check_barcode(rule, fields)
-        elif scope == "intra_doc":
-            finding = _check_intra_doc(rule, fields)
-        elif scope == "needs_reference":
-            if reference_record is not None:
-                finding = _check_needs_reference(rule, fields, reference_record)
+        try:
+            if scope == "forensic_mapped":
+                finding = _check_forensic_mapped(rule, module_results, cross_doc, docinfo)
+            elif scope == "barcode":
+                finding = _check_barcode(rule, fields)
+            elif scope == "intra_doc":
+                finding = _check_intra_doc(rule, fields)
+            elif scope == "needs_reference":
+                if reference_record is not None:
+                    finding = _check_needs_reference(rule, fields, reference_record)
+                else:
+                    finding = _na(rule, "reference_record not provided")
             else:
-                finding = _na(rule, "reference_record not provided")
-        else:
-            finding = _na(rule, f"unknown scope '{scope}'")
+                finding = _na(rule, f"unknown scope '{scope}'")
+        except Exception as exc:  # noqa: BLE001 — one buggy checker must not
+            # kill the other 62 rules; but a crash is a bug, not missing data,
+            # so it surfaces as "error", never a silent na/pass.
+            finding = CareFinding(
+                rule_id=rule.id, theme=rule.theme, feature=rule.feature,
+                overall_weightage=rule.overall_weightage,
+                result="error",
+                basis=f"checker crashed: {type(exc).__name__}: {exc}",
+            )
 
         findings.append(finding)
         if finding.result == "flagged":
@@ -909,6 +923,7 @@ def evaluate(
 
     flagged = sum(1 for f in findings if f.result == "flagged")
     na = sum(1 for f in findings if f.result == "na")
+    errored = sum(1 for f in findings if f.result == "error")
 
     return CareResult(
         score=round(score, 4),
@@ -920,6 +935,8 @@ def evaluate(
         rules_run=len(rulebook.rules),
         rules_flagged=flagged,
         rules_na=na,
+        rules_errored=errored,
+        degraded=errored > 0,
     )
 
 

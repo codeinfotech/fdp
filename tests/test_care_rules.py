@@ -562,3 +562,116 @@ class TestKIEExtractor:
     def test_empty_text_no_crash(self):
         fields = extract_insurance_fields("", {})
         assert fields is not None
+
+
+# ── Regression: _parse_date NameError silently wiped CARE (audit risk #5) ───────
+
+class TestParseDateNameErrorRegression:
+    """evaluator.py once called _parse_date without importing it; the NameError
+    escaped evaluate() and was swallowed by synthesis's blanket except, silently
+    nulling the entire CARE assessment for any reference_record that supplied
+    policy_issue_date as a string (the normal JSON case)."""
+
+    def test_string_policy_issue_date_matching_passes(self):
+        r = _eval(_fields(receipt_date=date(2024, 3, 15)),
+                  reference_record={"policy_issue_date": "15/03/2024"})
+        f = _finding(r, 45)
+        assert f is not None
+        assert f.result == "passed"
+
+    def test_string_policy_issue_date_mismatch_flags(self):
+        r = _eval(_fields(receipt_date=date(2024, 3, 20)),
+                  reference_record={"policy_issue_date": "15/03/2024"})
+        f = _finding(r, 45)
+        assert f is not None
+        assert f.result == "flagged"
+
+    def test_unparseable_string_date_is_na(self):
+        r = _eval(_fields(receipt_date=date(2024, 3, 15)),
+                  reference_record={"policy_issue_date": "not-a-date"})
+        f = _finding(r, 45)
+        assert f is not None
+        assert f.result == "na"
+
+    def test_iso_string_date_parses(self):
+        r = _eval(_fields(receipt_date=date(2024, 3, 15)),
+                  reference_record={"policy_issue_date": "2024/03/15"})
+        f = _finding(r, 45)
+        assert f is not None
+        assert f.result == "passed"
+
+
+class TestCheckerCrashSurfacesAsError:
+    """A programming bug inside one checker must surface as a per-rule 'error'
+    finding + a degraded CareResult — never kill the whole assessment, and
+    never hide as a silent pass/na (invariant #7, made loud)."""
+
+    def test_injected_nameerror_yields_error_finding(self, monkeypatch):
+        import fdp.synthesis.care_rules.evaluator as ev
+
+        def _boom(rule, fields):
+            raise NameError("injected programming error")
+
+        monkeypatch.setattr(ev, "_check_intra_doc", _boom)
+        r = _eval(_fields())
+        assert r.degraded is True
+        assert r.rules_errored > 0
+        errored = [f for f in r.findings if f.result == "error"]
+        assert errored, "expected at least one 'error' finding"
+        assert "NameError" in (errored[0].basis or "")
+
+    def test_errored_rules_do_not_score(self, monkeypatch):
+        import fdp.synthesis.care_rules.evaluator as ev
+
+        def _boom(rule, fields):
+            raise NameError("injected programming error")
+
+        monkeypatch.setattr(ev, "_check_intra_doc", _boom)
+        r = _eval(_fields())
+        # errored intra_doc rules contribute no weightage
+        intra_ids = {rule.id for rule in
+                     __import__("fdp.synthesis.care_rules.models",
+                                fromlist=["load_rulebook"]).load_rulebook().rules
+                     if rule.scope == "intra_doc"}
+        flagged_intra = [f for f in r.findings
+                        if f.rule_id in intra_ids and f.result == "flagged"]
+        assert not flagged_intra
+
+
+class TestEnvelopeDegradedMarker:
+    """When CARE evaluation itself crashes (infrastructure failure, not a
+    single checker), the envelope must carry an explicit error marker —
+    the pre-fix behavior was a silent care_assessment=None."""
+
+    def test_care_infra_crash_yields_error_marker_not_null(self, monkeypatch):
+        import io
+
+        from fastapi.testclient import TestClient
+        from PIL import Image
+
+        from fdp.api.app import app
+        from fdp.config import settings
+        from fdp.synthesis import care_rules
+
+        def _boom(**kwargs):
+            raise NameError("injected CARE infrastructure failure")
+
+        monkeypatch.setattr(care_rules, "evaluate", _boom)
+        client = TestClient(app)
+        auth = {"X-FDP-Key": settings.api_key}
+        img = Image.new("RGB", (64, 64), (120, 130, 140))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=90)
+        resp = client.post(
+            "/v1/documents", headers=auth,
+            files={"file": ("bill.jpg", buf.getvalue(),
+                            "application/octet-stream")},
+        )
+        assert resp.status_code == 202
+        job_id = resp.json()["job_id"]
+        result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
+        care = result["care_assessment"]
+        assert care is not None, "CARE crash must not be a silent null"
+        assert care.get("status") == "error"
+        assert care.get("degraded") is True
+        assert "NameError" in care.get("error", "")

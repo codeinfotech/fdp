@@ -1,7 +1,7 @@
 """
 CARE business-rules data models.
 
-CareFinding — one rule's verdict (flagged / passed / na).
+CareFinding — one rule's verdict (flagged / passed / na / error).
 CareResult  — full CARE assessment: score (%), category, all findings.
 RuleRecord  — one entry from rulebook.yaml (loaded at import time).
 """
@@ -52,7 +52,7 @@ class CareFinding(BaseModel):
     theme: str
     feature: str
     overall_weightage: float       # % contribution if this rule fires
-    result: Literal["flagged", "passed", "na"]
+    result: Literal["flagged", "passed", "na", "error"]
     claimed: str | None = None     # what the document shows
     expected: str | None = None    # what it should be
     basis: str | None = None       # human-readable explanation
@@ -68,6 +68,9 @@ class CareResult(BaseModel):
     rules_run: int = 0
     rules_flagged: int = 0
     rules_na: int = 0
+    rules_errored: int = 0
+    # True when any checker crashed: the assessment is incomplete, not clean.
+    degraded: bool = False
 
 
 __all__ = ["RuleRecord", "RulebookConfig", "load_rulebook",

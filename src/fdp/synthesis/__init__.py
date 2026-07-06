@@ -350,6 +350,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     # Fields are extracted from the same ExtractedContent the arithmetic checker
     # uses, so no extra OCR pass is needed.
     care_result: care_rules.CareResult | None = None
+    care_error: str | None = None
     try:
         import os as _os
         kie_name = _os.environ.get("FDP_KIE_ENGINE", "regex")
@@ -385,8 +386,13 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
             "critical_violations": care_result.critical_violations,
         })
     except Exception as _care_err:
-        # CARE failure must never fail the job (invariant #7).
-        store.append_audit(job_id, "synthesis.care.error", {"error": str(_care_err)})
+        # CARE failure must never fail the job (invariant #7) — but it must be
+        # loud, not a silent null: the envelope carries an explicit error
+        # marker (see care_assessment below). Per-rule checker crashes are
+        # already contained inside evaluate() as "error" findings; only
+        # infrastructure failures (rulebook load, field merge) land here.
+        care_error = f"{type(_care_err).__name__}: {_care_err}"
+        store.append_audit(job_id, "synthesis.care.error", {"error": care_error})
 
     care_critical = bool(
         care_result and care_result.critical_violations
@@ -487,7 +493,14 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         "pages": [p.model_dump(mode="json") for p in pages],
         "cross_document": cross_document,
         "fully_synthetic": synthetic,
-        "care_assessment": care_result.model_dump(mode="json") if care_result else None,
+        # None only when CARE genuinely never ran with no error; a crashed
+        # evaluation is an explicit degraded marker, never a silent null.
+        "care_assessment": (
+            care_result.model_dump(mode="json") if care_result
+            else {"status": "error", "degraded": True, "error": care_error,
+                  "findings": []} if care_error
+            else None
+        ),
         "risk_score": fusion.risk_score,
         "risk_band": fusion.risk_band,
         "raw_soft": round(fusion.raw_soft, 4),
