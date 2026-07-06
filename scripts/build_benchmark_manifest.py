@@ -53,9 +53,15 @@ SOURCES = ["born_digital", "scan", "screenshot", "photo"]
 # them would bake development contamination into the locked set. Populate the
 # PDF strata from fresh claim documents when they exist (training plan §3.1).
 EMPTY_STRATA_REASONS = {
-    "pdf": "no uncontaminated PDF corpus on disk (tests/fixtures are dev-contaminated)",
-    "jpeg/inpaint|copy_move|splice|full_synth": "no JPEG corpus for these families yet (training plan B2)",
-    "authentic jpeg scan": "FCD has no authentic negatives; JPEG authentic pool is photo-sourced",
+    "pdf": "no uncontaminated PDF corpus on disk (tests/fixtures are dev-contaminated); "
+           "b2_synthetic_claims (v2) renders images only, not native PDFs",
+    "*|*|full_synth": "full_synth is a synthesis-node verdict (registry+arithmetic+reuse), "
+                       "not a pixel forgery family any generator emits directly",
+    "*|*|born_digital where absent": "b2_synthetic_claims (v2) fills authentic+forged "
+                                      "born_digital for png/jpeg; screenshot/scan variants "
+                                      "for the 4 image families are its own scope limit "
+                                      "(only 2 of 4 rendered variants get forged per family "
+                                      "for benchmark-runtime practicality — see its docstring)",
 }
 
 
@@ -169,6 +175,21 @@ def collect(root: Path) -> list[dict]:
         entries.append(entry(root, p, "authentic", "authentic", fmt, source,
                              "benign_set", variant=variant))
 
+    # b2. b2_synthetic_claims (ROADMAP B2, v2 lock) — rendered Indian health-claim
+    #    invoices with pixel-accurate GT masks (see scripts/generate_b2_corpus.py).
+    #    Unlike every other origin here, this one carries its OWN authoritative
+    #    manifest (family/format/source/label/mask already resolved at generation
+    #    time) — read it directly instead of re-deriving from filenames.
+    b2_dir = root / "b2_synthetic_claims"
+    b2_manifest_path = b2_dir / "b2_manifest.json"
+    if b2_manifest_path.exists():
+        b2 = json.loads(b2_manifest_path.read_text())
+        for rec in b2["entries"]:
+            p = b2_dir / rec["path"]
+            mask = b2_dir / rec["mask"] if rec.get("mask") else None
+            entries.append(entry(root, p, rec["label"], rec["family"], rec["format"],
+                                 rec["source"], "b2_synthetic_claims", mask=mask))
+
     # 4/5. cord_images (JPEG) + cord_images_png — authentic CORD receipt photos.
     for p in sorted((root / "cord_images").glob("*.jpg")):
         entries.append(entry(root, p, "authentic", "authentic", "jpeg", "photo",
@@ -244,7 +265,7 @@ def main() -> int:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     common = {
-        "version": 1,
+        "version": 2,
         "created": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "dataset_root": str(root),
         "split_rule": ("sha256-int parity (even=benchmark, odd=fit_pool); "
@@ -259,9 +280,21 @@ def main() -> int:
             "lock takes effect at v1: from now on the benchmark_guard makes "
             "fitting on these hashes a hard error."
         ),
-        "changelog": ["v1: initial lock — seeded from synthetic_png_forgeries "
-                      "(175-doc mixed set), eval_fcd, benign_set, cord, "
-                      "finditagain test split"],
+        "changelog": [
+            "v1: initial lock — seeded from synthetic_png_forgeries "
+            "(175-doc mixed set), eval_fcd, benign_set, cord, "
+            "finditagain test split",
+            "v2 (ROADMAP B2): added b2_synthetic_claims — 80 freshly rendered "
+            "Indian health-claim invoices (no real claim corpus exists locally; "
+            "see scripts/b2_claim_renderer.py), forged with pixel-precise "
+            "ground-truth targeting across all 4 image forgery families x "
+            "both formats (960 new files: 320 authentic, 640 forged). Fills "
+            "the v1 jpeg/{copy_move,splice,inpaint} and several born_digital "
+            "empty strata. v1 numbers (results_baseline/after_3a/after_3b/"
+            "after_b4.json) are NOT comparable to any run against v2 — the "
+            "denominator changed, not the fusion logic under test at the "
+            "time; see results_v2_baseline.json as the new reference point.",
+        ],
     }
     manifest = dict(common, role="LOCKED BENCHMARK — never fit on these",
                     strata=strata_counts(bench), entries=bench)
