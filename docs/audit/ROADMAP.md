@@ -169,3 +169,56 @@ acted on (no re-ordering implied, but A5's priority rises):
    beats the single-curve baseline") is unachievable by recalibration — PNG
    copy-move/splice recall now depends on B2 foreign-device splice data and
    the C-tier detectors. The stashed blended re-fit is fully superseded.
+
+---
+
+## B2 delivered (2026-07-03) — generator + a first-increment real corpus
+
+Executed ROADMAP B2 against the environment's actual constraints, both
+recorded rather than worked around silently:
+
+- **No real Indian health-claim corpus exists on this machine** (verified:
+  CORD is Indonesian retail receipts, DocTamper is generic scanned docs, no
+  claim-form PDFs anywhere on disk). Built `scripts/b2_claim_renderer.py`
+  instead — synthetic-but-realistic invoices (hospital letterhead, patient/
+  claim metadata, line-item table with exact qty×rate=amount, GST, an
+  INR words-vs-figures line round-tripping through the pipeline's own
+  `words_to_number`) with PIXEL-ACCURATE ground-truth field boxes taken
+  directly from `draw.textbbox` — not OCR-guessed, since there's no real doc
+  to guess on, and exact is strictly better where available. Every rendered
+  document self-validates via `check_rows` before being used.
+- **No diffusion-inpainting tooling exists anywhere** (no `diffusers`, no
+  SD-inpaint checkpoint, in any env or cache). Deferred by design —
+  installing one means a multi-GB download for CPU-only inference on this
+  sandboxed box, the same class of action CLAUDE.md's model-boundary rule
+  already forbids for ForensicHub. `--diffusion-inpaint` raises with the
+  full rationale rather than silently omitting the flag.
+- The other three families + object-removal are real, pixel-precise upgrades
+  over `make_png_forgeries.py`'s variance-heuristic region selection
+  (`scripts/generate_b2_corpus.py`): erase-retype targets a real amount/
+  date/id box and re-renders matched font size; copy-move clones one field's
+  genuine glyphs onto another (the actual "avoid a font-mismatch tell"
+  fraud pattern); splice transplants a field from a donor document (visibly
+  carries the donor's styling — a real forensic tell); inpaint uses
+  `cv2.INPAINT_TELEA` (classical, not flood-fill-with-noise).
+- **Scale: 80 base docs → 960 new files (320 authentic / 640 forged) across
+  both formats and 4 image forgery families**, not the training plan's
+  literal ≥20k/20k — that target needs either a real large corpus (doesn't
+  exist) or a benchmark that takes hours per run (impractical for this
+  iterative workflow; FCD is already capped at 150/2000 for the same
+  reason). `--n-base` scales the generator arbitrarily; this is a first
+  increment, following the manifest's own "populate what's available, list
+  empty cells explicitly" norm rather than fabricating coverage.
+- **Locked benchmark bumped to v2** (`build_benchmark_manifest.py --force`,
+  changelog entry, zero hash overlap verified): 644 → **1126 docs**, 10 → 20
+  populated strata. `copy_move`/`splice`/`inpaint` get JPEG coverage for the
+  first time; several `born_digital` cells fill in. v1 snapshots
+  (`results_baseline/after_3a/after_3b/after_b4.json`) stay valid as a
+  frozen comparison chain for those specific changes; they are **not**
+  comparable 1:1 to any v2 run — the denominator changed. `results_v2_baseline.json`
+  is the new reference point for all future B3/B5/B6/C1+ work.
+- **Not done, flagged as a natural follow-up:** Pixel-F1 in `run_benchmark.py`
+  is still `None` — it was deferred because stub-backend masks are
+  meaningless, but B2's masks are genuine GT. Wiring predicted-mask-vs-GT
+  IoU/F1 for the b2_synthetic_claims stratum (real backend only) is real,
+  scoped, follow-on work, not attempted here to avoid further scope growth.
