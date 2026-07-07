@@ -320,6 +320,10 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
     # here (format-agnostic flat-block heuristic) so synthesis need not re-read
     # the bytes. It is exactly the class where AI generation/inpainting is most
     # plausible and pixel forensics is weakest (PRNU/CFA already N/A).
+    # source_class (ROADMAP B3): runtime source-provenance class the source-aware
+    # module calibration keys on. Computed here (bytes in hand) by the SAME helper
+    # the fit-pool collectors use, so fit and inference partition identically.
+    from fdp.pipelines.common.source_class import source_class_for
     from fdp.pipelines.png.sensor_guard import is_no_sensor_class
     store.append_list(job_id, "aigc_signals", [{
         "page_index": entry["page_index"],
@@ -327,6 +331,7 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
         "signal": aigc_signal,
         "available": aigc_signal is not None,
         "no_sensor_class": is_no_sensor_class(data),
+        "source_class": source_class_for(data, pipeline),
     }])
 
     _store_page_hashes(job_id, data, entry["page_index"], entry["source_kind"])
