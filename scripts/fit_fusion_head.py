@@ -141,13 +141,69 @@ def _fit_logistic_sgd(
     return w, b
 
 
-def fit_fusion_head(
+def _fit_logistic_nonneg(
     X: list[dict[str, float]],
     y: list[int],
     modules: list[str],
     C: float = 1.0,
 ) -> tuple[dict[str, float], float]:
-    """Fit logistic regression; use scikit-learn if available, else SGD."""
+    """L2-regularised logistic regression with a NON-NEGATIVITY constraint on
+    every detector coefficient (ROADMAP A5/B7): a firing detector is
+    one-directional evidence of forgery and must never LOWER fused risk, so a
+    negative coefficient (the ghost −1.27 compensation case) is forbidden by
+    construction rather than clamped after the fact. The intercept is free.
+
+    scipy L-BFGS-B with bounds [0, ∞) on coefficients, (-∞, ∞) on the intercept.
+    Regularisation strength mirrors sklearn's C (λ = 1/(C·N)); the intercept is
+    not penalised, matching sklearn's default.
+    """
+    import numpy as np
+    from scipy.optimize import minimize
+
+    Xarr = np.array([[xi.get(m, 0.0) for m in modules] for xi in X], dtype=float)
+    yarr = np.array(y, dtype=float)
+    n, k = Xarr.shape
+    lam = 1.0 / (C * n) if n else 1.0
+
+    def neg_log_lik(theta: np.ndarray) -> tuple[float, np.ndarray]:
+        b = theta[0]
+        w = theta[1:]
+        z = b + Xarr @ w
+        # stable log(1+exp(z))
+        log1pexp = np.logaddexp(0.0, z)
+        nll = float(np.sum(log1pexp - yarr * z))
+        nll += 0.5 * lam * float(np.sum(w * w))  # L2 on coeffs only
+        p = 1.0 / (1.0 + np.exp(-z))
+        err = p - yarr
+        grad_b = float(np.sum(err))
+        grad_w = Xarr.T @ err + lam * w
+        return nll, np.concatenate([[grad_b], grad_w])
+
+    theta0 = np.zeros(k + 1)
+    bounds = [(None, None)] + [(0.0, None)] * k  # intercept free, coeffs ≥ 0
+    res = minimize(neg_log_lik, theta0, jac=True, method="L-BFGS-B", bounds=bounds,
+                   options={"maxiter": 5000, "ftol": 1e-12, "gtol": 1e-8})
+    intercept = float(res.x[0])
+    coeffs = {m: float(res.x[1 + i]) for i, m in enumerate(modules)}
+    print("  (fitted with scipy L-BFGS-B, non-negativity-constrained coefficients)")
+    return coeffs, intercept
+
+
+def fit_fusion_head(
+    X: list[dict[str, float]],
+    y: list[int],
+    modules: list[str],
+    C: float = 1.0,
+    non_negative: bool = False,
+) -> tuple[dict[str, float], float]:
+    """Fit logistic regression.
+
+    non_negative=True (ROADMAP B7) constrains every detector coefficient to
+    [0, ∞) via scipy L-BFGS-B. Otherwise use scikit-learn if available, else
+    the SGD fallback (both unconstrained).
+    """
+    if non_negative:
+        return _fit_logistic_nonneg(X, y, modules, C=C)
     try:
         from sklearn.linear_model import LogisticRegression
         import numpy as np
@@ -172,6 +228,9 @@ def main() -> None:
     ap.add_argument("--C", type=float, default=1.0,
                     help="Inverse L2 regularisation strength (default 1.0; "
                          "lower → stronger regularisation)")
+    ap.add_argument("--non-negative", action="store_true",
+                    help="Constrain every detector coefficient to [0, inf) "
+                         "(ROADMAP A5/B7: a firing detector must never lower risk)")
     ap.add_argument("--output", type=Path,
                     default=Path("src/fdp/synthesis/fusion_head.yaml"))
     ap.add_argument("--dry-run", action="store_true",
@@ -195,7 +254,8 @@ def main() -> None:
     if n_forged == 0 or n_auth == 0:
         raise SystemExit("Need both forged and authentic examples to fit a head.")
 
-    coeffs, intercept = fit_fusion_head(X, y, modules, C=args.C)
+    coeffs, intercept = fit_fusion_head(X, y, modules, C=args.C,
+                                        non_negative=args.non_negative)
 
     # Print for auditability (the human-readable chain-of-custody story).
     print(f"\nFusion head (intercept={intercept:.4f}):")

@@ -19,3 +19,5 @@ src/fdp/models/weights/
 eval_results/*
 !eval_results/locked_benchmark/
 !eval_results/fitpool_noise_residual.json
+# B7 fit-pool raw JPEG module scores (reusable B3 input)
+!eval_results/fitpool_jpeg_modules.json
