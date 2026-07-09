@@ -1,0 +1,68 @@
+{
+  "_comment": "Fill this out completely and ship it as spec.json alongside every checkpoint release asset (tag doctamper-v1, doctamper-v2, ...). Aryan will not integrate a checkpoint missing any field here. See training/CLAUDE.md rule 4.",
+
+  "model": "DocTamper/DTD",
+  "checkpoint_file": "checkpoint.pth",
+  "base_checkpoint": "dtd_doctamper.pth (qcf-568/DocTamper CVPR2023 stock weights, ~257MB)",
+
+  "architecture": {
+    "backbone": "seg_dtd (Swin-T + Frequency Perception Head, from qcf-568/DocTamper models/dtd.py)",
+    "heads": [
+      "seg head (dice/focal, 2-class softmax, unchanged from stock)",
+      "REPLACE/DESCRIBE: document-level BCE head — name the added module, its input (which feature map / pooling), output shape, and how it's combined with the seg head at inference if at all"
+    ],
+    "state_dict_format": "DataParallel-prefixed ('module.xxx') or bare? (the FDP adapter strips 'module.' automatically either way, but state it)"
+  },
+
+  "preprocessing": {
+    "_comment": "Must match src/fdp/models/mps.py DocTamperAdapter.infer exactly, or document every delta explicitly below.",
+    "tile_size": 256,
+    "tile_stride": 128,
+    "max_long_edge": 640,
+    "rgb_normalize_mean": [0.485, 0.456, 0.406],
+    "rgb_normalize_std": [0.229, 0.224, 0.225],
+    "dct_source": "original JPEG bytes only, via jpegio (crash-isolated subprocess) -- never re-encoded",
+    "dct_clip_range": [0, 20],
+    "dct_dtype": "float32, abs(coef), same H x W as image (pixel-space, not 8x8-block-space)",
+    "quant_table_clip_range": [0, 63],
+    "quant_table_dtype": "int64, 8x8",
+    "png_input_handling": "DocTamper is a JPEG-DCT model; if this checkpoint was also trained on PNG (zero DCT map), state so explicitly -- the stock adapter zero-fills DCT for non-JPEG inputs",
+    "deltas_from_stock_adapter": "list any preprocessing your training pipeline does differently, with justification -- an unlisted delta here is the #1 way a checkpoint underperforms at inference time relative to its reported val numbers"
+  },
+
+  "training_data": {
+    "corpus_sources": [
+      "e.g. b2_synthetic_claims fit-pool subset, DocTamper public 170k, ..."
+    ],
+    "n_train_files": 0,
+    "n_val_files": 0,
+    "seed": 0,
+    "augmentations": [],
+    "train_manifest_sha256_file": "train_manifest.sha256 (part of the checkpoint release bundle)",
+    "blocklist_checked": true,
+    "blocklist_check_command": "python training/kit/check_blocklist.py --manifest <path>",
+    "blocklist_check_result": "OK: all N training document(s) are disjoint from the locked benchmark."
+  },
+
+  "training_config": {
+    "epochs": 0,
+    "batch_size": 0,
+    "grad_accumulation_steps": 0,
+    "crop_size": [256, 256],
+    "amp": true,
+    "optimizer": "",
+    "learning_rate": 0,
+    "lr_schedule": "",
+    "loss": "dice + focal (seg head) + ? (doc-level BCE head, if added -- state the weighting between losses)",
+    "hardware": "RTX 4060, 8GB VRAM",
+    "wall_clock_time": "",
+    "config_file": "config.yaml (part of the checkpoint release bundle -- full hyperparameter dump, not just this summary)"
+  },
+
+  "val_metrics_file": "val_metrics.json (part of the checkpoint release bundle -- see training/kit/eval_protocol.md for the required shape: overall + by_family + by_format + by_source AUC, computed on the fit-pool split ONLY, never the locked benchmark)",
+
+  "known_limitations": "Anything you already know doesn't work well (e.g. a stratum it's still weak on, a format it wasn't trained on, an FPR concern on a specific benign-transformation type) -- Aryan's calibration fit and weights.yaml decision need this, not just the headline AUC.",
+
+  "release_tag": "doctamper-v1",
+  "date": ""
+}
