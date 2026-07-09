@@ -64,12 +64,16 @@ def main() -> int:
             mods.extend(neural)
         except Exception as exc:  # pragma: no cover
             print(f"  neural fail {e['path']}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        from fdp.pipelines.common.source_class import source_class_for
         per_document.append({
             "filename": Path(e["path"]).name,
             "sha256": e["sha256"],
             "is_forged": e["label"] == "forged",
             "family": e["family"],
             "source": e["source"],
+            # Runtime source class (ROADMAP B3) — the SAME helper synthesis uses,
+            # so per-source curves are fit on exactly the partition they serve.
+            "source_class": source_class_for(data, "jpeg"),
             "modules": [{
                 "module": m.module,
                 "sub_score": m.sub_score,

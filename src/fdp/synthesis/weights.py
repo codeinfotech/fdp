@@ -94,6 +94,13 @@ class FusionConfig(BaseModel):
     # Per-module calibration: module_key → [[raw, calibrated], ...] control points.
     # Populated from module_calibration.yaml; empty dict = identity (no-op).
     module_calibration: dict[str, list[list[float]]] = Field(default_factory=dict)
+    # ROADMAP B3 source-conditioned calibration: source_class → {module → curve}.
+    # Looked up BEFORE module_calibration (most-specific first); falls back to the
+    # global curve when a (source_class, module) pair has no source-specific curve.
+    # Empty = pure global calibration (byte-identical to pre-B3 behaviour).
+    source_module_calibration: dict[str, dict[str, list[list[float]]]] = Field(
+        default_factory=dict
+    )
     # Learned fusion head: per-module coefficients for a logistic soft-aggregate
     # alternative. Empty = disabled (use confidence-weighted rule-based aggregate).
     # DEVIATION from §10.4 (user-authorized, hybrid mode keeps all hard rules).
@@ -128,6 +135,7 @@ def load_weights() -> FusionConfig:
         with open(_MODULE_CAL_PATH, encoding="utf-8") as f:
             cal = yaml.safe_load(f) or {}
         raw["module_calibration"] = cal.get("module_curves", {})
+        raw["source_module_calibration"] = cal.get("source_curves", {})
 
     # Merge optional learned fusion head (fusion_head.yaml).
     if _FUSION_HEAD_PATH.exists():

@@ -45,20 +45,41 @@ def _interp(x: float, points: list[list[float]]) -> float:
 def apply_module_calibration(
     modules: list[dict],
     calibration: dict[str, list[list[float]]] | None,
+    source_curves: dict[str, dict[str, list[list[float]]]] | None = None,
+    page_source_class: dict[int | None, str | None] | None = None,
 ) -> list[dict]:
     """Return a copy of modules with sub_scores remapped through per-module curves.
 
-    If calibration is None or a module has no curve, its sub_score passes through
-    unchanged — this is the identity / no-op behaviour that keeps existing tests
-    green and is the default when no module_calibration.yaml is configured.
+    Curve selection per module, most-specific first (ROADMAP B3):
+      1. `source_curves[source_class][module]` — the source-conditioned curve,
+         when the module's page has a runtime source_class and one is fitted for
+         that (source_class, module) pair.
+      2. `calibration[module]` — the global per-module curve (pre-B3 behaviour).
+      3. identity — sub_score passes through unchanged.
+
+    `page_source_class` maps a module's `page_index` to the runtime source class
+    (see pipelines/common/source_class.py). A module whose page has no source
+    class (PDF-structural pages, triage flags, unknown formats) falls straight
+    through to the global curve, so this is ADDITIVE: with `source_curves` empty
+    or absent, output is byte-identical to the pre-B3 global-only path.
     """
-    if not calibration:
+    if not calibration and not source_curves:
         return modules
+
+    calibration = calibration or {}
+    source_curves = source_curves or {}
+    page_source_class = page_source_class or {}
 
     out: list[dict] = []
     for m in modules:
         name = m.get("module", "")
-        curve = calibration.get(name)
+        curve = None
+        if source_curves:
+            src = page_source_class.get(m.get("page_index"))
+            if src is not None:
+                curve = source_curves.get(src, {}).get(name)
+        if curve is None:
+            curve = calibration.get(name)
         if curve is None:
             out.append(m)
         else:

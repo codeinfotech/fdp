@@ -74,16 +74,24 @@ def _neural_solo(module_results: list[dict], any_deterministic_floor: bool,
 def _calibrate_modules(
     modules: list[dict],
     config: "FusionConfig",
+    page_source_class: dict | None = None,
 ) -> list[dict]:
     """Apply per-module isotonic calibration then optionally run the learned head.
 
     Returns a new list of module dicts with updated sub_scores. When no
     calibration or head is configured this is a zero-overhead identity pass.
+
+    `page_source_class` (page_index → runtime source_class, ROADMAP B3) selects a
+    source-conditioned curve before the global one; None/empty = global-only.
     """
     from fdp.synthesis.module_calibration import apply_module_calibration
     from fdp.synthesis.weights import FusionConfig as _FC
 
-    calibrated = apply_module_calibration(modules, config.module_calibration)
+    calibrated = apply_module_calibration(
+        modules, config.module_calibration,
+        source_curves=config.source_module_calibration,
+        page_source_class=page_source_class,
+    )
 
     if not config.use_learned_head or not config.fusion_head:
         return calibrated
@@ -423,7 +431,15 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
     # Per-module calibration: remap sub_scores through P(forged|score) curves
     # fitted by scripts/fit_module_calibration.py on real eval data. Default
     # is identity (no-op) when module_calibration.yaml is absent.
-    fusable = _calibrate_modules(fusable_raw, config)
+    # page_source_class (ROADMAP B3) is the runtime source class per image page,
+    # persisted into aigc_signals by the pipeline; it selects a source-conditioned
+    # calibration curve when one exists. Empty → global-only (pre-B3 behaviour).
+    page_source_class = {
+        s.get("page_index"): s.get("source_class")
+        for s in (job.aigc_signals or [])
+        if s.get("source_class") is not None
+    }
+    fusable = _calibrate_modules(fusable_raw, config, page_source_class)
 
     # §10.3 per-page rollup (worst-case escalation)
     pages = rollup.build_pages(fusable, job.routing_plan, config)
