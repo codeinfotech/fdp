@@ -42,6 +42,11 @@ dev = [
     "pytest-asyncio>=0.23.0",
     "ruff>=0.4.0",
     "mypy>=1.10.0",
+    # Real PKCS#7/CMS PDF signing to build the ROADMAP B10 signed-PDF test
+    # fixtures (tests/fixture_builders.py: build_signed_pdf/build_shadow_attack_pdf).
+    # Not imported by src/ — signature.py only *validates* signatures (via the
+    # pdfsig binary); nothing in the pipeline signs PDFs.
+    "pyhanko>=0.21.0",
 ]
 forensic = [
     "pyexiftool>=0.5.0",

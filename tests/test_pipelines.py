@@ -12,6 +12,7 @@ guard over every emitted result, and the API flow surfacing it all.
 from __future__ import annotations
 
 import io
+import shutil
 
 import pytest
 from PIL import Image
@@ -58,6 +59,9 @@ from tests.fixture_builders import (
     build_localized_edit_pdf,
     build_mixed_font_pdf,
     build_orphaned_font_pdf,
+    build_png_time_incoherence_only,
+    build_shadow_attack_pdf,
+    build_signed_pdf,
     build_suspicious_png,
     build_tampered_jpeg,
     build_tiny_jpeg,
@@ -67,6 +71,16 @@ from tests.fixture_builders import (
 @pytest.fixture(scope="module")
 def edited_pdf() -> bytes:
     return build_edited_pdf()
+
+
+@pytest.fixture(scope="module")
+def signed_pdf() -> bytes:
+    return build_signed_pdf()
+
+
+@pytest.fixture(scope="module")
+def shadow_attack_pdf() -> bytes:
+    return build_shadow_attack_pdf()
 
 
 @pytest.fixture(scope="module")
@@ -219,6 +233,49 @@ def test_signature_module_reports_unsigned(edited_pdf):
     flag = result.evidence.signature_flag
     assert flag == {"signed": False, "valid": False, "changed_after_sign": False}
     assert result.sub_score == 0.0
+
+
+def test_signature_module_validates_real_signed_pdf(signed_pdf):
+    """ROADMAP B10: a genuinely (pyhanko-)signed, untouched PDF validates."""
+    results, _ = run_pdf_structural(signed_pdf, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.signature")
+    flag = result.evidence.signature_flag
+    assert flag["signed"] is True
+    assert flag["valid"] is True
+    assert flag["changed_after_sign"] is False
+    assert result.sub_score == 0.0
+
+
+def test_signature_module_flags_shadow_attack(shadow_attack_pdf):
+    """ROADMAP B10: bytes appended after the signed /ByteRange (a genuine
+    incremental update, unsigned) must read valid=False, changed_after_sign=True
+    — the shadow-attack shape, regardless of whether pdfsig is installed."""
+    results, _ = run_pdf_structural(shadow_attack_pdf, 0, document_level=True)
+    (result,) = _by_module(results, "pdf.signature")
+    flag = result.evidence.signature_flag
+    assert flag["signed"] is True
+    assert flag["changed_after_sign"] is True
+    assert flag["valid"] is False
+    assert result.sub_score == 0.9
+
+
+@pytest.mark.skipif(shutil.which("pdfsig") is None, reason="pdfsig (poppler) not installed")
+def test_signature_module_uses_real_pdfsig_when_installed(signed_pdf, shadow_attack_pdf):
+    """ROADMAP B10 acceptance: with the real pdfsig binary present, validation
+    actually runs cryptographically (not the structural fallback) — confidence
+    rises to 0.99, and validation reads "cryptographic (pdfsig)" for both the
+    valid case and the shadow-attack case."""
+    signed_results, _ = run_pdf_structural(signed_pdf, 0, document_level=True)
+    (signed_result,) = _by_module(signed_results, "pdf.signature")
+    signed_flag = signed_result.evidence.signature_flag
+    assert "cryptographic" in signed_flag["validation"]
+    assert signed_result.confidence == 0.99
+
+    shadow_results, _ = run_pdf_structural(shadow_attack_pdf, 0, document_level=True)
+    (shadow_result,) = _by_module(shadow_results, "pdf.signature")
+    shadow_flag = shadow_result.evidence.signature_flag
+    assert "cryptographic" in shadow_flag["validation"]
+    assert shadow_result.confidence == 0.99
 
 
 def test_module_error_never_fails_the_pipeline():
@@ -883,6 +940,32 @@ def test_png_crc_corruption_detected(suspicious_png, ctx):
     assert result.sub_score >= 0.6
 
 
+def test_png_time_incoherence_alone_does_not_floor(ctx):
+    """ROADMAP B9: a lone Creation-Time-vs-tIME incoherence (no editor
+    Software claim, no structural chunk damage) is a benign-repackaging
+    artifact, not a corroborated forgery signal — it must NOT score the 0.6
+    floor. The finding is still recorded (visible to the investigator)."""
+    result = _chunk_of(run_png_cpu(build_png_time_incoherence_only(), ctx))
+    flag = result.evidence.metadata_flag
+    assert flag["coherent"] is False
+    assert "Creation Time" in flag["observed"]
+    assert result.sub_score < 0.6
+
+
+def test_png_time_incoherence_with_structural_damage_floors(ctx):
+    """Converse of the above: the SAME lone time-incoherence corroborated by
+    structural chunk damage (CRC mismatch) does score 0.6 — two independent
+    signals reinforcing each other, not one heuristic misfiring alone."""
+    corrupted = bytearray(build_png_time_incoherence_only())
+    offset = corrupted.find(b"scanned by")  # unrelated chunk — leaves the
+    corrupted[offset] ^= 0xFF               # tIME/Creation-Time bytes intact
+    result = _chunk_of(run_png_cpu(bytes(corrupted), ctx))
+    flag = result.evidence.metadata_flag
+    assert "CRC mismatch" in flag["observed"]
+    assert "Creation Time" in flag["observed"]
+    assert result.sub_score >= 0.6
+
+
 # ---------------------------------------------------------------------------
 # Shared: perceptual hashing (§10.1) + content extraction (§10.2)
 # ---------------------------------------------------------------------------
@@ -998,6 +1081,21 @@ def test_api_edited_pdf_full_structural_evidence(client, auth, edited_pdf):
     audit = client.get(f"/v1/documents/{job_id}/audit", headers=auth).json()
     events = {e["event_type"] for e in audit["events"]}
     assert "pipeline.pdf.module" in events
+
+
+def test_api_signed_pdf_signature_evidence(client, auth, signed_pdf, shadow_attack_pdf):
+    """ROADMAP B10 stub-mode acceptance demo: a validly-signed PDF and a
+    shadow-attack-tampered PDF each produce correct SIGNATURE_FLAG evidence
+    in the full document envelope."""
+    job_id = _post(client, auth, signed_pdf, "signed.pdf")
+    result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
+    sig_flags = result["evidence_index"]["SIGNATURE_FLAG"]
+    assert any(f["valid"] is True and f["changed_after_sign"] is False for f in sig_flags)
+
+    job_id2 = _post(client, auth, shadow_attack_pdf, "shadow.pdf")
+    result2 = client.get(f"/v1/documents/{job_id2}", headers=auth).json()
+    sig_flags2 = result2["evidence_index"]["SIGNATURE_FLAG"]
+    assert any(f["changed_after_sign"] is True and f["valid"] is False for f in sig_flags2)
 
 
 def test_api_tampered_jpeg_yields_ela_mask(client, auth, tampered_jpeg):
