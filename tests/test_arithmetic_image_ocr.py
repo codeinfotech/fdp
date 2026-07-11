@@ -156,15 +156,6 @@ def test_high_confidence_ocr_mismatch_floors():
     assert any("arithmetic" in r for r in fusion.applied_rules)
 
 
-def test_ocr_extraction_populates_amounts_confidence(broken_extract):
-    """ROADMAP B8: the OCR path must produce a numeric amounts_confidence
-    signal (min conf over numeric tokens actually read) — the input the
-    flat-amounts fallback's confidence gate depends on."""
-    c = broken_extract
-    assert c.amounts_confidence is not None
-    assert 0.0 <= c.amounts_confidence <= 1.0
-
-
 def test_ocr_amount_tokens_are_high_value_tokens(broken_extract):
     """Co-location wiring: OCR'd amount tokens register as high-value tokens
     for region-hit escalation (semantic gating input)."""

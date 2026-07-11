@@ -72,10 +72,6 @@ class Arithmetic(BaseModel):
     abs_tol: float = 0.01
     rel_tol: float = 0.01
     min_confidence: float = 0.50
-    # ROADMAP B8: the flat-amounts fallback's low-confidence downgrade also
-    # requires a minimum duplicate-amounts ratio — see weights.yaml for the
-    # fit-pool measurement behind this value.
-    duplicate_ratio_threshold: float = 0.30
 
 
 class FusionConfig(BaseModel):

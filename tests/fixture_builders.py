@@ -7,14 +7,6 @@ files, not synthesized envelopes, so every detector reads genuine signal.
   second xref revision, post-save objects, ModDate < CreationDate with a
   timezone mismatch, and a Producer claim ("Microsoft Word") that contradicts
   the file's qpdf-style coding fingerprint.
-- build_signed_pdf / build_shadow_attack_pdf (ROADMAP B10): sample.pdf REALLY
-  signed via pyhanko with a throwaway self-signed cert, so pdfsig recognizes
-  and cryptographically validates it — not a synthesized /Contents blob. The
-  shadow variant appends a genuine incremental update AFTER the signed
-  /ByteRange without re-signing: the crypto digest still validates (nothing
-  inside the hashed range changed) but signature.py's structural
-  changed_after_sign check catches the appended bytes — the actual
-  shadow-attack shape.
 - build_tampered_jpeg: localized pixel edit of sample.jpg + re-save — the
   exact double-compression situation ELA reads.
 - build_suspicious_png: sample.png re-written with editor Software claim and
@@ -23,21 +15,13 @@ files, not synthesized envelopes, so every detector reads genuine signal.
 
 from __future__ import annotations
 
-import datetime
 import io
 import struct
-import tempfile
 import zlib
 from pathlib import Path
 
 import pikepdf
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import NameOID
 from PIL import Image
-from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
-from pyhanko.sign import signers
 from pypdf import PdfWriter
 from pypdf.annotations import FreeText
 
@@ -59,78 +43,6 @@ def build_edited_pdf() -> bytes:
         "/CreationDate": "D:20260601120000+05'30'",
         "/ModDate": "D:20260520100000Z",
     })
-    out = io.BytesIO()
-    writer.write(out)
-    return out.getvalue()
-
-
-def _throwaway_signing_identity() -> tuple[bytes, bytes]:
-    """Fresh self-signed RSA key + cert, generated in-memory (never persisted).
-
-    pdfsig's "Signature Validation: Signature is Valid" line — what
-    signature.py's _pdfsig_validates greps for — is a pure digest check,
-    independent of the separate "Certificate Validation" trust-chain line
-    pdfsig also prints. A throwaway self-signed cert is sufficient to
-    exercise the cryptographic-digest code path (ROADMAP B10).
-    """
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "FDP Test Signer")])
-    cert = (
-        x509.CertificateBuilder()
-        .subject_name(name).issuer_name(name)
-        .public_key(key.public_key())
-        .serial_number(x509.random_serial_number())
-        .not_valid_before(datetime.datetime.now(datetime.timezone.utc))
-        .not_valid_after(
-            datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=3650))
-        .sign(key, hashes.SHA256())
-    )
-    key_pem = key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.TraditionalOpenSSL,
-        encryption_algorithm=serialization.NoEncryption(),
-    )
-    return key_pem, cert.public_bytes(serialization.Encoding.PEM)
-
-
-def build_signed_pdf() -> bytes:
-    """sample.pdf, genuinely signed with a throwaway self-signed cert.
-
-    A REAL PKCS#7/CMS signature via pyhanko — not a synthesized /Contents
-    blob — so pdfsig recognizes and validates it (ROADMAP B10). Exercises
-    signature.py's cryptographic path end to end: /ByteRange geometry is
-    correct, changed_after_sign is False, and _pdfsig_validates() returns
-    True via a real "Signature is Valid" from the pdfsig binary.
-    """
-    key_pem, cert_pem = _throwaway_signing_identity()
-    with tempfile.NamedTemporaryFile(suffix=".pem") as kf, \
-            tempfile.NamedTemporaryFile(suffix=".pem") as cf:
-        kf.write(key_pem); kf.flush()
-        cf.write(cert_pem); cf.flush()
-        signer = signers.SimpleSigner.load(kf.name, cf.name)
-        base = (FIXTURES / "sample.pdf").read_bytes()
-        writer = IncrementalPdfFileWriter(io.BytesIO(base))
-        meta = signers.PdfSignatureMetadata(field_name="Signature1")
-        out = signers.sign_pdf(writer, meta, signer=signer)
-    return out.getvalue()
-
-
-def build_shadow_attack_pdf() -> bytes:
-    """build_signed_pdf(), then a REAL incremental update appended AFTER the
-    signed /ByteRange without re-signing — the actual shadow-attack shape
-    signature.py's run() detects (bytes appended after the signed range mean
-    objects changed after signing).
-
-    pdfsig only hashes bytes inside the /ByteRange spans, so the
-    cryptographic digest still validates; only the structural
-    changed_after_sign check (len(data) > signed_end) catches the tamper.
-    """
-    signed = build_signed_pdf()
-    writer = PdfWriter(io.BytesIO(signed), incremental=True)
-    writer.add_annotation(page_number=0, annotation=FreeText(
-        text="Total: $99,000.00",
-        rect=(212, 500, 360, 520),
-    ))
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
@@ -202,28 +114,6 @@ def build_suspicious_png() -> bytes:
         _png_chunk(b"tEXt", b"Software\x00Adobe Photoshop 25.0")
         + _png_chunk(b"tIME", struct.pack(">H5B", 2026, 5, 1, 9, 0, 0))
         + _png_chunk(b"tEXt", b"Creation Time\x002026-06-01 12:00:00")
-    )
-    return magic + rest[:ihdr_end] + inserted + rest[ihdr_end:]
-
-
-def build_png_time_incoherence_only() -> bytes:
-    """ROADMAP B9 regression fixture: the Creation-Time-vs-tIME incoherence
-    fires in isolation — NO editor-Software claim, NO structural chunk
-    damage. This is the benign-repackaging shape (a scan corpus's tIME
-    preserved from the original capture, later re-packaged with a stamped
-    Creation Time) that used to floor at 0.6 on the finding alone.
-
-    Carries an extra, inert "Comment" tEXt chunk — a safe target for tests
-    that want to independently corrupt structural bytes (CRC mismatch)
-    without touching the tIME/Creation-Time chunks whose parsed content the
-    incoherence check depends on."""
-    base = (FIXTURES / "sample.png").read_bytes()
-    magic, rest = base[:8], base[8:]
-    ihdr_end = 4 + 4 + struct.unpack(">I", rest[:4])[0] + 4
-    inserted = (
-        _png_chunk(b"tIME", struct.pack(">H5B", 2026, 5, 1, 9, 0, 0))
-        + _png_chunk(b"tEXt", b"Creation Time\x002026-06-01 12:00:00")
-        + _png_chunk(b"tEXt", b"Comment\x00scanned by front-desk unit 3")
     )
     return magic + rest[:ihdr_end] + inserted + rest[ihdr_end:]
 

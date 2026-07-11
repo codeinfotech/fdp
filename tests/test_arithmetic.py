@@ -117,16 +117,6 @@ def test_real_invoice_flagged_with_three_findings():
                    and f.kind == "row_mismatch" for f in res.findings)
 
 
-@pytest.mark.skipif(not TAMPERED.exists(), reason="tampered43.pdf not present")
-def test_pdf_text_path_has_no_amounts_confidence_signal():
-    """ROADMAP B8: amounts_confidence is a None on the native-PDF-text path —
-    there is no OCR uncertainty to report, and B8's gate must not fire
-    without a real confidence signal (see
-    test_flat_amounts_mismatch_without_confidence_signal_still_floors)."""
-    content = extract_content(TAMPERED.read_bytes(), "application/pdf")
-    assert content.amounts_confidence is None
-
-
 # --------------------------------------------------------------------------- #
 # fusion floor — fires on False, not on None/True
 # --------------------------------------------------------------------------- #
@@ -217,74 +207,3 @@ def test_forced_review_on_low_confidence_arithmetic():
     forced, reason = _forced_review([], [], 1.0, arithmetic_low_confidence=True)
     assert forced is True
     assert "low-confidence extraction" in reason
-
-
-# --------------------------------------------------------------------------- #
-# ROADMAP B8 — OCR-confidence routing for the FLAT-AMOUNTS fallback
-# (`_check_arithmetic_detail`, used when check_rows(rows) is NOT determinate —
-# no table/rows). Same review-not-floor bias as 7.3 above, ported to the
-# subset-sum path, which previously had no confidence awareness at all.
-#
-# The gate requires BOTH low confidence AND a corroborating duplicate-amounts
-# ratio (weights.yaml's arithmetic.duplicate_ratio_threshold) — confidence
-# alone is not source-selective (a fit-pool measurement found it suppresses
-# 38/45 genuine forgeries on the forged|png|born_digital stratum; see the
-# comment in weights.yaml and fully_synthetic.py for the full writeup).
-# --------------------------------------------------------------------------- #
-
-# The real X00016469620.png reads (docs/audit/PNG_BELOW_CHANCE_DIAGNOSIS.md
-# §4) — max=$50.00 can't decompose from the noisy, duplicated rest.
-# dup_ratio = 1 - 7/10 = 0.30 (>= the 0.30 threshold).
-_DUPLICATE_BROKEN_AMOUNTS = ["19.00", "19.00", "8.02", "8.02", "3.02", "3.02",
-                             "3.88", "0.02", "50.00", "16.10"]
-# max=35.00, rest={10.00, 20.00} sums to 30.00 != 35.00 -> no valid decomposition.
-# No duplicates (dup_ratio=0.00) — shaped like the forged-stratum false
-# negatives the duplicate-ratio requirement exists to prevent.
-_NO_DUPLICATE_BROKEN_AMOUNTS = ["10.00", "20.00", "35.00"]
-
-
-def test_low_confidence_flat_amounts_mismatch_does_not_hard_floor():
-    low = [{"page_index": 0, "amounts": _DUPLICATE_BROKEN_AMOUNTS,
-            "amounts_confidence": 0.2}]  # below min_confidence (0.50)
-    out = evaluate(low, [])
-    assert out["arithmetic_consistent"] is None        # not False -> no hard floor
-    assert out["arithmetic_low_confidence"] is True
-    assert _fuse(out["arithmetic_consistent"]).risk_score < \
-        CONFIG.hard_rules.arithmetic_inconsistent_floor
-
-
-def test_high_confidence_flat_amounts_mismatch_still_hard_floors():
-    high = [{"page_index": 0, "amounts": _DUPLICATE_BROKEN_AMOUNTS,
-             "amounts_confidence": 0.95}]
-    out = evaluate(high, [])
-    assert out["arithmetic_consistent"] is False
-    assert out["arithmetic_low_confidence"] is False
-    assert _fuse(out["arithmetic_consistent"]).risk_score >= \
-        CONFIG.hard_rules.arithmetic_inconsistent_floor
-
-
-def test_low_confidence_but_no_duplication_still_hard_floors():
-    """Regression guard for the forged|png|born_digital fit-pool finding:
-    low OCR confidence alone must NOT downgrade the verdict — duplication is
-    a required corroborating signal, not an optional one. Without it, a
-    genuinely tampered document whose OCR just happens to read low-confidence
-    (common on rendered claim images, unrelated to authenticity) would be
-    incorrectly routed away from the hard floor."""
-    low_no_dup = [{"page_index": 0, "amounts": _NO_DUPLICATE_BROKEN_AMOUNTS,
-                   "amounts_confidence": 0.2}]
-    out = evaluate(low_no_dup, [])
-    assert out["arithmetic_consistent"] is False
-    assert out["arithmetic_low_confidence"] is False
-
-
-def test_flat_amounts_mismatch_without_confidence_signal_still_floors():
-    """Regression guard: when no OCR-confidence signal is available at all
-    (e.g. the native-PDF-text path, or a legacy extracted_content entry with
-    no `amounts_confidence` key), the flat-amounts fallback must behave
-    exactly as it did before B8 — the floor still fires. B8 only adds a gate
-    when it HAS a confidence reading to distrust; it must never invent
-    leniency where there is none."""
-    no_signal = [{"page_index": 0, "amounts": _DUPLICATE_BROKEN_AMOUNTS}]
-    out = evaluate(no_signal, [])
-    assert out["arithmetic_consistent"] is False
-    assert out["arithmetic_low_confidence"] is False

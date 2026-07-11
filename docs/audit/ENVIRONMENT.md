@@ -38,7 +38,7 @@ Key pins (full list in `requirements.lock`):
 |---|---|---|
 | tesseract | 5.5.0 | installed (OCR engine) |
 | exiftool | 13.55 | installed |
-| pdfsig (poppler) | — | **not installed** — cryptographic signature digest check stays structural-only (audit GAP #7 / ROADMAP B10). **Install attempted 2026-07-10:** `brew install poppler` ran ~1.5h building poppler's full from-source dependency chain (this machine is a Homebrew Tier 2/3 configuration — macOS 13.6.7, below their supported floor, no precompiled bottles). 17 of 18 dependencies built successfully; poppler itself failed to configure — its CMake build requires libcurl ≥ 8.5, this macOS only ships 7.87.0, and poppler's formula doesn't declare `curl` as a dependency. Homebrew's own `curl` formula is also unbottled here (would need 8 more from-source builds: brotli, libnghttp2, libnghttp3, libngtcp2, libpsl, libssh2, openssl@3 already built, zstd) with no guaranteed fix at the end. Deferred — revisit on macOS 14+ (where poppler is bottled) or via MacPorts. `signature.py`'s structural-only fallback path (confidence 0.7) is verified correct end-to-end in the interim (see `tests/test_pipelines.py`'s `build_signed_pdf`/`build_shadow_attack_pdf` fixtures, ROADMAP B10). |
+| pdfsig (poppler) | — | **not installed** — cryptographic signature digest check stays structural-only (audit GAP #7, Tier B/C scope) |
 | pngcheck | — | not installed (graceful degrade) |
 | libmagic | — | not needed — `python-magic` is not imported anywhere in `src/`; format detection is in-house magic-byte code |
 

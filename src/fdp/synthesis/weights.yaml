@@ -212,29 +212,3 @@ arithmetic:
   abs_tol: 0.01
   rel_tol: 0.01
   min_confidence: 0.50
-  # ROADMAP B8: the flat-amounts fallback's low-confidence downgrade (see
-  # synthesis/fully_synthetic.py) additionally requires the extracted amounts
-  # list to show duplicate-read ratio >= this value before treating a
-  # subset-sum mismatch as indeterminate rather than a hard floor.
-  #
-  # Confidence alone is NOT source-selective: on the locked-benchmark
-  # authentic|png|scan stratum (SROIE receipt photos) it correctly separates
-  # the 55 genuinely-noisy floored scans (confidence ~0.3-0.45) from clean
-  # docs, but the SAME confidence range also occurs on forged born_digital
-  # PNGs (b2_synthetic_claims) for unrelated rendering/Tesseract reasons —
-  # fit-pool measurement (159 forged|png|born_digital docs, never the locked
-  # benchmark) found confidence-only gating would suppress 38 of 45 genuine
-  # subset-sum-detected forgeries (84% recall loss on that stratum).
-  #
-  # Requiring corroborating duplication targets the diagnosed root cause
-  # directly (docs/audit/PNG_BELOW_CHANCE_DIAGNOSIS.md §4: "Tesseract OCR on
-  # these receipt photos produces noisy, DUPLICATED amounts... each value
-  # appears twice") rather than confidence as a standalone proxy. At 0.30:
-  # the canonical diagnosed example (X00016469620.png, dup_ratio=0.30) stays
-  # fixed, and all 38 of the fit-pool false-suppressions above disappear (0
-  # remain at this threshold vs. 8/5/1 at 0.15/0.20/0.25 — see git history /
-  # session notes for the swept-threshold table). One known residual: an
-  # authentic scan with zero duplication (X00016469669.png, 3 amounts) stays
-  # floored — accepted per B8's "~55/61" (not "61/61") acceptance bar in
-  # favor of zero forged-stratum recall loss.
-  duplicate_ratio_threshold: 0.30
