@@ -118,6 +118,28 @@ def build_suspicious_png() -> bytes:
     return magic + rest[:ihdr_end] + inserted + rest[ihdr_end:]
 
 
+def build_png_time_incoherence_only() -> bytes:
+    """ROADMAP B9 regression fixture: the Creation-Time-vs-tIME incoherence
+    fires in isolation — NO editor-Software claim, NO structural chunk
+    damage. This is the benign-repackaging shape (a scan corpus's tIME
+    preserved from the original capture, later re-packaged with a stamped
+    Creation Time) that used to floor at 0.6 on the finding alone.
+
+    Carries an extra, inert "Comment" tEXt chunk — a safe target for tests
+    that want to independently corrupt structural bytes (CRC mismatch)
+    without touching the tIME/Creation-Time chunks whose parsed content the
+    incoherence check depends on."""
+    base = (FIXTURES / "sample.png").read_bytes()
+    magic, rest = base[:8], base[8:]
+    ihdr_end = 4 + 4 + struct.unpack(">I", rest[:4])[0] + 4
+    inserted = (
+        _png_chunk(b"tIME", struct.pack(">H5B", 2026, 5, 1, 9, 0, 0))
+        + _png_chunk(b"tEXt", b"Creation Time\x002026-06-01 12:00:00")
+        + _png_chunk(b"tEXt", b"Comment\x00scanned by front-desk unit 3")
+    )
+    return magic + rest[:ihdr_end] + inserted + rest[ihdr_end:]
+
+
 def build_mixed_font_pdf() -> bytes:
     """PDF with fonts from three generator origins + embedding inconsistency.
 

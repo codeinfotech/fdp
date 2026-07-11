@@ -58,6 +58,7 @@ from tests.fixture_builders import (
     build_localized_edit_pdf,
     build_mixed_font_pdf,
     build_orphaned_font_pdf,
+    build_png_time_incoherence_only,
     build_suspicious_png,
     build_tampered_jpeg,
     build_tiny_jpeg,
@@ -880,6 +881,32 @@ def test_png_crc_corruption_detected(suspicious_png, ctx):
     result = _chunk_of(run_png_cpu(bytes(corrupted), ctx))
     flag = result.evidence.metadata_flag
     assert "CRC mismatch" in flag["observed"]
+    assert result.sub_score >= 0.6
+
+
+def test_png_time_incoherence_alone_does_not_floor(ctx):
+    """ROADMAP B9: a lone Creation-Time-vs-tIME incoherence (no editor
+    Software claim, no structural chunk damage) is a benign-repackaging
+    artifact, not a corroborated forgery signal — it must NOT score the 0.6
+    floor. The finding is still recorded (visible to the investigator)."""
+    result = _chunk_of(run_png_cpu(build_png_time_incoherence_only(), ctx))
+    flag = result.evidence.metadata_flag
+    assert flag["coherent"] is False
+    assert "Creation Time" in flag["observed"]
+    assert result.sub_score < 0.6
+
+
+def test_png_time_incoherence_with_structural_damage_floors(ctx):
+    """Converse of the above: the SAME lone time-incoherence corroborated by
+    structural chunk damage (CRC mismatch) does score 0.6 — two independent
+    signals reinforcing each other, not one heuristic misfiring alone."""
+    corrupted = bytearray(build_png_time_incoherence_only())
+    offset = corrupted.find(b"scanned by")  # unrelated chunk — leaves the
+    corrupted[offset] ^= 0xFF               # tIME/Creation-Time bytes intact
+    result = _chunk_of(run_png_cpu(bytes(corrupted), ctx))
+    flag = result.evidence.metadata_flag
+    assert "CRC mismatch" in flag["observed"]
+    assert "Creation Time" in flag["observed"]
     assert result.sub_score >= 0.6
 
 
