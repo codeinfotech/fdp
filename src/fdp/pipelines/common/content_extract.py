@@ -94,6 +94,14 @@ class ExtractedContent(BaseModel):
     word_bboxes: list[dict] = Field(default_factory=list)
     img_width: int | None = None   # source image pixel width (OCR path only)
     img_height: int | None = None  # source image pixel height (OCR path only)
+    # ROADMAP B8: min OCR confidence over numeric/amount tokens actually read,
+    # for the flat-amounts arithmetic fallback (fully_synthetic.py) — that
+    # fallback has no confidence awareness of its own, unlike check_rows
+    # (PHASE7 7.3), and floors genuine low-confidence OCR reads at risk 0.6.
+    # None on the PDF-text-layer path (no OCR, nothing to be unsure about) and
+    # when OCR produced no numeric tokens at all (an absent signal, not a
+    # confident one).
+    amounts_confidence: float | None = None
 
 
 def non_latin_ratio(text: str) -> float:
@@ -482,6 +490,28 @@ def _filter_numeric_bboxes(bboxes: list[dict]) -> list[dict]:
     return out
 
 
+def _numeric_token_confidence(ocr_words: list[dict]) -> float | None:
+    """Min OCR confidence over numeric/amount-looking tokens (ROADMAP B8).
+
+    Mirrors the row-level min in `arithmetic.py::check_rows` (PHASE7 7.3):
+    one confidently-misread digit is enough to fabricate an arithmetic
+    violation (e.g. Tesseract reading "19.00" twice), so the signal must
+    track the weakest numeric read, not an average. Returns None when no
+    numeric token was read at all — an absent signal, not a confident one;
+    the flat-amounts fallback in `fully_synthetic.py` treats None as "no
+    confidence gate available", never as low confidence.
+    """
+    confs: list[float] = []
+    for w in ocr_words:
+        t = (w.get("text") or "").strip()
+        conf = w.get("conf")
+        if conf is None or not t:
+            continue
+        if _NUMERIC_WORD_RE.match(t) and any(c.isdigit() for c in t):
+            confs.append(conf)
+    return min(confs) if confs else None
+
+
 def extract_content(
     data: bytes, true_format: str, page_index: int | None = None
 ) -> ExtractedContent:
@@ -491,6 +521,7 @@ def extract_content(
     word_bboxes: list[dict] = []
     img_width: int | None = None
     img_height: int | None = None
+    amounts_confidence: float | None = None
     try:
         if true_format == "application/pdf":
             text, engine = _pdf_text(data, page_index), "pdf_text_layer"
@@ -525,6 +556,8 @@ def extract_content(
             # same §10.2.3 arithmetic row check as the native-PDF path.
             rows = _image_line_item_rows(
                 ocr_words, page_index or 0, img_width, img_height)
+            # ROADMAP B8: OCR-confidence signal for the flat-amounts fallback.
+            amounts_confidence = _numeric_token_confidence(ocr_words)
     except Exception:
         # OCR/extraction failure degrades to empty fields — never a crash (§11).
         text, engine = "", "none"
@@ -540,4 +573,5 @@ def extract_content(
         word_bboxes=word_bboxes,
         img_width=img_width,
         img_height=img_height,
+        amounts_confidence=amounts_confidence,
     )

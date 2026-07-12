@@ -184,6 +184,10 @@ def _extract_and_store_content(
         "word_bboxes": content.word_bboxes,
         "img_width": content.img_width,
         "img_height": content.img_height,
+        # ROADMAP B8: OCR-confidence signal for the flat-amounts arithmetic
+        # fallback's confidence gate (fully_synthetic.py). None on the
+        # PDF-text-layer path.
+        "amounts_confidence": content.amounts_confidence,
     }])
     if content.locale_flagged:
         # §11 multilingual row — ratio only, never the text itself (PHI-safe).
