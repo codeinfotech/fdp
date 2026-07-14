@@ -140,6 +140,15 @@ next lever toward the PNG AUC ≥ 0.60 target.
       EfficientNet-scale classifier on the synthetic inpaint set) — fills the
       stubbed-SDiFL gap, would convert `inpainting_unavailable_policy`
       forced-review hack (~18% volume) into a real detector.
+- [ ] **New (2026-07-14, gated on DocTamper v1 not slipping): generate a
+      diffusion-inpainted forgery set** (real SD-inpaint or similar, on the
+      4060 where the multi-GB download is unconstrained) and ship it as a
+      GitHub Release asset — images + masks + manifest + sha256, same shape
+      as the checkpoint contract (`training/CLAUDE.md` §4) but **data, not a
+      checkpoint**. Aryan's interim classifier trains first on B2's existing
+      classical `inpaint` (cv2 TELEA) set; this real-diffusion set replaces
+      that training data once delivered, without ever hosting a diffusion
+      model on the M1. See `docs/audit/ROADMAP.md`'s C2 decision note.
 
 ### Aryan — per checkpoint received
 - [ ] Adapter parity check (preprocessing matches his spec exactly).
