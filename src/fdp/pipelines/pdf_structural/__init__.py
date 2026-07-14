@@ -21,6 +21,7 @@ from fdp.pipelines.pdf_structural import (
     metadata_regex,
     object_tree,
     signature,
+    text_ocr_crosscheck,
     xref_revisions,
 )
 from fdp.pipelines.pdf_structural.embedded_images import ImageHandoff
@@ -46,13 +47,15 @@ def _errored(module: str, forgery_method: str, tag: str, exc: Exception) -> Modu
 
 def _guarded(
     results: list[ModuleResult],
-    fn: Callable[[], ModuleResult | list[ModuleResult]],
+    fn: Callable[[], ModuleResult | list[ModuleResult] | None],
     module: str,
     forgery_method: str,
     tag: str,
 ) -> None:
     try:
         out = fn()
+        if out is None:
+            return  # explicit no-op (e.g. text_ocr_crosscheck: nothing to compare)
         results.extend(out if isinstance(out, list) else [out])
     except Exception as exc:
         results.append(_errored(module, forgery_method, tag, exc))
@@ -83,6 +86,13 @@ def run_pdf_structural(
         _guarded(results, lambda: font_analysis.run(data),
                  "pdf.font_analysis", ForgeryMethod.FONT_RESOURCE_TAMPERING,
                  "METADATA_FLAG")
+
+    # ROADMAP B5: per-page, not document-level -- each page has its own text
+    # layer and its own rendered raster to cross-check, same as the embedded-
+    # image handoff below.
+    _guarded(results, lambda: text_ocr_crosscheck.run(data, page_index),
+             "pdf.text_ocr_crosscheck", ForgeryMethod.DIRECT_OBJECT_EDITING,
+             "METADATA_FLAG")
 
     try:
         handoffs = embedded_images.extract_page_images(data, page_index)
