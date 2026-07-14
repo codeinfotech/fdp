@@ -27,9 +27,18 @@ Usage:
   .venv/bin/python scripts/run_benchmark.py --limit 20        # smoke
   .venv/bin/python scripts/run_benchmark.py --backend mps     # real weights (slow)
 
-Pixel-F1 (training plan §3.3) is intentionally deferred: under the stub
-backend masks are content-hash-seeded synthetic boxes, so mask-level F1 would
-be noise; the field is emitted as null with this note until real-weights runs.
+Pixel-F1 (training plan §3.3): under the stub backend masks are
+content-hash-seeded synthetic boxes with no relationship to the real
+tampered region, so mask-level F1 is left null (with a reason) under
+--backend stub. Under a real-weights backend, every forged
+b2_synthetic_claims document that ships a genuine pixel-accurate GT mask
+gets its predicted PIXEL_MASK evidence (unioned across every module/page
+that fired one) compared against that GT via IoU/F1
+(fdp.pipelines.common.pixel_metrics); overall["pixel_f1"] is the mean F1
+over that eligible subset, reported alongside overall["pixel_f1_n"] (how
+many documents it was computed over) so a near-empty subset doesn't read as
+a confident number. Other origins/strata don't have pixel-accurate GT and
+are not included.
 """
 
 from __future__ import annotations
@@ -143,11 +152,45 @@ def _worker_init(backend: str, repo: str) -> None:
     from fdp.config import settings
     _W["auth"] = {"X-FDP-Key": settings.api_key}
     _W["client"] = make_client()
+    _W["backend"] = backend
 
 
-def _worker_score(job: tuple[int, str, str, str]) -> tuple[int, dict, str | None]:
-    """(idx, path, abs_path, expected_sha) -> (idx, body, error)."""
-    idx, rel, abs_path, expected = job
+def _pixel_f1_for_doc(body: dict, abs_mask_path: str | None) -> tuple[float, float] | None:
+    """(iou, f1) for one document against its GT mask, or None if not eligible
+    (stub backend, no GT mask for this entry, or no PIXEL_MASK evidence at
+    all -- the last case still gets scored as a miss, see below)."""
+    if _W.get("backend") == "stub" or not abs_mask_path:
+        return None
+    gt_path = Path(abs_mask_path)
+    if not gt_path.exists():
+        return None
+    from fdp.pipelines.common.pixel_metrics import (
+        load_binary_mask,
+        mask_iou_f1,
+        union_predicted_masks,
+    )
+    from fdp.store.blobs import get_blob_store
+
+    gt = load_binary_mask(gt_path.read_bytes())
+    uris = (body.get("evidence_index") or {}).get("PIXEL_MASK") or []
+    blob_store = get_blob_store()
+    mask_bytes = []
+    for uri in uris:
+        try:
+            mask_bytes.append(blob_store.get(uri))
+        except Exception:
+            continue  # a single missing/unreadable mask blob doesn't sink the doc
+    # No predicted mask at all is a genuine miss, not "not applicable" — score
+    # it as an all-empty prediction against the real GT (correctly penalized).
+    pred = union_predicted_masks(mask_bytes, gt.shape)
+    return mask_iou_f1(pred, gt)
+
+
+def _worker_score(
+    job: tuple[int, str, str, str, str | None],
+) -> tuple[int, dict, str | None]:
+    """(idx, path, abs_path, expected_sha, abs_mask_path) -> (idx, body, error)."""
+    idx, rel, abs_path, expected, abs_mask_path = job
     p = Path(abs_path)
     if not p.exists():
         return idx, {}, "missing"
@@ -157,6 +200,9 @@ def _worker_score(job: tuple[int, str, str, str]) -> tuple[int, dict, str | None
         return idx, {}, f"TAMPER: {rel} sha256 mismatch vs locked manifest"
     body = score_document(_W["client"], _W["auth"], Path(rel).name, data)
     body["_sha256"] = digest
+    pixel_result = _pixel_f1_for_doc(body, abs_mask_path)
+    if pixel_result is not None:
+        body["_pixel_iou"], body["_pixel_f1"] = pixel_result
     return idx, body, None
 
 
@@ -206,8 +252,11 @@ def main() -> int:
     per_doc: list[dict] = []
     missing: list[str] = []
     t0 = time.time()
-    jobs = [(i, e["path"], str(root / e["path"]), e["sha256"])
-            for i, e in enumerate(entries)]
+    jobs = [
+        (i, e["path"], str(root / e["path"]), e["sha256"],
+         str(root / e["mask"]) if e.get("mask") else None)
+        for i, e in enumerate(entries)
+    ]
 
     def record(idx: int, body: dict, err: str | None) -> None:
         e = entries[idx]
@@ -224,6 +273,8 @@ def main() -> int:
             "risk_score": body.get("risk_score"),
             "risk_band": body.get("risk_band"),
             "forced_review": body.get("forced_review"),
+            "pixel_iou": body.get("_pixel_iou"),
+            "pixel_f1": body.get("_pixel_f1"),
         })
 
     if args.workers > 1:
@@ -296,13 +347,33 @@ def main() -> int:
     all_pos = [d["risk_score"] for d in scored if d["label"] == "forged"]
     all_neg = [d["risk_score"] for d in scored if d["label"] == "authentic"]
     tpr_all, _ = tpr_at_fpr(all_pos, all_neg)
+
+    # Pixel-F1 (training plan §3.3): mean F1 over every scored document that
+    # had a genuine pixel-accurate GT mask AND ran on a real-weights backend
+    # (see module docstring / _pixel_f1_for_doc). stub runs, or a run with
+    # zero eligible documents (e.g. --limit smoke subsets with no
+    # b2_synthetic_claims doc), report null with an explicit reason rather
+    # than a misleading 0-of-0 average.
+    pixel_f1_scores = [d["pixel_f1"] for d in scored if d["pixel_f1"] is not None]
+    if args.backend == "stub":
+        pixel_f1 = None
+        pixel_f1_note = "backend=stub: masks are content-hash-seeded, not real predictions"
+    elif not pixel_f1_scores:
+        pixel_f1 = None
+        pixel_f1_note = "no scored document had a b2_synthetic_claims GT mask in this run"
+    else:
+        pixel_f1 = round(sum(pixel_f1_scores) / len(pixel_f1_scores), 4)
+        pixel_f1_note = None
+
     overall = {
         "n_scored": len(scored), "n_unscored": len(unscored),
         "n_missing_files": len(missing),
         "auc": auc(all_pos, all_neg), "tpr_at_5pct_fpr": tpr_all,
         "ece": ece([d["risk_score"] for d in scored],
                    [1 if d["label"] == "forged" else 0 for d in scored]),
-        "pixel_f1": None,  # deferred — see module docstring
+        "pixel_f1": pixel_f1,
+        "pixel_f1_n": len(pixel_f1_scores),
+        "pixel_f1_note": pixel_f1_note,
     }
 
     metrics = {"overall": overall, "per_format": per_format, "strata": strata,
@@ -339,6 +410,11 @@ def main() -> int:
     print(f"metrics_fingerprint: {result['metrics_fingerprint']}")
     print(f"overall: AUC={overall['auc']}  TPR@5%FPR={overall['tpr_at_5pct_fpr']}  "
           f"ECE={overall['ece']}")
+    if overall["pixel_f1"] is not None:
+        print(f"  pixel_f1={overall['pixel_f1']} (n={overall['pixel_f1_n']} "
+              f"b2_synthetic_claims docs with GT masks)")
+    else:
+        print(f"  pixel_f1=null ({overall['pixel_f1_note']})")
     for fmt, m in per_format.items():
         print(f"  {fmt:5s} AUC={m['auc']}  TPR@5%FPR={m['tpr_at_5pct_fpr']}  "
               f"ECE={m['ece']}  ({m['n_forged']}F/{m['n_authentic']}A)")
