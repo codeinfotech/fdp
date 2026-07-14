@@ -86,6 +86,11 @@ FLAG_OWNER_LOCKED_PDF = "owner-locked pdf"
 # table — a weak signal that a doc claiming to be a scan/photo was saved by an
 # editor (Photoshop/GIMP). From compression-context triage (compression_context.py).
 FLAG_NONSTANDARD_QTABLE = "non-standard quantization table"
+# ROADMAP A3: a page was routed via the scanned-PDF loophole (§8.2) — a flat
+# image wrapper with no object tree, so PDF structural forensics was never run
+# on it (there was no structure to analyze). Fusion must see "structure was
+# bypassed" explicitly rather than infer it from the absence of PDF modules.
+FLAG_SCANNED_STRUCTURAL_BYPASS = "scanned_structural_bypass"
 
 ALL_OPERATIONAL_FLAGS: frozenset[str] = frozenset({
     FLAG_EXTENSION_MISMATCH,
@@ -93,6 +98,7 @@ ALL_OPERATIONAL_FLAGS: frozenset[str] = frozenset({
     FLAG_ACTIVE_CONTENT,
     FLAG_OWNER_LOCKED_PDF,
     FLAG_NONSTANDARD_QTABLE,
+    FLAG_SCANNED_STRUCTURAL_BYPASS,
 })
 
 # Plain-text UI explanations for every frozen forgery method.

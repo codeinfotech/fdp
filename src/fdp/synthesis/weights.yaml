@@ -65,6 +65,11 @@ method_weights:
   "polyglot file": 0.6
   "active-content present": 0.5
   "owner-locked pdf": 0.3
+  # ROADMAP A3: not itself suspicious — a coverage gap, not an active tell
+  # (structural corroboration was never available for this page, so its
+  # absence must not read as "structure came back clean"). Low weight,
+  # matching owner-locked pdf.
+  "scanned_structural_bypass": 0.3
 
 default_weight: 0.8
 
