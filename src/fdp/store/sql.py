@@ -2,15 +2,27 @@
 PostgreSQL job store (ARCHITECTURE.md §3) — SQLAlchemy, synchronous engine.
 
 Synchronous because Celery workers (the heaviest writers) are sync; the API's
-calls are short row operations. The async API path and Alembic migrations are
-Phase 5 work — `create_all` on first connect is sufficient until then.
+calls are short row operations.
+
+ROADMAP B11: schema is owned by Alembic (`alembic/`), not `create_all` —
+migrations were deferred at schema creation and now land properly: an
+initial migration reflecting the original create_all-era schema, then a
+second lifting `content_hash`/`idempotency_key`/`status` out of the `data`
+JSON blob into real indexed columns (with backfill), so the three lookups
+below can query the columns directly instead of scanning every row in
+Python. `SqlJobStore.__init__` runs `alembic upgrade head` programmatically
+(idempotent — a no-op once the database is current) rather than calling
+`create_all`, so there is one schema authority, not two competing ones.
 """
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
+from alembic import command as alembic_command
+from alembic.config import Config as AlembicConfig
 from sqlalchemy import JSON, Column, DateTime, Integer, String, create_engine, select
 from sqlalchemy.orm import Session, declarative_base
 
@@ -26,12 +38,21 @@ from fdp.store.jobs import (
 
 Base = declarative_base()
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]  # src/fdp/store/sql.py -> repo root
+
 
 class JobRow(Base):
     __tablename__ = "jobs"
 
     job_id = Column(String, primary_key=True)
     data = Column(JSON, nullable=False)
+    # ROADMAP B11: indexed projections of fields inside `data`, kept in sync by
+    # create_job/update_job below. `data` remains the single source of truth
+    # for everything else; these three columns exist purely so the hot lookups
+    # can use an index scan instead of a full-table Python filter.
+    content_hash = Column(String, index=True, nullable=True)
+    idempotency_key = Column(String, index=True, nullable=True)
+    status = Column(String, index=True, nullable=True)
 
 
 class AuditRow(Base):
@@ -55,14 +76,31 @@ def _sync_dsn(url: str) -> str:
     return f"{scheme.split('+')[0]}+psycopg2{sep}{rest}"
 
 
+def _run_migrations(dsn: str) -> None:
+    """`alembic upgrade head` via the Python API — idempotent, a no-op once the
+    database is current. Runs against the SAME dsn the engine below uses, so
+    there is exactly one schema authority (ROADMAP B11)."""
+    cfg = AlembicConfig(str(_REPO_ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(_REPO_ROOT / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", dsn)
+    alembic_command.upgrade(cfg, "head")
+
+
 class SqlJobStore:
     def __init__(self) -> None:
-        self.engine = create_engine(_sync_dsn(settings.database_url), pool_pre_ping=True)
-        Base.metadata.create_all(self.engine)
+        dsn = _sync_dsn(settings.database_url)
+        _run_migrations(dsn)
+        self.engine = create_engine(dsn, pool_pre_ping=True)
 
     def create_job(self, job: JobRecord) -> None:
         with Session(self.engine) as s:
-            s.add(JobRow(job_id=job.job_id, data=json.loads(job.model_dump_json(fallback=np_fallback))))
+            s.add(JobRow(
+                job_id=job.job_id,
+                data=json.loads(job.model_dump_json(fallback=np_fallback)),
+                content_hash=job.content_hash,
+                idempotency_key=job.idempotency_key,
+                status=job.status,
+            ))
             s.commit()
 
     def get_job(self, job_id: str) -> JobRecord | None:
@@ -77,29 +115,39 @@ class SqlJobStore:
                 raise KeyError(job_id)
             job = JobRecord.model_validate(row.data).model_copy(update=fields)
             row.data = json.loads(job.model_dump_json(fallback=np_fallback))
+            # Keep the indexed projections in sync with whatever changed.
+            if "content_hash" in fields:
+                row.content_hash = job.content_hash
+            if "idempotency_key" in fields:
+                row.idempotency_key = job.idempotency_key
+            if "status" in fields:
+                row.status = job.status
             s.commit()
         # After commit, outside the session — hook re-enters update_job.
         maybe_fire_callback(self, job_id, fields)
 
     def find_job_by_content_hash(self, content_hash: str) -> JobRecord | None:
-        # JSON-field scan — same Phase 5 note as list_jobs_by_status: an
-        # indexed column lands with the Alembic migration work.
+        # ROADMAP B11: index scan on the indexed column, not a full-table
+        # Python filter. Candidate set is now small (usually 0-1 rows) since
+        # the WHERE clause does the filtering in the database; sorting the
+        # (small) result by created_at in Python is cheap.
         with Session(self.engine) as s:
-            rows = s.execute(select(JobRow)).scalars()
+            rows = s.execute(
+                select(JobRow).where(JobRow.content_hash == content_hash)
+            ).scalars()
             matched = sorted(
-                (JobRecord.model_validate(r.data) for r in rows
-                 if r.data.get("content_hash") == content_hash),
+                (JobRecord.model_validate(r.data) for r in rows),
                 key=lambda j: j.created_at,
             )
             return matched[0] if matched else None
 
     def find_job_by_idempotency_key(self, key: str) -> JobRecord | None:
+        # ROADMAP B11: index scan on the indexed column.
         with Session(self.engine) as s:
-            rows = s.execute(select(JobRow)).scalars()
-            for r in rows:
-                if r.data.get("idempotency_key") == key:
-                    return JobRecord.model_validate(r.data)
-            return None
+            row = s.execute(
+                select(JobRow).where(JobRow.idempotency_key == key).limit(1)
+            ).scalar_one_or_none()
+            return JobRecord.model_validate(row.data) if row else None
 
     def append_list(self, job_id: str, field: str, items: list[dict]) -> None:
         with Session(self.engine) as s:
@@ -140,13 +188,16 @@ class SqlJobStore:
     def list_jobs_by_status(
         self, status: str, offset: int = 0, limit: int = 50
     ) -> tuple[list[JobRecord], int]:
-        # Status lives inside the JSON document for now; filter in Python.
-        # Phase 5 (Alembic migrations) lifts status into an indexed column.
+        # ROADMAP B11: index scan on the indexed column. created_at (the sort
+        # key) lives inside the JSON document, not a column of its own, so
+        # pagination still sorts in Python — but over the already-filtered,
+        # typically-small candidate set, not the whole table.
         with Session(self.engine) as s:
-            rows = s.execute(select(JobRow)).scalars()
+            rows = s.execute(
+                select(JobRow).where(JobRow.status == status)
+            ).scalars()
             matched = sorted(
-                (JobRecord.model_validate(r.data) for r in rows
-                 if r.data.get("status") == status),
+                (JobRecord.model_validate(r.data) for r in rows),
                 key=lambda j: j.created_at,
             )
             return matched[offset : offset + limit], len(matched)
