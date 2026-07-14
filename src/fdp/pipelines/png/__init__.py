@@ -28,6 +28,7 @@ from fdp.pipelines.png import (
     doctamper_textsleuth,
     iml_vit,
     inpainting,
+    jpeg_provenance,
     mantranet,
     noise_residual,
     prnu_noiseprint,
@@ -67,6 +68,18 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
     except Exception as exc:
         results.append(_errored(
             "png.chunk_metadata", ForgeryMethod.PNG_CHUNK_TAMPERING,
+            "METADATA_FLAG", ctx, exc,
+        ))
+    # ROADMAP B6: "JPEG-was-here" DCT-ghost provenance -- a residual 8x8
+    # blocking-grid comb in an otherwise-lossless PNG is evidence the file
+    # was once JPEG-compressed, which routes it past every JPEG-specific
+    # detector entirely (triage routes by true format). Whole-document
+    # signal, no localization, hence METADATA_FLAG not PIXEL_MASK.
+    try:
+        results.append(jpeg_provenance.run(data, ctx))
+    except Exception as exc:
+        results.append(_errored(
+            "png.jpeg_provenance", ForgeryMethod.RECOMPRESSION_LAUNDERING,
             "METADATA_FLAG", ctx, exc,
         ))
     # Classical pixel-domain detectors (deterministic, weight-free): real
