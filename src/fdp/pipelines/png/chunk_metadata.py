@@ -145,12 +145,21 @@ def run(data: bytes, ctx: PipelineContext) -> ModuleResult:
     sub_score = 0.6 if structural else 0.0  # CRC/append damage = direct chunk edit
 
     software = fields.get("Software", "")
-    if any(editor in software.lower() for editor in _EDITOR_SOFTWARE):
+    editor_match = any(editor in software.lower() for editor in _EDITOR_SOFTWARE)
+    if editor_match:
         findings.append(f"Software chunk names an image editor: {software!r}")
         sub_score = max(sub_score, 0.5)
 
     # tIME is the last-modification time; a Creation Time text claim after it
-    # is incoherent.
+    # is incoherent. ROADMAP B9: standalone, this is also a benign-repackaging
+    # artifact — a corpus's tIME chunk preserved from the original scan/capture
+    # can legitimately predate a later "Creation Time" text field stamped by
+    # whatever tool re-packaged the file, with no tampering involved (measured
+    # on the locked PNG benchmark: SROIE-derived authentics repackaged years
+    # after their original scan). The finding is still recorded either way,
+    # but it only corroborates — raising sub_score — when structural chunk
+    # damage or an editor-Software match ALSO fired, i.e. there is other
+    # evidence for the time claim to reinforce, not a lone provenance quirk.
     modified = _parse_claimed_time(fields["tIME"]) if "tIME" in fields else None
     creation_claim = fields.get("Creation Time") or fields.get("date:create")
     created = _parse_claimed_time(creation_claim) if creation_claim else None
@@ -159,7 +168,8 @@ def run(data: bytes, ctx: PipelineContext) -> ModuleResult:
             f"claimed Creation Time {creation_claim!r} is after tIME "
             f"last-modified {fields['tIME']!r}"
         )
-        sub_score = max(sub_score, 0.6)
+        if structural or editor_match:
+            sub_score = max(sub_score, 0.6)
 
     if "_parse_warnings" in fields:
         findings.append(fields.pop("_parse_warnings").rstrip("; "))

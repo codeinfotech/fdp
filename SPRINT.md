@@ -53,17 +53,26 @@ Baseline (`results_b3_determinism.json`, stub backend, HEAD of
 `phase6-7-completion`): overall AUC 0.601, JPEG 0.827, PNG 0.383, overall
 recall@5%FPR 0.0.
 
-| Metric | Target | Stretch |
-|---|---|---|
-| PNG AUC | ≥ 0.60 | 0.70 |
-| JPEG AUC | ≥ 0.82 (no regression) | — |
-| Overall recall @ 5% benign-FPR | > 0.20 | — |
-| Forced-review volume | ≤ ~25% | — |
+**Post-B8/B9 (2026-07-10, `results_after_b8_b9.json`):** overall AUC
+**0.621**, JPEG AUC 0.825 (no regression), PNG AUC **0.447** (target "≥
+~0.45" met), overall recall@5%FPR still 0.0 (unchanged — needs the DocTamper
+work below, B8/B9 were never expected to move this one).
 
-Known PNG-number decomposition to close: B8 arithmetic floor on 61
-authentics (fix ⇒ +0.061), B9 chunk_metadata provenance misfire, and 119
-forged born-digital PNGs currently sitting at risk 0.0 with **no detector
-firing** — the stratum a document-trained DocTamper should catch.
+| Metric | Target | Stretch | Current |
+|---|---|---|---|
+| PNG AUC | ≥ 0.60 | 0.70 | 0.447 (post-B8/B9) — DocTamper still needed |
+| JPEG AUC | ≥ 0.82 (no regression) | — | 0.825 |
+| Overall recall @ 5% benign-FPR | > 0.20 | — | 0.0 |
+| Forced-review volume | ≤ ~25% | — | not yet re-measured |
+
+Known PNG-number decomposition, now **closed for B8/B9**: the arithmetic
+floor on 61 authentics and the chunk_metadata provenance misfire together
+accounted for +0.064 of the PNG AUC gap (matches the predicted +0.061) — see
+`docs/audit/ROADMAP.md`'s B8/B9 RESULT sections for the full A/B and the one
+disclosed residual (`text_edit|png|scan`, still above chance). Still open:
+119 forged born-digital PNGs sitting at risk 0.0 with **no detector
+firing** — the stratum a document-trained DocTamper should catch, and the
+next lever toward the PNG AUC ≥ 0.60 target.
 
 ## Sync points
 
@@ -88,14 +97,18 @@ firing** — the stratum a document-trained DocTamper should catch.
 ## Week 1 (Jul 9–15) — deterministic fixes + unblock training
 
 ### Aryan (M1)
-- [ ] B8 — OCR-confidence guard on the flat-amounts arithmetic fallback (spec
-      below). Re-run locked benchmark; expect PNG ≥ ~0.45.
-- [ ] B9 — corroboration-gate `chunk_metadata`'s Creation-Time-vs-tIME check
-      (spec below).
-- [ ] Training kit for partner (`training/kit/` — see `training/CLAUDE.md`):
+- [x] B8 — OCR-confidence guard on the flat-amounts arithmetic fallback
+      (spec below). **2026-07-10: shipped as a two-signal gate** (confidence
+      < 0.50 AND duplicate-amounts ratio ≥ 0.30 — confidence alone was
+      caught by a fit-pool A/B suppressing 38/45 genuine forgeries on
+      `forged|png|born_digital`; see `docs/audit/ROADMAP.md`'s B8 RESULT).
+      Locked-benchmark PNG AUC 0.383 → **0.447** (target was "≥ ~0.45").
+- [x] B9 — corroboration-gate `chunk_metadata`'s Creation-Time-vs-tIME check
+      (spec below). **2026-07-10: shipped** — see ROADMAP's B9 RESULT.
+- [x] Training kit for partner (`training/kit/` — see `training/CLAUDE.md`):
       corpus generation pointers, sha256 blocklist + check script, fit-pool
       val split + `diagnose_models.py` protocol, checkpoint interface spec,
-      the det-head note.
+      the det-head note. Shipped as `kit-v1` GitHub Release + PR #2 (merged).
 - [ ] Slack for B8/B9 fallout; start week-2 items early if time allows.
 
 ### Partner (4060)

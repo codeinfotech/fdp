@@ -154,10 +154,18 @@ def evaluate(
     # word_bboxes collected per page for OCR-path arithmetic bbox findings.
     # Each entry: {page_index, word_bboxes: [{text, x0, y0, x1, y1}], img_width, img_height}
     word_bbox_pages: list[dict] = []
+    # ROADMAP B8: per-page OCR-confidence signal for the flat-amounts fallback
+    # below. Collected across pages and reduced to a min (one badly-read page
+    # is enough to make the pooled amounts list untrustworthy — same "min, not
+    # mean" reasoning as the row-level confidence in arithmetic.py::check_rows).
+    amounts_confidence_values: list[float] = []
     for entry in extracted_content:
         amounts.extend(entry.get("amounts") or [])
         provider_ids.extend(entry.get("provider_ids") or [])
         rows.extend(entry.get("rows") or [])
+        ac = entry.get("amounts_confidence")
+        if ac is not None:
+            amounts_confidence_values.append(ac)
         if entry.get("word_bboxes"):
             word_bbox_pages.append({
                 "page_index": entry.get("page_index", 0),
@@ -165,6 +173,7 @@ def evaluate(
                 "img_width": entry.get("img_width"),
                 "img_height": entry.get("img_height"),
             })
+    amounts_confidence = min(amounts_confidence_values) if amounts_confidence_values else None
 
     npi_valid = validate_providers(list(dict.fromkeys(provider_ids)), registry)
 
@@ -189,10 +198,40 @@ def evaluate(
             arithmetic_consistent = arith.consistent
     else:
         arithmetic_consistent, suspicious_cents = _check_arithmetic_detail(amounts)
+        was_inconsistent = arithmetic_consistent is False
+        # ROADMAP B8: this flat-amounts fallback had no OCR-confidence
+        # awareness, unlike check_rows above (7.3) — on the locked PNG
+        # benchmark it floored ~55 genuine SROIE receipt scans to risk 0.6
+        # purely from duplicated/noisy Tesseract reads (e.g. "19.00" read
+        # twice) that can't subset-sum against a real Cash-Tendered value.
+        # Mirror the rows-path guard: an inconsistency built from
+        # low-confidence OCR is not asserted as a hard False (which floors);
+        # it is left indeterminate and routed to human review by §10.5
+        # instead. Findings still emit below as evidence regardless — only
+        # the boolean verdict downgrades.
+        #
+        # Confidence alone is NOT enough: a fit-pool measurement (159
+        # forged|png|born_digital docs, never the locked benchmark) showed
+        # confidence-only gating suppresses 38 of 45 genuine subset-sum-
+        # detected forgeries on that stratum — OCR confidence in that
+        # 0.3-0.5 range is not source-selective for authenticity. Duplicate
+        # amounts (>=1 value appearing more than once) IS the diagnosed
+        # mechanism for the false floor (PNG_BELOW_CHANCE_DIAGNOSIS.md §4)
+        # and, empirically, the corroborating signal that recovers all 38 —
+        # see weights.yaml's arithmetic.duplicate_ratio_threshold comment.
+        n_amounts = len(amounts)
+        duplicate_ratio = (
+            1 - (len(set(amounts)) / n_amounts) if n_amounts else 0.0
+        )
+        if (was_inconsistent and amounts_confidence is not None
+                and amounts_confidence < config.arithmetic.min_confidence
+                and duplicate_ratio >= config.arithmetic.duplicate_ratio_threshold):
+            arithmetic_consistent = None
+            arithmetic_low_confidence = True
         # When the OCR-path check detects a mismatch and we have word-level
         # bounding boxes, emit findings that the overlay can render as boxes over
         # the specific amounts that can't be explained by their surrounding values.
-        if arithmetic_consistent is False and suspicious_cents is not None:
+        if was_inconsistent and suspicious_cents is not None:
             suspicious_str = f"{suspicious_cents / 100:.2f}"
             for page_info in word_bbox_pages:
                 img_w = page_info.get("img_width")
