@@ -89,6 +89,42 @@ class TestAllNineModels:
         assert result.pixel_mask.max() <= 1.0
 
 
+class TestStubMaskRaster:
+    """§6.6: stub masks rasterize at the page aspect ratio, width 640."""
+
+    def test_raster_dims_aspect_ratio(self):
+        from fdp.models.stub import _raster_dims
+
+        assert _raster_dims(800.0, 1131.0) == (640, round(640 * 1131 / 800))
+        assert _raster_dims(1000.0, 500.0) == (640, 320)
+
+    def test_raster_dims_fallback_when_dims_unavailable(self):
+        from fdp.models.stub import _raster_dims
+
+        assert _raster_dims(None, None) == (640, 900)
+        assert _raster_dims(0.0, 100.0) == (640, 900)
+
+    def test_mask_rasterized_at_page_aspect_ratio(self, monkeypatch):
+        monkeypatch.setenv("FDP_MODEL_BACKEND", "stub")
+        portrait = _make_png_bytes(w=400, h=600)  # H/W = 1.5
+        model = get_model("IML-ViT")
+        image = ImageInput(original_bytes=portrait, true_format="png")
+        ctx = InferContext(job_id="raster", model_name="IML-ViT")
+        result = model.infer(image, ctx)
+
+        h, w = result.pixel_mask.shape
+        assert w == 640
+        assert h == round(640 * 600 / 400)  # aspect ratio preserved
+
+    def test_undecodable_bytes_use_640x900_fallback(self, monkeypatch):
+        monkeypatch.setenv("FDP_MODEL_BACKEND", "stub")
+        model = get_model("CAT-Net")
+        image = ImageInput(original_bytes=b"not an image", true_format="jpeg")
+        ctx = InferContext(job_id="fb", model_name="CAT-Net")
+        result = model.infer(image, ctx)
+        assert result.pixel_mask.shape == (900, 640)
+
+
 class TestDeterminism:
     def test_same_bytes_same_output(self, monkeypatch):
         monkeypatch.setenv("FDP_MODEL_BACKEND", "stub")
@@ -154,6 +190,59 @@ class TestRegistry:
             assert model.reads_compression_history is True, f"{name} should read compression history"
         else:
             assert model.reads_compression_history is False, f"{name} should not"
+
+
+# ---------------------------------------------------------------------------
+# mps backend routing (Apple Silicon real-weights — §7 / Phase 6)
+# These assert the registry SEAM only; they never need torch or weights, so they
+# run in the default torch-free suite. Actual inference is verified host-native.
+# ---------------------------------------------------------------------------
+
+# The 5 light CNN/ViT detectors run for real on mps. SDiFL (SD3-based, ~10 GB)
+# and the 3 7B-class MLLMs do not fit a 16 GB M1 budget → served by the stub.
+_MPS_LIGHT = {"CAT-Net", "TruFor/Noiseprint++", "ManTraNet",
+              "IML-ViT", "DocTamper/DTD"}
+_MPS_MLLM = {"ForgerySleuth", "FakeShield", "TextSleuth"}
+_MPS_STUB_HEAVY = {"SDiFL"}  # real model exists but too large for mps → stub
+_MPS_STUB_SERVED = _MPS_MLLM | _MPS_STUB_HEAVY
+
+
+class TestMpsBackendRouting:
+    def test_light_models_route_to_mps_model(self, monkeypatch):
+        from fdp.models.mps import MpsForensicModel
+
+        monkeypatch.setenv("FDP_MODEL_BACKEND", "mps")
+        for name in _MPS_LIGHT:
+            model = get_model(name)
+            assert isinstance(model, MpsForensicModel), name
+            assert isinstance(model, ForensicModel)  # protocol still satisfied
+
+    def test_stub_served_models_fall_back_to_stub(self, monkeypatch):
+        monkeypatch.setenv("FDP_MODEL_BACKEND", "mps")
+        for name in _MPS_STUB_SERVED:
+            model = get_model(name)
+            assert isinstance(model, StubForensicModel), name
+
+    def test_mps_partition_covers_all_nine(self):
+        assert _MPS_LIGHT | _MPS_STUB_SERVED == set(MODEL_NAMES)
+        assert not (_MPS_LIGHT & _MPS_STUB_SERVED)
+
+    def test_compression_history_preserved_on_mps(self, monkeypatch):
+        monkeypatch.setenv("FDP_MODEL_BACKEND", "mps")
+        assert get_model("CAT-Net").reads_compression_history is True
+        assert get_model("IML-ViT").reads_compression_history is False
+
+    def test_unwarmed_mps_model_raises_actionably(self, monkeypatch):
+        # No torch / no weights → warmup raises a clean, actionable RuntimeError
+        # (caught by the §11 per-module path; never crashes the job).
+        import importlib.util
+
+        if importlib.util.find_spec("torch") is not None:
+            pytest.skip("torch present — clean-raise path is for torch-free envs")
+        monkeypatch.setenv("FDP_MODEL_BACKEND", "mps")
+        model = get_model("CAT-Net")
+        with pytest.raises(RuntimeError, match="mps|PyTorch|weights"):
+            model.warmup()
 
 
 # ---------------------------------------------------------------------------

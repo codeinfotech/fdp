@@ -26,7 +26,10 @@ import io
 from dataclasses import dataclass
 from typing import Literal
 
-import pikepdf
+try:
+    import pikepdf
+except ImportError:  # optional native dep; PDF modules degrade per §11 if absent
+    pikepdf = None  # type: ignore[assignment]
 
 from fdp.triage.pdf_classify import _extract_image, _image_xobjects
 

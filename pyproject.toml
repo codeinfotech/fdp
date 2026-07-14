@@ -17,16 +17,19 @@ dependencies = [
     "alembic>=1.13.0",
     "asyncpg>=0.29.0",
     "httpx>=0.27.0",
-    "httpx2>=2.0.0",
     "structlog>=24.0.0",
     "boto3>=1.34.0",
     "python-multipart>=0.0.9",
     # Triage (Phase 2) runs in API tests and CPU workers — core deps, not extras.
     "pikepdf>=8.0.0",
     "pypdf>=4.0.0",
+    # Real word-box coords for pdf.object_tree overlay boxes (§6.6).
+    "pdfplumber>=0.11.0",
     "pillow>=10.0.0",
     "psycopg2-binary>=2.9.0",
     # Deterministic pipelines (Phase 3) run on CPU workers and in API tests.
+    # cv2 is used by StubForensicModel and ELA — needed at test time, not just forensic extras.
+    "opencv-python-headless>=4.9.0",
     "numpy>=1.26.0",
     "imagehash>=4.3.0",
     # Synthesis (Phase 4): fusion weights/calibration config lives in YAML.
@@ -39,22 +42,56 @@ dev = [
     "pytest-asyncio>=0.23.0",
     "ruff>=0.4.0",
     "mypy>=1.10.0",
+    # Real PKCS#7/CMS PDF signing to build the ROADMAP B10 signed-PDF test
+    # fixtures (tests/fixture_builders.py: build_signed_pdf/build_shadow_attack_pdf).
+    # Not imported by src/ — signature.py only *validates* signatures (via the
+    # pdfsig binary); nothing in the pipeline signs PDFs.
+    "pyhanko>=0.21.0",
 ]
 forensic = [
-    "opencv-python-headless>=4.9.0",
     "pyexiftool>=0.5.0",
     "python-magic>=0.4.27",
+    # DCT-coefficient reads for the classical JPEG detectors (ADQ/NADQ/CAT-Net/
+    # DocTamper provenance). Builds from source (Cython + bundled libjpeg);
+    # verified on cp313 macosx-arm64. Without it the JPEG classical path
+    # degrades and 6 tests in test_classical_forensics.py fail.
+    "jpegio>=0.2.8",
 ]
+# Chosen OCR engine for the unified environment: Tesseract via pytesseract
+# (system dep: `brew install tesseract`). Decision + criteria recorded in
+# docs/audit/ENVIRONMENT.md. content_extract.py still prefers PaddleOCR when
+# importable, so installing [ocr-paddle] later requires no code change.
 ocr = [
-    "paddleocr>=2.7.0",
     "pytesseract>=0.3.10",
+]
+ocr-paddle = [
+    "paddleocr>=2.7.0",
+]
+# Real-weights neural backend on Apple Silicon (FDP_MODEL_BACKEND=mps, §7 / Phase 6).
+# Kept optional so the default install + hermetic stub test-suite stay light and
+# torch-free. On an M1/M2/M3, `pip install -e '.[mps]'` pulls the MPS-enabled
+# wheels; runs the 6 CNN/ViT detectors, never the 7B MLLMs (16 GB budget).
+mps = [
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "timm>=0.9.0",
+    "einops>=0.7.0",
+    "scipy>=1.11.0",
+    # Config reader required by the vendored CAT-Net sources under
+    # models/weights/catnet/ (pure-python, MIT).
+    "yacs>=0.1.8",
+]
+# PDF page rasterization for the review UI (display-only — no forensic analysis).
+# `pip install -e '.[viewer]'` or just `pip install pymupdf`.
+viewer = [
+    "pymupdf>=1.24.0",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-fdp = ["synthesis/*.yaml"]
+fdp = ["synthesis/*.yaml", "models/configs/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

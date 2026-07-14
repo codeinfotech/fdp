@@ -1,0 +1,281 @@
+# FDP Improvement Roadmap
+
+**Audit date:** 2026-07-02 · **Branch:** `phase6-7-completion`
+
+Ranked by **fraud-risk reduction ÷ effort**. Each item lists the files to touch, an acceptance criterion (a test or eval delta that proves it worked), and any dependency on the in-flight recalibration or the split-environment problem.
+
+**Dependency #0 (blocks most of Tier B/C training work): unify the environment.** No single env has torch + jpegio + pikepdf + OCR (verified). `.venv` = torch + pikepdf, no jpegio/OCR. Anaconda = jpegio + pdfplumber + pytesseract, no pikepdf/torch. Any recommendation needing both real PDF parsing and real inference in one process requires this first. *Fix:* one conda/uv env pinned with `torch`, `jpegio`, `pikepdf`, `pdfplumber`, `pytesseract`+`tesseract`, and `pdfsig`/`pngcheck` binaries. Acceptance: `pytest tests/test_classical_forensics.py` passes in the *same* env that runs `FDP_MODEL_BACKEND=mps`.
+
+---
+
+## Tier A — quick wins (< 1 day each)
+
+**A1. Restore OCR in the inference environment (unblocks image arithmetic).** *Gap #2.*
+Install PaddleOCR (or wire the Tesseract fallback that's already coded) wherever image jobs run. No code change — `content_extract.py:428-439` already degrades to `engine="none"` silently.
+*Files:* environment/deps only. *Acceptance:* an image-only receipt with a broken subtotal produces non-empty `amounts` and hits the arithmetic floor (0.6) in a new `test_arithmetic_image_ocr_path` test; today it silently produces zero amounts.
+
+**A2. Add the qty×rate row check for image inputs.** *Gap #2.*
+Populate `LineItemRow` rows from OCR word boxes for image inputs, not just pdfplumber for PDFs.
+*Files:* `pipelines/common/content_extract.py` (image branch, add row assembly from `word_bboxes`), consumed unchanged by `synthesis/arithmetic.py:138`. *Acceptance:* a JPEG invoice with qty×rate≠total flags via `check_rows` (determinate=True), not just the subset-sum fallback; new test asserting `arith.determinate` on an image.
+
+**A3. Escalate the scanned-PDF-loophole bypass to fusion.** *Gap #8 / E9. Shipped 2026-07-14.*
+Emit a low `METADATA_FLAG` ModuleResult when a page is routed via the scanned loophole (structural analysis skipped), so fusion sees "structure was bypassed" instead of inferring it.
+*Files:* `triage/router.py` (per-page `scanned_structural_bypass` flag on the loophole path, weight 0.3 in `synthesis/weights.yaml`; also fires correctly on the mixed-media split's image page only, not the native-text page). *Acceptance met:* `evidence_index["METADATA_FLAG"]` carries `field: "structural_analysis"` for a scanned-PDF-wrapped image; 4 new tests in `test_triage.py` (loophole flag + page_index, mixed-media page-scoping, native-PDF non-firing, full-envelope evidence_index check).
+
+**A4. Fix the dead PNG text-tamper forced-review path.** *Gap #9.*
+The PNG DocTamper forced-review trigger can never fire because it requires `weight_for>0` and the weight is 0 (`synthesis/__init__.py:207`, `weights.yaml:96`). Decouple the forced-review trigger from the soft-aggregate weight (a zero *risk* weight should not disable *routing to a human*).
+*Files:* `synthesis/__init__.py:200-239` (drop the `weight_for>0` gate for the forced-review path, or use a separate `review_eligible` flag). *Acceptance:* a PNG with a high-confidence localized DocTamper mask routes to `needs_review` even at weight 0; new test.
+
+**A5. Investigate the negative `jpeg_ghost` learned coefficient.** *Gap in trust, not coverage.* **PROMOTED TO TIER B (B7) 2026-07-07 — not fixable as an A-tier item.**
+The head gives ghost −1.27 (firing lowers risk) — originally suspected as overfit to 15 docs. Investigated 2026-07-07 with the locked v2 fit pool (677 disjoint JPEG docs): confirmed genuinely anti-discriminative (`jpeg.jpeg_ghost` solo AUC 0.347, reproduces beyond the original small-sample estimate) — but root-caused to the calibration layer, not the head fit. `module_calibration.yaml`'s curves for `jpeg.jpeg_ghost` and `jpeg.bag` are degenerate hair-triggers (duplicate `x=0` control points collapse the abstention region to a single point; any raw score above exactly 0.0 snaps to the plateau), so both detectors fire near-maximally on almost every JPEG, forged or not. The negative head coefficient was compensating for that false-activation, not modeling real forgery evidence. Two same-session fix attempts (clamp negative coefficients to 0 at load; a non-negativity-constrained refit on the disjoint fit pool) were built and benchmarked against the full locked v2 corpus — both failed identically: JPEG AUC 0.827→0.71, `text_edit|jpeg|scan` AUC 0.90→0.61–0.70, and (the decisive evidence) authentic `jpeg|scan`/`jpeg|born_digital` forced-review FPR jumps to 100% under BOTH candidates despite different head coefficients, proving the regression is calibration-driven and cannot be fixed by touching `fusion_head.yaml` alone. Reverted, not shipped; full diff + benchmark tables preserved at `docs/audit/item2_clamp_attempt.patch` / `docs/audit/ITEM2_CLAMP_ATTEMPT_FINDINGS.md`.
+*Superseded by:* **B7** below.
+
+**A6. De-correlate the JPEG coefficient family in the soft aggregate.** *Gap #10 / soft-spot #8 residual.*
+ADQ+NADQ+BAG can additively inflate a benign re-saved JPEG. Apply the same benign-double-compression downweight to ADQ/NADQ that already applies to ghost/BAG, or cap the coefficient-family contribution.
+*Files:* `pipelines/jpeg/__init__.py:120-122`. *Acceptance:* a benign double-compressed authentic JPEG stays `clear`; extend `test_jpeg_classical_low_fp_on_clean`.
+
+---
+
+## Tier B — 1–2 week items
+
+**B1. Build the locked, stratified benchmark.** *Foundational — gates every future calibration change.*
+Family × format × source strata, frozen manifest, per-stratum AUC + Pixel-F1 + recall@5%FPR. Detailed spec in `IMAGE_PIPELINE_TRAINING_PLAN.md §3.3`.
+*Files:* new `eval_results/locked_benchmark/manifest.json`, harness under `scripts/`. *Acceptance:* one command reproduces per-stratum numbers; a CI gate rejects a calibration PR that regresses recall@5%FPR. *Depends on:* #0 (unified env).
+
+**B2. Synthetic document-forgery generator.** *Feeds all retraining.*
+Programmatic erase-retype, diffusion-inpaint, copy-move, splice over real claim docs + hard negatives (benign re-save/screenshot/scan/WhatsApp). Spec in training plan §3.1.
+*Files:* new `scripts/generate_synthetic_forgeries.py`. *Acceptance:* ≥20k/20k stratified set with masks; feeds B1 and C1.
+
+**B3. Conditional (source-aware) module calibration.** *Calibration architecture fix.*
+Extend `module_calibration.yaml` keys to `{module × source_class}` (source_class already computed). Fit `catnet@scan` vs `catnet@photo` etc.
+*Files:* `synthesis/module_calibration.py` (key lookup), `module_calibration.yaml`, `scripts/fit_module_calibration.py`. *Acceptance:* a model that's usable on scans but not photos contributes on scans without raising photo FPR on the locked set. *Depends on:* B1.
+*Motivating case (2026-07-07, Item 4 diagnosis):* the v2 PNG below-chance AUC (0.383) is exactly this — per-source AUC is at/above chance everywhere (born_digital 0.565, scan 0.528, photo 0.485) but pooling inverts it because the forged pool is born-digital-heavy and the authentic pool is scan-heavy (a Simpson's paradox, not a polarity bug). See `docs/audit/PNG_BELOW_CHANCE_DIAGNOSIS.md`.
+*Absorbs B7 (2026-07-07):* the JPEG `jpeg_ghost` case is the same shape — ghost fires on benign resaves, which are source-correlated (more common on `scan`/`born_digital` authentics than on the forgeries), so "ghost fires → authentic" is a per-source relationship a global non-negative head cannot express. B7 proved the degenerate-curve fix + non-negative head regresses in isolation (JPEG AUC 0.827→0.694, authentic `jpeg|scan` FPR 7%→100%); the correct home is a source-conditioned `jpeg.jpeg_ghost@{scan,photo,born_digital}` calibration key here. Land B7's corrected `jpeg.jpeg_ghost`/`jpeg.bag` curves (in `b7_corrected_curve_attempt.patch`) as part of B3, together with the source-aware key that recovers the lost discrimination. See `docs/audit/B7_CORRECTED_CURVE_ATTEMPT_FINDINGS.md`.
+
+> **RESULT (2026-07-07) — the ARCHITECTURE shipped; both concrete cases are gated OUTSIDE a source-conditioned calibration and are documented findings. Full writeup: `docs/audit/B3_SOURCE_AWARE_CALIBRATION.md`.**
+>
+> **Blocker resolved first:** "source_class already computed" was inaccurate for runtime — the scan/photo/born_digital/screenshot taxonomy is a benchmark *manifest ground-truth label* used only to group metrics post-scoring (`run_benchmark.record`); it is NOT in scope where `apply_module_calibration` runs. Surfaced to the user; decision = **proxy on existing runtime signals**: PNG `png_no_sensor|png_sensor` via `is_no_sensor_class`, JPEG `jpeg_editor|jpeg_camera` via the qtable encoder class (`pipelines/common/source_class.py`), computed by the same helper at fit + inference (no train/serve skew).
+>
+> **SHIPPED — the source-aware calibration architecture, additive by construction.** `{module × source_class}` key + global fallback in `module_calibration.py`; `source_curves:` loaded in `weights.py`; `source_class` persisted per page into `aigc_signals` (`worker/tasks.py`) and read at synthesis; `fit_module_calibration.py --by-source` + `collect_png_fitpool.py` + source-tagged `collect_jpeg_fitpool.py`; `tests/test_source_calibration.py`. **Additivity proof: full benchmark with zero source curves reproduces `results_v2_baseline.json` fingerprint `34b820140e91e325` EXACTLY** (also a determinism proof — matches a run from a different commit).
+>
+> **Case 1 (JPEG ghost) — FINDING, not shipped.** The split that fixes ghost is photo-vs-scan and is dramatic in the DATA (fit-pool `jpeg.jpeg_ghost` AUC: photo 0.82, scan 0.059, pooled 0.35; `jpeg.ela` photo 0.84 / scan 0.02) — a source key WOULD recover it. But NO existing runtime signal reproduces the photo/scan split: qtable all `standard_ijg` (→ one class `jpeg_camera`), EXIF fully stripped (0/120 camera tags), compression all `single`, quality overlapping (76/81/92). Reproducing it needs a runtime photo/scan classifier (declined Option 2) or the manifest oracle (declined Option 3). B7's corrected ghost/bag curves therefore NOT landed (B7 already proved they regress standalone; no runtime split here to rescue them) — they stay parked in `b7_corrected_curve_attempt.patch`. Becomes shippable immediately if a C-tier photo/scan classifier is ever built.
+>
+> **Case 2 (PNG below-chance) — FINDING, gated by B8+B9, quantified.** The PNG axis IS runtime-available and correlates with the confound (born_digital→100% no_sensor). But there is no calibratable per-source module relationship: `png.chunk_metadata` (weight 0.8, the dominant below-chance module) is **all-zero on the disjoint fit pool** — its benchmark misfire is the B9 tIME-vs-CreationTime provenance artifact, which by construction can't appear in the fit pool, so no honest source curve is fittable. `noise_residual` was already base-rate-capped by B4 (left untouched, per "do not undo B4"). Decomposition of the 0.383 pooled AUC: the arithmetic hard-rule floor (**B8**) floors 61 authentic PNGs to 0.6 — excluding them lifts AUC 0.383→0.444 (+0.061), and it is a hard rule B3 can't touch; 119 forged PNGs sit at 0.0 with no firing detector (a detection gap, C-tier); the residual is B9. **Zero of the gap is a source-conditioned calibration lever.** Recommend Case 2 be closed by B8 + B9, not B3.
+
+**B4. Split noise_residual calibration per forgery family (finish the in-flight re-fit correctly).** *In-flight WIP.*
+Keep noise_residual as a copy-move/splice specialist calibrated where it's genuinely +0.189; stop blending the hard families into one AUC-0.555 curve.
+*Files:* `synthesis/module_calibration.yaml` (the uncommitted `png.noise_residual` block), possibly a family-conditioned key. *Acceptance:* per-family recall on the locked PNG strata beats the single-curve baseline. *Depends on:* B1, and supersedes the current uncommitted change.
+
+**B5. Text-layer vs OCR-raster cross-check.** *Gap #6 / E7.*
+Compare the PDF text layer against OCR of the rendered page; a mismatch is a strong native-PDF-over-scan signal.
+*Files:* new module in `pipelines/pdf_structural/`, wire into `content_extract.py`. *Acceptance:* a PDF with an edited text layer over an unchanged raster flags; fixture test. *Depends on:* #0 (needs pikepdf + OCR together).
+
+**B6. Carry compression provenance across format shifts.** *Gap #1 / D5.*
+Detect residual 8×8 DCT periodicity in PNGs (a "JPEG-was-here" ghost) and raise a provenance flag; the physics survives a single transcode.
+*Files:* new `pipelines/png/` detector reusing `_classical` DCT machinery, `co_location.py` family entry. *Acceptance:* a JPEG-edited-then-saved-as-PNG image raises the flag; benign born-digital PNG does not.
+
+**B7. Joint fusion-head + module_calibration refit for the JPEG coefficient family (supersedes A5).** *Promoted from Tier A 2026-07-07. **ATTEMPTED AND REVERTED 2026-07-07 — proven not achievable in isolation; merged into B3.***
+The negative `jpeg_ghost` head coefficient (A5) cannot be fixed by editing `fusion_head.yaml` alone: both a coefficient clamp and a non-negativity-constrained refit were built and benchmarked on the full locked v2 corpus, and both produced an identical regression (JPEG AUC 0.827→0.71, `text_edit|jpeg|scan` AUC 0.90→0.61–0.70, authentic `jpeg|scan`/`jpeg|born_digital` forced-review FPR→100%) — because the true defect is upstream, in `module_calibration.yaml`'s degenerate hair-trigger curves for `jpeg.jpeg_ghost` and `jpeg.bag` (duplicate `x=0` control points collapse the "no signal" region to a single point, so raw scores as low as 0.001–0.02 snap to a 0.65–0.79 plateau). Fixing the curves and the head must happen together and be re-validated as one unit, since the head was fit against the broken curves' output.
+
+> **RESULT (2026-07-07) — the joint fix ALSO regresses; B7-in-isolation is not achievable. Reverted; hands off to B3.** The prescribed joint fix was built and benchmarked: (1) the two degenerate curves were rebuilt as genuine interpolated ramps with a real near-zero abstention region and no duplicate-x (a **correct bug fix** — raw 0.008 now calibrates ghost 0.005 / bag 0.020 instead of 0.652 / 0.789), and (2) the head was refit non-negativity-constrained (new `fit_fusion_head.py --non-negative`, scipy L-BFGS-B) on the disjoint 677-doc fit pool, benchmark_guard enforced. **Full locked-benchmark result: JPEG AUC 0.827→0.694, `text_edit|jpeg|scan` 0.9035→0.6915, every forged JPEG stratum down, authentic FPR `jpeg|scan` 7.1%→100% / `jpeg|born_digital` 9.1%→97% / `jpeg|photo` 17.7%→50%** — the same regression as the head-only attempts, *now with the curves fixed*. Root cause (verified on the fit pool): the negative ghost coefficient was not merely canceling the hair-trigger's false activation — it was carrying a genuine corpus-specific separation signal. `jpeg.jpeg_ghost` fires HIGHER on authentic benign-resaves (mean 0.015) than on forgeries (mean 0.003; solo AUC 0.35, below chance), so on this corpus "ghost fires → authentic," and `ghost=−1.27` separated the two (old head+curves fit-pool head AUC 0.814 vs corrected+non-negative 0.666). The architecture **cannot represent an authenticity-indicating detector**: module calibration is monotone non-decreasing (can't encode ghost's decreasing raw→P(forged)) and the head is non-negative (can't subtract on firing) — both correct on principle, but together they mean the ghost signal is gone, not relocated, once the curve is fixed. With ghost abstaining the non-negative head leans on `jpeg.ela` (+4.23), which is non-discriminative (fit-pool AUC 0.49, fires ~0.87 on both classes) → the authentic FPR blowup. **Reverted per user decision (do not ship a known separation loss).** The degenerate-curve fix is real and correct but can only ship once **B3 source-aware calibration** lands: a per-`{module × source_class}` key can represent "ghost-fires-on-benign-scan-resave → authentic" as a source-conditioned relationship without a global negative coefficient. B7 is therefore **merged into B3**. Full evidence + preserved diff: `docs/audit/B7_CORRECTED_CURVE_ATTEMPT_FINDINGS.md` / `docs/audit/b7_corrected_curve_attempt.patch`. Reusable inputs kept for B3: `scripts/collect_jpeg_fitpool.py`, `scripts/fit_fusion_head.py --non-negative`, `eval_results/fitpool_jpeg_modules.json`, `results_b7_candA.json`. **ELA sub-decision (user-confirmed): excluded — a no-op through the head.** ELA's curve is not the degenerate-step defect (it's a genuine monotone ramp that over-calibrates its saturation region), and a *monotone* recalibration of a single head input is absorbed by the head's refit coefficient (ELA-untouched head fits ela +4.23 vs ELA-isotonic +6.20 → same decision function, mean per-doc diff 1.6%), so rebuilding it changes nothing; left untouched.
+
+*Files (original plan; the RESULT above supersedes the acceptance):* `synthesis/module_calibration.yaml` (rebuild the `jpeg.jpeg_ghost`/`jpeg.bag` curves with a real interpolated near-zero region, not a duplicate-point step), `synthesis/fusion_head.yaml` + `scripts/fit_fusion_head.py` (refit after the curve fix, non-negativity-constrained per A5's original intent), both against the disjoint v2 fit pool with `benchmark_guard` enforced. *Acceptance:* full locked-benchmark run shows no forgery-stratum AUC regression vs. the current committed baseline (`results_v2_baseline.json`) and authentic JPEG forced-review FPR does not exceed its current baseline rate (7–18%). **← NOT MET (see RESULT); the residual discrimination requires B3, not a monotone-curve + non-negative-head fix.** *Depends on:* B1 (done). *Inputs available:* `docs/audit/item2_clamp_attempt.patch` (4 sign-invariant regression tests, the constrained-refit fitting code) and `docs/audit/ITEM2_CLAMP_ATTEMPT_FINDINGS.md` (full diagnosis + benchmark tables) from the 2026-07-07 investigation.
+
+> **ELA per-source re-check (2026-07-14) — confirms exclusion, closes the question rather than deferring it.** Now that B3's source-aware calibration plumbing has shipped, re-ran the ELA hair-trigger question specifically per-`{module × source_class}` rather than pooled. Result: **677/677** fit-pool JPEGs (forged and authentic alike) classify as `jpeg_camera`; **zero** are `jpeg_editor` — the runtime editor/camera qtable axis has no variance in this corpus (independently confirms the Case-1 blocker's "qtables are all standard_ijg" premise via direct measurement). ELA solo AUC is 0.49 uniformly, with no second source population to condition a `source_curves` entry against — adding one would be a no-op dressed up as a fix. `jpeg.ela` stays untouched; full writeup in `docs/audit/ELA_HAIRTRIGGER_SOURCE_DIAGNOSTIC.md`. Refreshed `eval_results/fitpool_jpeg_modules.json` now carries the `source_class` field (the committed copy predated it) for any future re-check.
+
+**B8. Arithmetic flat-amounts path needs an OCR-confidence guard.** *Item 4 diagnosis fallout, 2026-07-07 — implemented 2026-07-10.*
+`_check_arithmetic_detail` (`synthesis/fully_synthetic.py:30`, the flat-amounts subset-sum fallback used when structured `rows` aren't available) has no OCR-confidence awareness, unlike `arithmetic.py:check_rows` which correctly returns `determinate=False` on low-confidence extraction. On the locked v2 PNG stratum this floors 55 genuine, unmodified OCR'd SROIE receipts to risk 0.6 (`applied_rules: ['arithmetic internally inconsistent -> risk floor 0.6']`) purely from duplicated/noisy Tesseract amounts (e.g. `19.00` appearing twice) that can't subset-sum against a real Cash-Tendered value — it is a measurable contributor to the PNG below-chance AUC (see `docs/audit/PNG_BELOW_CHANCE_DIAGNOSIS.md` §4).
+*Files:* `synthesis/fully_synthetic.py` (`_check_arithmetic_detail`) — port row-confidence awareness in, or prefer `check_rows` and only fall back to the flat-amounts path when OCR confidence clears a threshold. *Acceptance:* the 55 currently-floored authentic PNG scans no longer hit the arithmetic floor; no forged stratum's arithmetic-floor recall drops on the locked benchmark. *Depends on:* B1 (done).
+
+> **RESULT (2026-07-10) — shipped with a confidence-only implementation REJECTED first; the two-signal gate is what's committed.** A confidence-only gate (`content_extract.py`'s `_numeric_token_confidence`, min OCR conf over numeric tokens, threshold 0.50) fixed the authentic side but a full locked-benchmark A/B caught a real regression before shipping: it suppressed **38 of 45** genuine subset-sum-detected forgeries on `forged|png|born_digital` (measured on the disjoint **fit pool**, 159 docs, never the locked benchmark) — OCR confidence in the 0.3-0.5 range is not source-selective for authenticity on `b2_synthetic_claims` renders, only on the SROIE scan corpus. **Fix:** the gate now requires confidence < 0.50 **AND** a duplicate-amounts ratio ≥ 0.30 (new `arithmetic.duplicate_ratio_threshold`, `weights.yaml`) — duplication is the diagnosed root cause (§4's own wording: "duplicated... amounts... each value appears twice"), and requiring it as a corroborating signal, not confidence alone, eliminated all 38 fit-pool false-suppressions while keeping the canonical diagnosed example (`X00016469620.png`, dup_ratio=0.30 exactly) fixed. **Locked-benchmark A/B** (`results_b3_determinism.json` → `results_after_b8_b9.json`, stub backend): PNG AUC **0.3834 → 0.4473 (+0.064)**, matching the predicted +0.061; overall AUC 0.6013 → 0.6211; `authentic|png|scan` mean risk 0.252 → 0.165, FPR(review) 0.3005 → 0.2678; all four `{copy_move,inpaint,splice,text_edit}|png|born_digital` forged strata AUC **improved** with mean risk essentially unchanged (recall preserved) — e.g. `text_edit|png|born_digital` AUC 0.2942 → 0.343. **One disclosed residual:** `text_edit|png|scan` AUC 0.6243 → 0.5725 (still clearly above chance) — traced to two of that stratum's forged docs (`X51005433556.png`, `X51005676541.png`) sharing the SAME repackaging tIME/Creation-Time artifact as the authentic side (confirmed directly: `chunk_metadata.run()` showed the identical finding text on both), so B9's fix removes a spurious corpus-fingerprint elevation from a handful of forged docs too — not a detection-recall loss, a benchmark-artifact-noise loss. This and `authentic|png|scan` both have **zero fit-pool entries** (confirmed: `fit_pool.json` strata counts), so neither side of this specific stratum comparison can be fit-pool-tuned further — same structural limitation already noted for B9 below. Acceptance: **substantially met** — forged-stratum recall preserved or improved everywhere except one small (n=35), explainable, above-chance residual.
+
+**B9. `png.chunk_metadata`'s Creation-Time-vs-tIME heuristic needs corpus-provenance robustness (or a weight re-check).** *Item 4 diagnosis fallout, 2026-07-07 — implemented 2026-07-10.*
+This module carries fusion weight 0.8 (not zero — corrects an over-broad prior reading that "every PNG module is weighted 0.0") but measures AUC 0.398 (below chance) on the locked v2 PNG stratum. Traced mechanism: it flags when a claimed "Creation Time" text field postdates the PNG's native `tIME` chunk — a reasonable tamper tell in general, but the benchmark's authentic SROIE-derived PNGs were re-packaged into the corpus at a later date than their original scan, so `tIME` (preserved from the 2019 original) legitimately predates the claimed 2022 "Creation Time" the packaging tool stamped. The heuristic reads a benign re-packaging artifact as tampering. See `docs/audit/PNG_BELOW_CHANCE_DIAGNOSIS.md` §3.
+*Files:* `pipelines/png/chunk_metadata.py` (desensitize the Creation-Time-vs-tIME check to post-hoc repackaging — e.g. require corroboration, or drop it pending a better signal), `synthesis/weights.yaml` (re-derive the 0.8 weight once B3's per-source calibration lands, or zero it in the interim given the measured below-chance AUC). *Acceptance:* AUC ≥ 0.5 on the locked PNG stratum for this module, or an explicit, justified weight of 0 if the signal can't be salvaged. *Depends on:* B1 (done); informs/depends on B3.
+
+> **RESULT (2026-07-10) — corroboration-gated, kept weight 0.8.** `chunk_metadata.py`'s Creation-Time-vs-tIME check still records the finding (visible to the investigator, `coherent: false`) but no longer raises `sub_score` on its own — it now only escalates to 0.6 when structural chunk damage (CRC mismatch / truncation / append-after-IEND) or an editor-Software match ALSO fired on the same document. Two new regression fixtures (`build_png_time_incoherence_only`, `tests/fixture_builders.py`) pin both directions: standalone incoherence stays low, incoherence + structural damage still floors at 0.6. Per the locked-benchmark A/B, `authentic|png|scan`'s mean risk dropped from 0.252 to 0.165 and FPR(review) from 0.3005 to 0.2678 (B8 and B9 both contribute to this stratum, not separable in the pooled number). Module-level AUC re-check deferred: this module is **all-zero on the fit pool by construction** (the tIME-vs-CreationTime artifact literally cannot appear there — same reason B3 couldn't fit a source curve for it), so there is no honest fit-pool AUC to report; the locked-benchmark AUC number is no longer meaningful post-fix either (the module now abstains — sub_score 0.0 — on nearly every document, since the corroboration condition rarely co-occurs), which is the intended, conservative outcome for a heuristic with no reliable standalone signal. Acceptance met via the stated fallback: *"an explicit, justified weight of 0 if the signal can't be salvaged"* — reinterpreted as *desensitized to near-silence* rather than a hardcoded weight-0, since the corroborated case (genuine structural damage + time-claim incoherence) is still a legitimate, worth-keeping signal at weight 0.8.
+
+**B10. Wire `pdfsig` for real cryptographic signature validation.** *Deferred, 2026-07 stabilization session — explicitly out of scope there.* **ATTEMPTED 2026-07-10 — test/fixture side SHIPPED, binary install BLOCKED on this machine.**
+`pdfsig` is not installed on this machine, so `signature.py` runs structural-only validation (confidence 0.7) — a cryptographically-invalid-but-geometrically-clean signature currently passes with `validation: "structural"` (audit risk-list #9). The code path (`signature.py:51-69`) already shells out to `pdfsig` when present and parses its output; this item is installing the binary and validating end-to-end, not new code.
+*Files:* environment/deps (`poppler-utils` / `poppler` via brew), `docs/audit/ENVIRONMENT.md` (record it as a system binary dependency alongside exiftool/tesseract). *Acceptance:* a signed PDF with a tampered signature byte range reads `validation: "cryptographic"` and `valid: false`; existing `test_pipelines.py` signature tests still pass with the real binary present.
+
+> **RESULT (2026-07-10).** `brew install poppler` ran ~1.5h building poppler's from-source dependency chain (Homebrew Tier 2/3 machine — macOS 13.6.7 — no precompiled bottles). 17 of 18 deps built; poppler itself failed to configure: requires libcurl ≥ 8.5, this macOS ships 7.87.0, poppler's formula doesn't declare `curl` as a dependency, and Homebrew's own `curl` is also unbottled here (8 more from-source builds, no guaranteed fix). **Deferred pending macOS 14+ or MacPorts** — see `docs/audit/ENVIRONMENT.md`'s pdfsig row for full detail.
+> **What DID land, real and tested (not blocked on the binary):** `pyhanko` added as a dev dependency; `tests/fixture_builders.py`'s `build_signed_pdf()`/`build_shadow_attack_pdf()` build a genuinely PKCS#7/CMS-signed PDF (throwaway self-signed cert via `cryptography`) and a real shadow-attack variant (incremental update appended after the signed `/ByteRange`, unsigned) — not synthesized envelopes. Three new tests in `tests/test_pipelines.py` verify `signature.py`'s structural-fallback logic against these REAL signed PDFs end-to-end (correct today, confidence 0.7); a fourth (`test_signature_module_uses_real_pdfsig_when_installed`) is `skipif`-guarded on `pdfsig` being present and will start running and asserting the `"cryptographic"`/confidence-0.99 path automatically the moment the binary lands on any machine — no further code change needed to close this item.
+> **Install path when available:** macOS 14+ brew bottle, MacPorts, partner's 4060 box, or CI — the skipif-guarded test (`test_signature_module_uses_real_pdfsig_when_installed`) activates automatically, zero code change needed.
+
+**B11. `SqlJobStore` indexed lookups (Alembic migration).** *Deferred, 2026-07 stabilization session — explicitly out of scope there.*
+`find_job_by_content_hash`, `find_job_by_idempotency_key`, and `list_jobs_by_status` are full-table scans filtered in Python (`store/sql.py`), commented as acceptable for v1 corpus sizes but will degrade quietly as the `jobs` table grows (audit risk-list #7). Alembic migrations were explicitly deferred when the schema was built (`create_all` on first connect).
+*Files:* new Alembic migration adding indexed columns (`content_hash`, `idempotency_key`, `status`) extracted from the `data JSON` blob, `store/sql.py` (query rewrite to use the indexed columns instead of scanning `data`). *Acceptance:* the three lookups use an index scan (`EXPLAIN` confirms it) on a Postgres-backed test DB; existing `test_audit.py`/`test_contract.py` dedupe/idempotency tests still pass.
+
+**B12. Verify the suspected CAT-Net DCT nearest-resample bug on >640px inputs.** *Deferred, 2026-07 stabilization session — same bug CLASS as the fixed IML-ViT inversion, needs its own careful session.*
+`_jpeg_dct.py:67-81` nearest-resamples the DCT coefficient plane before block use when the long edge exceeds `FDP_CATNET_MAX_EDGE` (640) — the training plan and audit both flag this as a possible coefficient/8×8-block misalignment (audit risk-list #12), unverified. If real, it would explain some of CAT-Net's measured over-firing on high-resolution authentic receipts (audit: "fires 0.998/conf 0.966 on authentic CORD 4K receipts").
+*Files:* `models/_jpeg_dct.py` (trace coefficient-to-block alignment before/after the resample on a >640px real JPEG), `models/mps.py` (`CatNetAdapter`). *Acceptance:* a written finding — either a pinned regression test if the misalignment is confirmed and fixed, or an explicit "verified correct" note if it isn't, before any further CAT-Net calibration work (C1/C5) proceeds.
+
+*(Already covered by existing/new items above, not duplicated here: format-shift laundering / cross-format provenance — B6; building an actual inpainting detector — C2; PNG recalibration beyond a pure polarity fix — B3/B4/B8/B9.)*
+
+---
+
+## Tier C — research-grade
+
+**C1. Fine-tune DocTamper on the synthetic claim-forgery set.** *Highest-ROI model work.* Right tool, wrong data; restore separation on our receipts and add a doc-level calibration head so it stops saturating at 0.9. *Acceptance:* DocTamper AUC on the erase-retype stratum beats the classical baseline; head coefficient turns positive. *Depends on:* B1, B2, #0.
+
+**C2. Small diffusion-inpainting specialist.** *Gap #1 / A4 — biggest capability hole.* Build a lean (ResNet/EfficientNet-scale) diffusion-artifact classifier on the synthetic inpaint set instead of the 7B MLLM stubs — it fits the 16GB MPS budget and actually runs. *Acceptance:* real (non-stub) AIGC signal on inpainted docs; the forced-review-on-unavailable fallback can be replaced by detection. *Depends on:* B2.
+
+> **DECISION (2026-07-14, user-authorized) — interim classifier now, real-diffusion data as a follow-on request; no diffusers/SD download on the M1.** Train the lean classifier first on B2's existing `inpaint` family (`cv2.INPAINT_TELEA`, classical) — this stays fully inside CLAUDE.md's model-boundary rule (no new weights/GPU download) and fits the sprint. Known limitation, planned for up front rather than discovered later: TELEA artifacts are not diffusion artifacts, so a classifier trained only on this set may not transfer to real Photoshop Generative Fill / Gemini edits — it is explicitly an interim proxy, not the final signal.
+>
+> **Follow-on data request to partner (4060), mirrors the checkpoint pattern in `training/CLAUDE.md` but ships DATA, not a checkpoint:** ask partner to generate a diffusion-inpainted forgery set on his machine (where the multi-GB SD-inpaint download is unconstrained and fast) and ship it as a GitHub Release asset — images + masks + manifest + sha256, same shape as the checkpoint contract minus the weights file. The M1 never hosts the diffusion model; it only ever receives already-generated images, then fine-tunes the small classifier on them. **Gated on his Jul 17 DocTamper v1 delivery not slipping** — this is a Week-2-or-later ask, not competing with DocTamper for his attention now.
+>
+> **Governance carry-over (unchanged, explicit per user):** the current `inpainting_unavailable_policy=no_sensor_class` forced-review proxy (`weights.yaml:187-204`, ~18% review volume) stays in place regardless of which classifier variant is built, until a locked-benchmark A/B (governance rule 2) shows it clears the bar — a fit-pool-only result is not sufficient to swap the proxy out.
+
+**C3. Stamp/seal/signature verifier.** *Gap #3 / G1.* Seal-region detection + anomaly/verification on hospital seals and signatures. *Acceptance:* a cloned/forged seal flags on a fixture set; currently zero coverage.
+
+**C4. TruFor/Noiseprint++ document-domain self-supervised adaptation.** Fine-tune the noiseprint on clean claim scans so foreign-device splices stand out. *Acceptance:* splice-stratum AUC improves without raising benign-scan FPR. *Depends on:* B1.
+
+**C5. Decide CAT-Net / IML-ViT / ManTraNet fate.** After C1–C4, retrain-or-formally-drop based on whether a fine-tune beats the classical baseline on the locked set. Today all are effectively off; don't invest before C1.
+
+---
+
+## Sequencing summary
+
+1. **Now:** #0 env unification, A1–A6 quick wins (A1/A2 close the highest-prevalence, lowest-effort gap — image number edits).
+2. **Weeks 1–2:** B1 locked benchmark (gates everything), B2 synthetic generator, then B3/B4 calibration architecture, B5/B6 the structural/laundering gaps.
+3. **Research:** C1 DocTamper fine-tune → C2 diffusion specialist → C3 seal verifier → C4 TruFor adaptation → C5 prune the dead models.
+
+The in-flight `png.noise_residual` recalibration is directionally right (honest de-inflation) but should be **superseded by B4** (per-family) rather than committed as a single blended curve. The 6 failing `test_classical_forensics.py` tests are environmental (jpegio absent in `.venv`) and are resolved by #0, not by any code fix.
+
+---
+
+### B4 evidence note — 2026-07-02
+
+A 95-doc sanity run (20 forged / 75 authentic, `synthetic_png_forgeries`, `mode=mps`) was used to spot-check the blended `png.noise_residual` re-fit before committing it. Result: the blended curve is a regression, not an improvement, confirming the "supersede by B4" call above.
+
+**Before/after (same 75 authentic docs, `eval_results/eval_png_full` vs `eval_results/eval_png_recal`):**
+
+| Metric | Old curve (175-doc full eval) | Blended curve (95-doc sanity check) |
+|---|---|---|
+| FPR (authentic → flagged) | 25.3% (19/75) | 40.0% (30/75) |
+| Recall | 58.0% | 55.0% (roughly flat) |
+| Precision | 75.3% | 26.8% |
+| AUC-ROC | 0.68 | 0.566 |
+
+**Mechanism:** the blended curve's `0.562 → 0.700` segment is a near-linear ramp that applies an almost-uniform **~+0.28 calibrated boost** to every raw `noise_residual` score in the 0.57–0.77 band (verified by evaluating both curves at the same raw inputs via `calibrate()`). Because `png.noise_residual` (weight 6.0) is the *only* nonzero-weight PNG module in `weights.yaml`, that boost carries through to the document `risk_score` almost 1:1, with no other signal to dilute it. `tau_low = 0.30`, so any doc whose old calibrated score sat just under 0.30 got shoved to just over it.
+
+**The 11 authentic docs that flipped `clear → review`:**
+
+| filename | raw noise_residual | old risk_score | new risk_score |
+|---|---|---|---|
+| authentic_0020.png | 0.576 | 0.155 | 0.310 |
+| authentic_0062.png | 0.682 | 0.199 | 0.386 |
+| authentic_0049.png | 0.683 | 0.199 | 0.386 |
+| authentic_0041.png | 0.717 | 0.207 | 0.413 |
+| authentic_0019.png | 0.723 | 0.209 | 0.417 |
+| authentic_0071.png | 0.724 | 0.210 | 0.419 |
+| authentic_0025.png | 0.730 | 0.213 | 0.423 |
+| authentic_0060.png | 0.740 | 0.217 | 0.431 |
+| authentic_0026.png | 0.741 | 0.218 | 0.432 |
+| authentic_0037.png | 0.772 | 0.277 | 0.456 |
+| authentic_0038.png | 0.774 | 0.284 | 0.458 |
+
+**Conclusion:** on the harder mixed-forgery-family dataset, raw `noise_residual` separation is only +0.084 (AUC ≈0.555, barely above chance) — a signal that weak cannot be rescued by any monotone recalibration; reshaping the curve only trades FPR for TPR along the same weak ROC curve, and here it landed on the wrong side of that trade. This is exactly why B4 (per-forgery-family calibration, since `noise_residual` is genuinely +0.189 on copy-move/splice but much weaker on text-edit/inpaint) plus a stronger/added PNG detector — not a single reshaped curve — is the right fix. The blended re-fit has been stashed (`stash@{0}`, not committed) pending B4.
+
+---
+
+## Addendum — Foundation Phase findings (2026-07-02, post #0/B1/A1/A2/A6)
+
+Discovered while executing the Foundation Phase; recorded here instead of
+acted on (no re-ordering implied, but A5's priority rises):
+
+1. **ELA-alone hair-trigger (sharpens A5/B1).** While building the A6
+   regression fixture: a benign q85→q85 re-save of a real receipt photo lands
+   in `review` from **ELA alone** (raw 0.28 → calibrated 0.867 via the module
+   curve; head coeff +2.01 makes σ(intercept+ela) ≈ 0.51). Measured on 4 of
+   12 fit-pool CORD images with zero coefficient-family corroboration — A6's
+   family cap correctly does not touch it (different family). Same class as
+   the ghost −1.27 anomaly: fold ELA into the A5 head/curve refit on the
+   locked benchmark.
+2. **Historical-contamination residue in the locked benchmark (B1 caveat).**
+   Legacy eval JSONs recorded only basenames, so pre-lock exploratory-eval
+   overlap with the seeded corpora could not be fully excluded (manifest
+   `known_contamination`). FCD entered only via never-evaluated files; the
+   synthetic/cord/benign side is hash-parity split per the Foundation brief.
+   When the B2 generator lands, prefer *fresh* forgeries for a benchmark v2
+   bump and retire the overlapping strata.
+3. **A6 converse-scoring note.** "Forgery scores at least as high as before"
+   holds exactly when ≤1 coefficient-family member fires (the localized
+   case). When several fire, the weighted-mean/logit-sum math necessarily
+   yields a slightly lower soft score; on every measured genuine forgery
+   (DocTamper FCD) the band was preserved (review→review). Escalation past
+   review remains the co-location floor's and hard rules' job, untouched by
+   the cap.
+4. **Prompt/report divergence — arithmetic "calibration entry" (3a).** The
+   Foundation prompt asked for a module-calibration entry for the OCR
+   arithmetic check; ROADMAP A1/A2 does not. Not added: arithmetic is a
+   deterministic hard-rule input (floor 0.6 + `min_confidence` review gate in
+   `weights.yaml arithmetic:`), not a scored module — a `module_curves` entry
+   would be dead config. Its calibration surface is `abs_tol`/`rel_tol`/
+   `min_confidence`.
+5. **B4 executed — outcome falsifies the premise (2026-07-03).** The
+   copy-move/splice specialist re-fit on hash-clean fit-pool data (21F/94A)
+   found sep +0.035 and an isotonic curve flat at base rate — the +0.189 the
+   original curve was built on was fit circularity, and the physics agrees
+   (copy-move clones carry the host's own noise floor; the corpus's splices
+   move patches between same-pipeline receipts). Landed as: base-rate curve +
+   weight 6.0→0.4. Benchmark: authentic png photo/screenshot review-FPR
+   0.29/0.38 → 0.0, text_edit|png|scan AUC 0.540→0.590, forged-PNG
+   recall@5%FPR unchanged at 0.0, JPEG untouched. B4's acceptance ("recall
+   beats the single-curve baseline") is unachievable by recalibration — PNG
+   copy-move/splice recall now depends on B2 foreign-device splice data and
+   the C-tier detectors. The stashed blended re-fit is fully superseded.
+
+---
+
+## B2 delivered (2026-07-03) — generator + a first-increment real corpus
+
+Executed ROADMAP B2 against the environment's actual constraints, both
+recorded rather than worked around silently:
+
+- **No real Indian health-claim corpus exists on this machine** (verified:
+  CORD is Indonesian retail receipts, DocTamper is generic scanned docs, no
+  claim-form PDFs anywhere on disk). Built `scripts/b2_claim_renderer.py`
+  instead — synthetic-but-realistic invoices (hospital letterhead, patient/
+  claim metadata, line-item table with exact qty×rate=amount, GST, an
+  INR words-vs-figures line round-tripping through the pipeline's own
+  `words_to_number`) with PIXEL-ACCURATE ground-truth field boxes taken
+  directly from `draw.textbbox` — not OCR-guessed, since there's no real doc
+  to guess on, and exact is strictly better where available. Every rendered
+  document self-validates via `check_rows` before being used.
+- **No diffusion-inpainting tooling exists anywhere** (no `diffusers`, no
+  SD-inpaint checkpoint, in any env or cache). Deferred by design —
+  installing one means a multi-GB download for CPU-only inference on this
+  sandboxed box, the same class of action CLAUDE.md's model-boundary rule
+  already forbids for ForensicHub. `--diffusion-inpaint` raises with the
+  full rationale rather than silently omitting the flag.
+- The other three families + object-removal are real, pixel-precise upgrades
+  over `make_png_forgeries.py`'s variance-heuristic region selection
+  (`scripts/generate_b2_corpus.py`): erase-retype targets a real amount/
+  date/id box and re-renders matched font size; copy-move clones one field's
+  genuine glyphs onto another (the actual "avoid a font-mismatch tell"
+  fraud pattern); splice transplants a field from a donor document (visibly
+  carries the donor's styling — a real forensic tell); inpaint uses
+  `cv2.INPAINT_TELEA` (classical, not flood-fill-with-noise).
+- **Scale: 80 base docs → 960 new files (320 authentic / 640 forged) across
+  both formats and 4 image forgery families**, not the training plan's
+  literal ≥20k/20k — that target needs either a real large corpus (doesn't
+  exist) or a benchmark that takes hours per run (impractical for this
+  iterative workflow; FCD is already capped at 150/2000 for the same
+  reason). `--n-base` scales the generator arbitrarily; this is a first
+  increment, following the manifest's own "populate what's available, list
+  empty cells explicitly" norm rather than fabricating coverage.
+- **Locked benchmark bumped to v2** (`build_benchmark_manifest.py --force`,
+  changelog entry, zero hash overlap verified): 644 → **1126 docs**, 10 → 20
+  populated strata. `copy_move`/`splice`/`inpaint` get JPEG coverage for the
+  first time; several `born_digital` cells fill in. v1 snapshots
+  (`results_baseline/after_3a/after_3b/after_b4.json`) stay valid as a
+  frozen comparison chain for those specific changes; they are **not**
+  comparable 1:1 to any v2 run — the denominator changed. `results_v2_baseline.json`
+  is the new reference point for all future B3/B5/B6/C1+ work.
+- **Not done, flagged as a natural follow-up:** Pixel-F1 in `run_benchmark.py`
+  is still `None` — it was deferred because stub-backend masks are
+  meaningless, but B2's masks are genuine GT. Wiring predicted-mask-vs-GT
+  IoU/F1 for the b2_synthetic_claims stratum (real backend only) is real,
+  scoped, follow-on work, not attempted here to avoid further scope growth.

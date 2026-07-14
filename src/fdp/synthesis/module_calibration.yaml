@@ -1,0 +1,124 @@
+# Per-module isotonic calibration curves.
+# Each entry: [raw_sub_score, P(forged | raw_sub_score)].
+# JPEG curves: fit by fit_module_calibration.py on eval_jpeg_rawfit_15x15 (15F/15A).
+# PNG noise_residual curve: fit on combined_raw (JPEG 15x15 + PNG synthetic 20x20).
+# Re-generate JPEG curves after JPEG eval data changes; PNG curve after PNG eval changes.
+# WARNING: run fit_module_calibration.py on COMBINED data to avoid clobbering either set.
+module_curves:
+  common.recapture:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [1.000, 0.950]
+  jpeg.adq:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [1.000, 0.950]
+  jpeg.bag:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.789]
+    - [1.000, 0.789]
+  jpeg.catnet:
+    - [0.000, 0.000]
+    - [0.019, 0.000]
+    - [0.037, 0.250]
+    - [0.064, 0.684]
+    - [1.000, 0.684]
+  jpeg.doctamper:
+    - [0.000, 0.000]
+    - [0.273, 0.500]
+    - [1.000, 0.500]
+  jpeg.ela:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.158, 0.500]
+    - [0.281, 0.867]
+    - [1.000, 0.867]
+  jpeg.exif_metadata:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [1.000, 0.950]
+  jpeg.jpeg_ghost:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.652]
+    - [1.000, 0.652]
+  jpeg.mantranet:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [0.000, 0.950]
+    - [1.000, 0.950]
+  jpeg.mllm_rationale:
+    - [0.000, 0.000]
+    - [0.340, 0.333]
+    - [0.392, 0.421]
+    - [0.465, 0.500]
+    - [0.544, 0.950]
+    - [1.000, 0.950]
+  jpeg.nadq:
+    - [0.000, 0.000]
+    - [0.000, 0.000]
+    - [0.003, 0.250]
+    - [0.022, 0.545]
+    - [0.150, 0.667]
+    - [1.000, 0.667]
+  jpeg.trufor:
+    - [0.000, 0.000]
+    - [0.709, 0.333]
+    - [0.716, 0.519]
+    - [1.000, 0.519]
+  # PNG noise_residual — B4 specialist re-fit (2026-07-03), FIT POOL ONLY
+  # (eval_results/fitpool_noise_residual.json, hash-verified disjoint from the
+  # locked benchmark by benchmark_guard). Fit per training-plan §4 option (a):
+  # positives restricted to the module's physics families, copy_move + splice
+  # (21F / 94A); text_edit/inpaint excluded by design (other detectors' job).
+  #
+  # The honest result is a BASE-RATE curve: raw forged mean 0.557 vs authentic
+  # 0.522 (photo-PNG receipts saturate the detector — 20% of authentics score
+  # ≥0.93), isotonic P(forged|raw) ≈ 0.16–0.21 everywhere vs base rate 0.18.
+  # The previous curve's 0.95 top was fit circularity on an earlier 20F/20A
+  # eval; it does not replicate on clean fit data. Physics agrees: a copy-move
+  # clone carries the HOST's own noise floor (no anomaly except at boundaries),
+  # and this corpus's splices transplant between same-capture-pipeline receipts.
+  # The module remains wired for the real foreign-device splice case and for
+  # mask evidence; it can no longer push saturated authentic photos to review.
+  # Superedes the stashed blended 175-doc re-fit (AUC 0.555, same conclusion).
+  # PNG copy-move/splice RECALL requires B2 data + C-tier detectors, not
+  # recalibration — see docs/audit/ROADMAP.md addendum.
+  png.noise_residual:
+    - [0.000, 0.000]
+    - [0.052, 0.158]
+    - [0.193, 0.207]
+    - [1.000, 0.207]

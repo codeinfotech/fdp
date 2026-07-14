@@ -21,6 +21,7 @@ from fdp.schemas.methods import (
     FLAG_EXTENSION_MISMATCH,
     FLAG_OWNER_LOCKED_PDF,
     FLAG_POLYGLOT,
+    FLAG_SCANNED_STRUCTURAL_BYPASS,
 )
 from fdp.store.blobs import LocalBlobStore
 from fdp.triage.format_detect import detect_format
@@ -352,6 +353,38 @@ def test_active_content_flagged_never_executed(blob_store):
     assert any("never executed" in note for note in outcome.plan.notes)
 
 
+def test_scanned_pdf_loophole_flags_structural_bypass(blob_store):
+    """ROADMAP A3: a page routed via the scanned-PDF loophole must flag that
+    structural forensics was never available for it, so fusion sees "structure
+    was bypassed" explicitly instead of inferring a clean structural pass from
+    the mere absence of PDF modules."""
+    pdf_data, _ = scanned_pdf_bytes(codec="jpeg")
+    outcome = triage(pdf_data, "scan.pdf", blob_store)
+    assert FLAG_SCANNED_STRUCTURAL_BYPASS in _flag_methods(outcome)
+    [flag] = [f for f in outcome.flags if f.forgery_method == FLAG_SCANNED_STRUCTURAL_BYPASS]
+    assert flag.evidence.tag == "METADATA_FLAG"
+    assert flag.page_index == 0
+    assert flag.deterministic
+    assert flag.evidence.metadata_flag["coherent"] is False
+
+
+def test_mixed_media_only_scanned_page_flags_structural_bypass(blob_store):
+    """The native-text page (real PDF structure available) must NOT get the
+    bypass flag; only the embedded-image page that skipped structural
+    forensics does — and at the correct page_index."""
+    outcome = triage(mixed_pdf_bytes(), "mixed.pdf", blob_store)
+    bypass_flags = [f for f in outcome.flags if f.forgery_method == FLAG_SCANNED_STRUCTURAL_BYPASS]
+    assert len(bypass_flags) == 1
+    assert bypass_flags[0].page_index == 1  # the embedded-image page, not page 0
+
+
+def test_native_pdf_no_structural_bypass_flag(blob_store):
+    """A fully native PDF (real structure throughout) must never emit the
+    bypass flag — it only means something on the loophole/mixed paths."""
+    outcome = triage(native_pdf_bytes(pages=2), "doc.pdf", blob_store)
+    assert FLAG_SCANNED_STRUCTURAL_BYPASS not in _flag_methods(outcome)
+
+
 # ---------------------------------------------------------------------------
 # API flow: POST → 202 → poll → RoutingPlan + audit chain (§6)
 # ---------------------------------------------------------------------------
@@ -451,3 +484,14 @@ def test_api_extension_mismatch_flag_in_evidence_index(client, auth):
     result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
     assert result["true_format"] == "image/png"
     assert result["evidence_index"]["METADATA_FLAG"][0]["field"] == "extension"
+
+
+def test_api_scanned_structural_bypass_flag_in_evidence_index(client, auth):
+    """ROADMAP A3 acceptance: a scanned-PDF-wrapped image produces a
+    scanned_structural_bypass flag in evidence_index (full envelope, not just
+    the triage-level RoutingPlan)."""
+    pdf_data, _ = scanned_pdf_bytes(codec="jpeg")
+    job_id = _post(client, auth, pdf_data, "scan.pdf")
+    result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
+    metadata_flags = result["evidence_index"]["METADATA_FLAG"]
+    assert any(f["field"] == "structural_analysis" for f in metadata_flags)

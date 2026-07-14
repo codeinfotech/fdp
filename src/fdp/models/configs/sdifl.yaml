@@ -1,0 +1,12 @@
+# ForensicHub config — SDiFL (ARCHITECTURE.md §7, §13, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: sdifl
+logical_name: "SDiFL"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  expects_original_bytes: false  # uses normalized RGB tensor
+notes: >
+  Diffusion-driven forgery localization. Dual role (§13): region localization in
+  the image pipelines; the fully-synthetic decision runs at synthesis (§10.2).

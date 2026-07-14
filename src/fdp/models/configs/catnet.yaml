@@ -1,0 +1,24 @@
+# ForensicHub config — CAT-Net (ARCHITECTURE.md §7, WEIGHTS.md).
+# ForensicHub-side load config ONLY. Protocol attrs (accepts / requires_gpu /
+# reads_compression_history) live in registry.py _MODEL_CONFIGS — do not
+# duplicate them here, to avoid drift. Loaded by ForensicHubModel.warmup().
+forensichub_key: catnet
+logical_name: "CAT-Net"
+# Name used in ForensicHub's MODELS registry (build_from_registry).
+registry_name: Cat_Net
+# init_config passed to build_from_registry alongside "name".
+# cfg_file: set this to the absolute path of the CAT-Net model config file
+# inside your ForensicHub installation, e.g.:
+#   /path/to/ForensicHub/models/Cat_Net/cat_net_base.yaml
+# Leave as null to get a clear error at warmup() time.
+init_config:
+  cfg_file: null
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  # Compression-history detector: receives ORIGINAL bytes, never re-encoded
+  # (CLAUDE.md invariant #2). Reads DCT coefficients from the JPEG bitstream.
+  expects_original_bytes: true
+notes: >
+  Double-JPEG / DCT artifact detection. Pixel-mask output.

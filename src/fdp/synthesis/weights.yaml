@@ -7,28 +7,56 @@
 # plus the lowercase operational flags from triage.
 
 method_weights:
-  # PDF structural — deterministic, high precision
-  "Direct text/object editing": 1.5
-  "Incremental update attacks": 1.4
-  "Digital signature bypass": 1.5
-  "Metadata manipulation": 1.0
-  "Producer-tool identity forgery": 1.0
+  # PDF structural — deterministic, high precision.
+  # object_tree and xref_revisions are the primary active forgery signals;
+  # they must dominate the denominator when they fire.
+  # signature_bypass weight is reduced from 1.5: for unsigned documents (the
+  # common case) the module returns sub_score=0 at conf≈0.99, which at w=1.5
+  # owned 24% of the denominator and diluted genuine hits below the review
+  # threshold. A signed-and-bypassed document is still caught (sub_score high →
+  # contributes meaningfully at w=0.7), and _signature_authentic() ensures the
+  # 0.2 ceiling never applies to unsigned docs regardless of this weight.
+  # metadata checks are downweighted symmetrically: clean metadata is a weak
+  # "absence of a specific attack", not active corroboration of cleanliness.
+  "Direct text/object editing": 3.0
+  "Incremental update attacks": 2.5
+  "Digital signature bypass": 0.7
+  "Metadata manipulation": 0.8
+  "Producer-tool identity forgery": 0.8
+  "Font resource tampering": 0.8   # font-origin/embedding inconsistency (re-export tell)
   "Embedded image tampering": 1.0
   "Print-and-rescan laundering": 1.0
   # JPEG
-  "Direct pixel edit + re-save": 1.0
-  "Splicing": 1.0
-  "Copy-move": 0.9
-  "Tampered text in document JPEG": 1.1
+  # CAT-Net fires 0.5-1.0 on authentic JPEG receipts (DCT-grid patterns of
+  # document text read as double-compression) but 0.3 on FCD-forged docs —
+  # inversely correlated on this domain. Lowered from 1.0 until calibration.
+  "Direct pixel edit + re-save": 0.4
+  "Splicing": 0.4
+  # Copy-move (ManTraNet) — diagnosed AUC 0.22 on JPEG receipt domain (inverted:
+  # authentic scores ~0.81, forged ~0.61). Runs on CPU at ~40s/image, well above
+  # the 90s timeout budget on large images. Effectively anti-discriminative for
+  # document images. Weight set to 0.0 so it never contributes to soft aggregate.
+  # The module is still wired (structural error handling preserved) but produces
+  # no evidence score. Revisit if fine-tuned on DocTamper distribution.
+  "Copy-move": 0.0
+  "Object removal + background cloning": 0.0
+  # Tampered text in document <fmt> (DocTamper/DTD) is the DOMAIN SPECIALIST for
+  # this system — trained on receipts/invoices/bills, the exact forgery class we
+  # care about. But DocTamper fires ~0.9 on ALL documents (forged and authentic).
+  # Lowered from 1.5 to 0.4 until calibration provides a proper per-module curve.
+  "Tampered text in document JPEG": 0.4
   "Recompression laundering": 0.7   # degraded precision by definition (§9.2)
   "EXIF metadata forgery": 0.8
   "AI inpainting / generative fill": 0.9
   "Explainable / investigator-ready detection": 0.8
-  # PNG
-  "Object removal + background cloning": 0.9
-  "CFA / Bayer pattern disruption": 0.7
+  # PNG — IML-ViT, TruFor/PRNU, CFA, DocTamper-PNG: all measured at ~0 separation
+  # on the balanced synthetic eval (forged mean ≈ auth mean within ±0.05). They are
+  # EXCLUDED from the soft aggregate (method_weight 0.0) to prevent dilution of
+  # png.noise_residual, the only real discriminator (+0.19 sep). Module-level
+  # overrides in module_weights take precedence over these entries.
+  "CFA / Bayer pattern disruption": 0.7      # overridden to 0 via png.cfa_trufor
   "PNG metadata / chunk tampering": 0.8
-  "Tampered text in document PNG": 1.1
+  "Tampered text in document PNG": 0.0       # measured sep=+0.012 — not discriminating
   # Synthesis
   "Fully AI-generated PDF": 1.2
   "Fully synthetic document image": 1.2
@@ -37,8 +65,48 @@ method_weights:
   "polyglot file": 0.6
   "active-content present": 0.5
   "owner-locked pdf": 0.3
+  # ROADMAP A3: not itself suspicious — a coverage gap, not an active tell
+  # (structural corroboration was never available for this page, so its
+  # absence must not read as "structure came back clean"). Low weight,
+  # matching owner-locked pdf.
+  "scanned_structural_bypass": 0.3
 
 default_weight: 0.8
+
+# Per-module weight overrides (take precedence over method_weights).
+# Used to decouple PNG detector weights from same-method-name JPEG detectors.
+# "Copy-move": 0.0 was set because jpeg.mantranet is anti-discriminative (AUC 0.22)
+# on JPEG receipts, but png.iml_vit independently has AUC 0.83 on PNG forgeries
+# (100% TPR on Find-It-Again! forged receipts, mean sub_score=0.995).
+# png.prnu_noiseprint and png.cfa_trufor both show 100% TPR (mean 0.71) on the
+# same set; weight 0.8 is conservative until benign-FPR gate confirms clean-doc
+# behaviour (see eval_results/benign_fpr_baseline/).
+module_weights:
+  # IML-ViT: ANTI-discriminative on balanced synthetic set (forged 0.932, auth 0.982,
+  # sep = -0.050). Firing higher on authentic than forged → excluded.
+  png.iml_vit: 0.0
+  # PRNU/Noiseprint++ and CFA/TruFor: both measured sep = +0.011 (noise-level, not
+  # discriminating on receipt PNGs). Excluded to stop dilution of noise_residual.
+  png.prnu_noiseprint: 0.0
+  png.cfa_trufor: 0.0
+  # Classical copy-move and inpainting detectors: silent on all docs (~0 on both
+  # classes). Weight 0 = excluded from denominator entirely.
+  png.copy_move: 0.0
+  png.inpainting: 0.0
+  # ManTraNet on PNG: AUC 0.22 equivalent (same anti-discriminative behaviour as JPEG).
+  png.mantranet: 0.0
+  # DocTamper-PNG text specialist: sep = +0.012 (fires ~0.89 on BOTH classes on the
+  # synthetic copy-move eval). Method weight override "Tampered text in document PNG":0.0
+  # already zeros this, but module override is explicit to prevent ambiguity.
+  png.doctamper_textsleuth: 0.0
+  # Noise residual — B4 re-fit (module_calibration.yaml) showed the claimed
+  # +0.189 separation does not replicate on hash-clean fit-pool data (sep
+  # +0.035; isotonic curve ≈ base rate). The old 6.0 existed to keep a sharp
+  # signal from being diluted; with a base-rate curve that rationale inverts —
+  # 6.0 would amplify a non-signal into the denominator and dilute the real
+  # ones (chunk_metadata, recapture). Restored to the pre-boost 0.4 pending
+  # B2-generated foreign-device splice data.
+  png.noise_residual: 0.4
 
 # Hard rules (§10.4.1) — applied to the CALIBRATED score so the floor/ceiling
 # values keep their stated meaning in the final risk_score.
@@ -47,6 +115,30 @@ hard_rules:
   invalid_npi_floor: 0.8            # provider registry lookup fails
   arithmetic_inconsistent_floor: 0.6
   cross_doc_reuse_floor: 0.7        # reuse may override the signature ceiling
+  hostile_editor_floor: 0.85        # consumer/online editor / re-export engine
+                                    # (the "Sejda flattening" class) -> likely_forged.
+                                    # A hard rule because a flattened re-export makes
+                                    # the structural modules score a confident 0, which
+                                    # otherwise dilutes the editor signal to "clear".
+  fully_synthetic_floor: 0.85      # born-digital generation engine (WeasyPrint etc.)
+                                    # + synthetic font tell (unembedded Type0/CID or
+                                    # renderer-default Nimbus/URW fonts) -> likely_forged.
+                                    # Corroboration required: engine alone does NOT fire
+                                    # (false-positive guard for legitimate PyFPDF EHR docs).
+  co_located_high_value_floor: 0.7 # ≥2 INDEPENDENT image detectors (distinct families:
+                                    # coefficient / noise / copy-move / erasure) localized
+                                    # to the SAME region, and that region overlaps a
+                                    # high-value token (amount / date / id). Co-location +
+                                    # semantic gating turns scattered weak image signals
+                                    # into one corroborated, on-target finding — the
+                                    # escalation a global score-sum misses.
+  care_critical_floor: 0.65        # CARE critical business rule fired: GST arithmetic
+                                    # mismatch, policy-number↔QR inconsistency, premium
+                                    # words≠figures, invalid GSTIN state code — indicates
+                                    # a data-level inconsistency that pixel forensics cannot
+                                    # catch. Floor set just ABOVE arithmetic_floor (0.6)
+                                    # because CARE critical rules are semantic, not
+                                    # structural; a real mistake may also produce a hit.
 
 # Conservative monotone calibration curve (§10.4.3) — piecewise-linear control
 # points [raw, calibrated]. Mid-range is compressed and the top never reaches
@@ -68,8 +160,86 @@ bands:
 # Forced human review (§10.5) — mandatory, regardless of point estimate.
 forced_review:
   aigc_trigger: 0.50              # SDiFL low trigger → AIForge-Doc collapse zone
-  low_confidence_threshold: 0.40  # weighted aggregate confidence below this
+  low_confidence_threshold: 0.28  # weighted aggregate confidence below this
+                                  # (lowered from 0.40: classical modules like ADQ/BAG
+                                  # have inherent conf≈0.2–0.5; aggregate naturally
+                                  # falls in 0.30–0.45 range on clean docs. Only
+                                  # truly errored/broken module sets drop below 0.28)
+  text_tamper_trigger: 0.85       # document text-tamper specialist (DocTamper/DTD)
+                                  # fired this high WITH a localized mask → route to
+                                  # a human regardless of band (§10.5). We do NOT
+                                  # raise risk_score (DocForge-Bench gap + unknown
+                                  # clean-doc FPR) — only the soft aggregate may.
+  text_tamper_trigger_conf: 0.85  # confidence gate for high-fire trigger: DocTamper
+                                  # fires ~0.9 on ALL document images (uniform, not
+                                  # localized), so only trigger when confidence is
+                                  # also ≥ 0.85, indicating a concentrated region.
+  text_tamper_corroborate: 0.60   # a MODERATE specialist fire (below the high trigger)
+                                  # routes to review only if an independent real-weight
+                                  # pixel detector also fires (≥ corroborate_other) —
+  corroborate_other: 0.50         # two agreeing detectors are far less likely on a
+                                  # clean doc than one over-firing, so this catches
+                                  # single-save document JPEGs (DocTamper ~0.6-0.85 +
+                                  # CAT-Net/TruFor) without the single-detector FPR risk.
+  corroborate_conf: 0.40          # corroborating module must also have this confidence
+                                  # (localized finding); prevents broad low-confidence
+                                  # activations from triggering false corroboration.
+  inpainting_unavailable_policy: no_sensor_class
+                                  # §10.5 / ROADMAP A4 + GAP #2. When the AI-inpainting
+                                  # (SDiFL/MLLM) class is UNAVAILABLE on this backend, a
+                                  # clean band cannot be trusted in the AIForge-Doc
+                                  # collapse zone. This picks which CLEAR-band docs to
+                                  # force-route to review (docs already in review/
+                                  # likely_forged route regardless). Measured review-
+                                  # volume impact on the locked v2 corpus (mps, SDiFL
+                                  # unavailable for all docs):
+                                  #   off             — marker only, 0% auto-routed
+                                  #   no_sensor_class — screenshots+born-digital, ~18%
+                                  #                     (catches 117+ born-digital PNG
+                                  #                     forgeries currently reading clear)
+                                  #   all_png         — ~41%
+                                  #   all_image       — ~68% ("review everything")
+                                  # Default no_sensor_class: the no-camera-sensor class
+                                  # is where AI generation is most plausible and pixel
+                                  # forensics is already N/A (PRNU/CFA downweighted).
 
 # Cross-document reuse (§10.1)
 cross_document:
   hamming_threshold: 8            # max Hamming distance counting as a reuse hit
+
+# Arithmetic / internal-consistency check (§10.2.3, PHASE7 7.1/7.3).
+# A row mismatch fires when |quantity×rate − total| exceeds BOTH an absolute
+# (penny) and a relative (rounding) tolerance — so legitimate rounding never
+# flags, but a 100× edit always does. min_confidence: below this extraction
+# confidence an inconsistency routes to human review instead of a hard floor
+# (a garbled OCR scan must not read "likely_forged").
+arithmetic:
+  abs_tol: 0.01
+  rel_tol: 0.01
+  min_confidence: 0.50
+  # ROADMAP B8: the flat-amounts fallback's low-confidence downgrade (see
+  # synthesis/fully_synthetic.py) additionally requires the extracted amounts
+  # list to show duplicate-read ratio >= this value before treating a
+  # subset-sum mismatch as indeterminate rather than a hard floor.
+  #
+  # Confidence alone is NOT source-selective: on the locked-benchmark
+  # authentic|png|scan stratum (SROIE receipt photos) it correctly separates
+  # the 55 genuinely-noisy floored scans (confidence ~0.3-0.45) from clean
+  # docs, but the SAME confidence range also occurs on forged born_digital
+  # PNGs (b2_synthetic_claims) for unrelated rendering/Tesseract reasons —
+  # fit-pool measurement (159 forged|png|born_digital docs, never the locked
+  # benchmark) found confidence-only gating would suppress 38 of 45 genuine
+  # subset-sum-detected forgeries (84% recall loss on that stratum).
+  #
+  # Requiring corroborating duplication targets the diagnosed root cause
+  # directly (docs/audit/PNG_BELOW_CHANCE_DIAGNOSIS.md §4: "Tesseract OCR on
+  # these receipt photos produces noisy, DUPLICATED amounts... each value
+  # appears twice") rather than confidence as a standalone proxy. At 0.30:
+  # the canonical diagnosed example (X00016469620.png, dup_ratio=0.30) stays
+  # fixed, and all 38 of the fit-pool false-suppressions above disappear (0
+  # remain at this threshold vs. 8/5/1 at 0.15/0.20/0.25 — see git history /
+  # session notes for the swept-threshold table). One known residual: an
+  # authentic scan with zero duplication (X00016469669.png, 3 amounts) stays
+  # floored — accepted per B8's "~55/61" (not "61/61") acceptance bar in
+  # favor of zero forged-stratum recall loss.
+  duplicate_ratio_threshold: 0.30

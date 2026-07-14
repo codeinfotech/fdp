@@ -35,7 +35,9 @@ def compute_hashes(data: bytes) -> PerceptualHashes:
 
 
 def hamming_distance(hex_a: str, hex_b: str) -> int:
-    return imagehash.hex_to_hash(hex_a) - imagehash.hex_to_hash(hex_b)
+    # imagehash subtraction returns numpy.int64; coerce to Python int so callers
+    # that store this value in untyped dicts don't leak numpy into Pydantic/JSON.
+    return int(imagehash.hex_to_hash(hex_a) - imagehash.hex_to_hash(hex_b))
 
 
 def is_reuse_hit(

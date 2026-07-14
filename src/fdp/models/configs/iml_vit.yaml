@@ -1,0 +1,12 @@
+# ForensicHub config — IML-ViT (ARCHITECTURE.md §7, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: iml_vit
+logical_name: "IML-ViT"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  expects_original_bytes: false  # uses normalized RGB tensor
+notes: >
+  First transformer-based IML; contextual inconsistency for copy-move and
+  object removal + background cloning. Pixel-mask output.

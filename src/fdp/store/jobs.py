@@ -35,12 +35,18 @@ def _utcnow() -> datetime:
 
 
 def np_fallback(value: Any) -> Any:
-    """Serialization fallback: image-pipeline modules put numpy scalars/arrays
-    into evidence dicts; pydantic-core cannot serialize them natively."""
+    """json.dumps default= hook: coerce types that json cannot serialize.
+
+    Called by _jsonable which uses model_dump() (Python mode, not JSON mode).
+    Python-mode dumps return datetime objects for datetime fields and leave
+    numpy scalars in untyped dict fields untouched — both land here.
+    """
     if isinstance(value, np.generic):
         return value.item()
     if isinstance(value, np.ndarray):
         return value.tolist()
+    if isinstance(value, datetime):
+        return value.isoformat()
     raise TypeError(f"Unable to serialize unknown type: {type(value)}")
 
 
@@ -72,6 +78,8 @@ class JobRecord(BaseModel):
     resubmissions: list[dict] = Field(default_factory=list)  # dedupe hits (§6/§9)
     created_at: datetime = Field(default_factory=_utcnow)
     completed_at: datetime | None = None
+    # CARE: optional external policy master record — enables needs_reference rules.
+    reference_record: dict | None = None
 
 
 class AuditEvent(BaseModel):
@@ -153,8 +161,15 @@ def _jsonable(job: JobRecord) -> JobRecord:
     """JSON round-trip a record so stored state never carries numpy types.
     Gives MemoryJobStore the same semantics as the Postgres store (which
     round-trips through a JSON column) — backends must not differ in what
-    survives a write, or bugs hide behind the backend choice."""
-    return JobRecord.model_validate(json.loads(job.model_dump_json(fallback=np_fallback)))
+    survives a write, or bugs hide behind the backend choice.
+
+    Uses model_dump() (Python mode, NOT mode='json') so pydantic-core never
+    attempts to serialize untyped dict fields itself — it returns them as raw
+    Python objects, and json.dumps handles the rest via np_fallback. mode='json'
+    would crash on numpy scalars inside list[dict] fields before np_fallback
+    ever runs, because pydantic-core's JSON serializer does not know numpy types.
+    """
+    return JobRecord.model_validate(json.loads(json.dumps(job.model_dump(), default=np_fallback)))
 
 
 class MemoryJobStore:

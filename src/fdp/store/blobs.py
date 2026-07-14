@@ -13,11 +13,14 @@ RoutingPlan stays meaningful regardless of backend.
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
 
 from fdp.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class BlobStore(Protocol):
@@ -33,6 +36,14 @@ class BlobStore(Protocol):
 class LocalBlobStore:
     def __init__(self, root: str | Path | None = None) -> None:
         self.root = Path(root or settings.blob_dir)
+        # Invariant #8 gap (see docs/audit/ENCRYPTION_AT_REST_DESIGN.md): this
+        # backend writes plaintext PHI to disk. Not a crash — a loud warning so
+        # the gap is visible instead of silent until the design is implemented.
+        logger.warning(
+            "LocalBlobStore writing UNENCRYPTED blobs to %s — invariant #8 "
+            "(encrypt blobs at rest) is not enforced for the local backend. "
+            "See docs/audit/ENCRYPTION_AT_REST_DESIGN.md.", self.root,
+        )
 
     def put(self, key: str, data: bytes) -> str:
         path = self.root / key
@@ -50,12 +61,12 @@ class S3BlobStore:
     def __init__(self) -> None:
         import boto3
 
-        self.bucket = settings.minio_bucket
+        self.bucket = settings.s3_bucket
         self.client = boto3.client(
             "s3",
-            endpoint_url=settings.minio_endpoint,
-            aws_access_key_id=settings.minio_access_key,
-            aws_secret_access_key=settings.minio_secret_key,
+            endpoint_url=settings.s3_endpoint_url,
+            aws_access_key_id=settings.s3_access_key_id,
+            aws_secret_access_key=settings.s3_secret_access_key,
         )
         try:
             self.client.head_bucket(Bucket=self.bucket)

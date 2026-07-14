@@ -24,9 +24,13 @@ from fdp.pipelines.common.neural import errored_neural, infer_model
 from fdp.pipelines.png import (
     cfa_trufor,
     chunk_metadata,
+    copy_move,
     doctamper_textsleuth,
     iml_vit,
+    inpainting,
+    jpeg_provenance,
     mantranet,
+    noise_residual,
     prnu_noiseprint,
 )
 from fdp.pipelines.png.sensor_guard import NO_SENSOR_CONFIDENCE_SCALE, is_no_sensor_class
@@ -34,25 +38,81 @@ from fdp.schemas.methods import ForgeryMethod
 from fdp.schemas.results import Evidence, ModuleResult
 
 
+def _errored(module: str, method: str, tag: str,
+             ctx: PipelineContext, exc: Exception) -> ModuleResult:
+    # Invariant #7: catch, record, continue — never fail the job for one module.
+    return ModuleResult(
+        module=module,
+        forgery_method=method,
+        pipeline="png",
+        page_index=ctx.page_index,
+        sub_score=0.0,
+        confidence=0.0,
+        deterministic=True,
+        error=f"{type(exc).__name__}: {exc}",
+        evidence=Evidence(tag=tag),  # type: ignore[arg-type]
+    )
+
+
 def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
+    results: list[ModuleResult] = []
+    # Compression-context triage — "n/a" for lossless PNG (no quant history), but
+    # set so the field is uniformly populated whenever an image pipeline ran.
     try:
-        return [chunk_metadata.run(data, ctx)]
+        from fdp.pipelines.common.compression_context import build_compression_context
+        ctx.compression_context = build_compression_context(data, "png")
+    except Exception:
+        pass
+    try:
+        results.append(chunk_metadata.run(data, ctx))
     except Exception as exc:
-        # Invariant #7: catch, record, continue.
-        return [ModuleResult(
-            module="png.chunk_metadata",
-            forgery_method=ForgeryMethod.PNG_CHUNK_TAMPERING,
-            pipeline="png",
-            page_index=ctx.page_index,
-            sub_score=0.0,
-            confidence=0.0,
-            deterministic=True,
-            error=f"{type(exc).__name__}: {exc}",
-            evidence=Evidence(tag="METADATA_FLAG"),
-        )]
+        results.append(_errored(
+            "png.chunk_metadata", ForgeryMethod.PNG_CHUNK_TAMPERING,
+            "METADATA_FLAG", ctx, exc,
+        ))
+    # ROADMAP B6: "JPEG-was-here" DCT-ghost provenance -- a residual 8x8
+    # blocking-grid comb in an otherwise-lossless PNG is evidence the file
+    # was once JPEG-compressed, which routes it past every JPEG-specific
+    # detector entirely (triage routes by true format). Whole-document
+    # signal, no localization, hence METADATA_FLAG not PIXEL_MASK.
+    try:
+        results.append(jpeg_provenance.run(data, ctx))
+    except Exception as exc:
+        results.append(_errored(
+            "png.jpeg_provenance", ForgeryMethod.RECOMPRESSION_LAUNDERING,
+            "METADATA_FLAG", ctx, exc,
+        ))
+    # Classical pixel-domain detectors (deterministic, weight-free): real
+    # splice/clone/erasure localization that runs in every backend, including
+    # stub. No-sensor inputs (screenshots) downweight the noise-based methods to
+    # ≈N/A via sensor_scale rather than false-positing (§9.3). Invariant #7 each.
+    sensor_scale = NO_SENSOR_CONFIDENCE_SCALE if is_no_sensor_class(data) else 1.0
+    for module, method, runner in [
+        (noise_residual.MODULE, ForgeryMethod.SPLICING,
+         lambda: noise_residual.run(data, ctx, sensor_scale)),
+        (copy_move.MODULE, ForgeryMethod.COPY_MOVE,
+         lambda: copy_move.run(data, ctx)),
+        (inpainting.MODULE, ForgeryMethod.OBJECT_REMOVAL_BG_CLONING,
+         lambda: inpainting.run(data, ctx)),
+    ]:
+        try:
+            results.append(runner())
+        except Exception as exc:
+            results.append(_errored(module, method, "PIXEL_MASK", ctx, exc))
+
+    # Recapture / moiré flag (records ctx.recapture_likelihood for the neural runner).
+    try:
+        from fdp.pipelines.common import recapture
+        results.append(recapture.run(data, ctx, "png"))
+    except Exception as exc:
+        results.append(_errored(
+            "common.recapture", ForgeryMethod.PRINT_AND_RESCAN_LAUNDERING,
+            "METADATA_FLAG", ctx, exc,
+        ))
+    return results
 
 
-def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float | None]:
+def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float]:
     """Neural half of the PNG pipeline (gpu queue, §7 adapter).
 
     Returns (module results, raw SDiFL diffusion signal for synthesis).
@@ -62,6 +122,8 @@ def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult
     # §9.3 guard: no sensor → PRNU/CFA marked confidence≈0 (N/A), not skipped —
     # the N/A result is itself evidence that those signals were unavailable.
     sensor_scale = NO_SENSOR_CONFIDENCE_SCALE if is_no_sensor_class(data) else 1.0
+    from fdp.pipelines.common import recapture
+    r_scale = recapture.confidence_scale(data)
 
     for runner, module, method, tag in [
         (lambda: prnu_noiseprint.run(data, ctx, sensor_scale),
@@ -76,13 +138,21 @@ def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult
          doctamper_textsleuth.MODULE, ForgeryMethod.TAMPERED_TEXT_PNG, "MASK_RATIONALE"),
     ]:
         try:
-            results.append(runner())
+            r = runner()
+            if r_scale < 1.0:
+                r = r.model_copy(update={"confidence": round(r.confidence * r_scale, 4)})
+            results.append(r)
         except Exception as exc:
             results.append(errored_neural(module, method, tag, "png", ctx, exc))
 
-    aigc_signal: float | None = None
+    # SDiFL is signal-only here (§13): no ModuleResult, just the score for synthesis.
+    # 0.0 on failure (we tried, no diffusion signal); None when SDiFL is
+    # UNAVAILABLE on this backend (e.g. mps — does not fit 16 GB), so synthesis
+    # knows the diffusion detector never ran and must not read its absence as clean.
+    aigc_signal: float | None = 0.0
     try:
-        aigc_signal = infer_model("SDiFL", data, ctx, "png").sub_score
+        out = infer_model("SDiFL", data, ctx, "png")
+        aigc_signal = None if out.unavailable else out.sub_score
     except Exception:
-        aigc_signal = None  # signal-only — no ModuleResult to mark errored
+        pass
     return results, aigc_signal

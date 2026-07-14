@@ -16,6 +16,8 @@ import yaml
 from pydantic import BaseModel, Field
 
 _WEIGHTS_PATH = Path(__file__).parent / "weights.yaml"
+_MODULE_CAL_PATH = Path(__file__).parent / "module_calibration.yaml"
+_FUSION_HEAD_PATH = Path(__file__).parent / "fusion_head.yaml"
 
 
 class HardRules(BaseModel):
@@ -23,6 +25,11 @@ class HardRules(BaseModel):
     invalid_npi_floor: float = 0.8
     arithmetic_inconsistent_floor: float = 0.6
     cross_doc_reuse_floor: float = 0.7
+    hostile_editor_floor: float = 0.85     # consumer/online editor / re-export engine
+    fully_synthetic_floor: float = 0.85   # born-digital engine + synthetic font tell
+    care_critical_floor: float = 0.65     # CARE critical rule fired (GST math, QR, words≠figures)
+    co_located_high_value_floor: float = 0.7  # ≥2 independent image detectors on the
+                                          # same region, overlapping a high-value token
 
 
 class Bands(BaseModel):
@@ -32,15 +39,53 @@ class Bands(BaseModel):
 
 class ForcedReview(BaseModel):
     aigc_trigger: float = 0.50
-    low_confidence_threshold: float = 0.40
+    low_confidence_threshold: float = 0.28
+    text_tamper_trigger: float = 0.85    # DocTamper/DTD high fire → route to human (§10.5)
+    text_tamper_trigger_conf: float = 0.85  # confidence gate for high-fire trigger —
+                                         # DocTamper fires ~0.9 on ALL document images;
+                                         # only route when confidence is also high so that
+                                         # low-discrimination uniform activations don't
+                                         # force every authentic receipt to review.
+    text_tamper_corroborate: float = 0.60  # moderate specialist fire, needs corroboration
+    corroborate_other: float = 0.50      # an independent pixel detector must also fire
+    corroborate_conf: float = 0.40       # corroborating module confidence gate (localized)
+    # §10.5 / ROADMAP A4 + GAP #2 — when the AI-inpainting (SDiFL/MLLM) detector
+    # class is UNAVAILABLE on the running backend, a clean-looking band cannot be
+    # trusted in the AIForge-Doc collapse zone. This policy decides which
+    # CLEAR-band documents are force-routed to human review anyway (docs already
+    # in review/likely_forged route regardless). A review-workload vs. coverage
+    # tradeoff — configurable; conservative default routes only the no-sensor
+    # class (screenshots + born-digital renders), where AI generation/inpainting
+    # is most plausible and pixel forensics is already N/A.
+    #   off              — degraded-coverage marker only, never auto-route (0% vol)
+    #   no_sensor_class  — route clear no-sensor image docs (~18% corpus on mps)
+    #   all_png          — route all clear PNG docs (~41%)
+    #   all_image        — route every clear image doc (~68%; "review everything")
+    inpainting_unavailable_policy: str = "no_sensor_class"
 
 
 class CrossDocument(BaseModel):
     hamming_threshold: int = 8
 
 
+class Arithmetic(BaseModel):
+    abs_tol: float = 0.01
+    rel_tol: float = 0.01
+    min_confidence: float = 0.50
+    # ROADMAP B8: the flat-amounts fallback's low-confidence downgrade also
+    # requires a minimum duplicate-amounts ratio — see weights.yaml for the
+    # fit-pool measurement behind this value.
+    duplicate_ratio_threshold: float = 0.30
+
+
 class FusionConfig(BaseModel):
     method_weights: dict[str, float] = Field(default_factory=dict)
+    # Per-module weight overrides keyed by module name (e.g. "png.iml_vit").
+    # Takes precedence over method_weights when the module name is present.
+    # Allows PNG modules to have independent weights from same-method-name JPEG
+    # modules (e.g. "Copy-move": 0.0 silences jpeg.mantranet but png.iml_vit
+    # needs its own non-zero weight since AUC 0.83 on PNG).
+    module_weights: dict[str, float] = Field(default_factory=dict)
     default_weight: float = 0.8
     hard_rules: HardRules = Field(default_factory=HardRules)
     calibration_curve: list[list[float]] = Field(
@@ -49,8 +94,38 @@ class FusionConfig(BaseModel):
     bands: Bands = Field(default_factory=Bands)
     forced_review: ForcedReview = Field(default_factory=ForcedReview)
     cross_document: CrossDocument = Field(default_factory=CrossDocument)
+    arithmetic: Arithmetic = Field(default_factory=Arithmetic)
+    # Per-module calibration: module_key → [[raw, calibrated], ...] control points.
+    # Populated from module_calibration.yaml; empty dict = identity (no-op).
+    module_calibration: dict[str, list[list[float]]] = Field(default_factory=dict)
+    # ROADMAP B3 source-conditioned calibration: source_class → {module → curve}.
+    # Looked up BEFORE module_calibration (most-specific first); falls back to the
+    # global curve when a (source_class, module) pair has no source-specific curve.
+    # Empty = pure global calibration (byte-identical to pre-B3 behaviour).
+    source_module_calibration: dict[str, dict[str, list[list[float]]]] = Field(
+        default_factory=dict
+    )
+    # Learned fusion head: per-module coefficients for a logistic soft-aggregate
+    # alternative. Empty = disabled (use confidence-weighted rule-based aggregate).
+    # DEVIATION from §10.4 (user-authorized, hybrid mode keeps all hard rules).
+    use_learned_head: bool = False
+    fusion_head: dict[str, float] = Field(default_factory=dict)   # module → coefficient
+    fusion_head_intercept: float = 0.0
+    # ROADMAP A6: de-duplicate correlated-family signals (the DCT coefficient
+    # family: ADQ/NADQ/BAG/ghost/CAT-Net) in the soft aggregate and learned
+    # head — the family speaks once, with its strongest member. Kill switch
+    # for eval comparisons; the co-location hard-rule path is unaffected.
+    correlated_family_dedup: bool = True
 
-    def weight_for(self, forgery_method: str) -> float:
+    def weight_for(self, forgery_method: str, module: str = "") -> float:
+        """Return the effective weight for a module result.
+
+        Precedence: module_weights[module] > method_weights[forgery_method]
+        > default_weight. Module-level overrides allow PNG detectors to have
+        their own weight independent of same-method-name JPEG detectors.
+        """
+        if module and module in self.module_weights:
+            return self.module_weights[module]
         return self.method_weights.get(forgery_method, self.default_weight)
 
 
@@ -58,4 +133,21 @@ class FusionConfig(BaseModel):
 def load_weights() -> FusionConfig:
     with open(_WEIGHTS_PATH, encoding="utf-8") as f:
         raw = yaml.safe_load(f) or {}
+
+    # Merge optional per-module calibration (module_calibration.yaml).
+    if _MODULE_CAL_PATH.exists():
+        with open(_MODULE_CAL_PATH, encoding="utf-8") as f:
+            cal = yaml.safe_load(f) or {}
+        raw["module_calibration"] = cal.get("module_curves", {})
+        raw["source_module_calibration"] = cal.get("source_curves", {})
+
+    # Merge optional learned fusion head (fusion_head.yaml).
+    if _FUSION_HEAD_PATH.exists():
+        with open(_FUSION_HEAD_PATH, encoding="utf-8") as f:
+            head = yaml.safe_load(f) or {}
+        if head.get("coefficients"):
+            raw["use_learned_head"] = True
+            raw["fusion_head"] = head["coefficients"]
+            raw["fusion_head_intercept"] = float(head.get("intercept", 0.0))
+
     return FusionConfig.model_validate(raw)

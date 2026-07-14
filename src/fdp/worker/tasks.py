@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 
 from fdp.pipelines.common.content_extract import extract_content
 from fdp.pipelines.common.context import PipelineContext
+from fdp.pipelines.common.insurance_fields import extract_insurance_fields
 from fdp.pipelines.common.perceptual_hash import compute_hashes
 from fdp.pipelines.jpeg import run_jpeg_cpu, run_jpeg_neural
 from fdp.pipelines.pdf_structural import run_pdf_structural
@@ -42,6 +43,23 @@ def triage_document(job_id: str) -> None:
     store.update_job(job_id, status="processing")
     store.append_audit(job_id, "triage.started", {"filename": job.filename})
 
+    try:
+        _run_triage_body(job_id, job, store, blobs)
+    except Exception as exc:  # noqa: BLE001
+        # Triage runs before any pipeline, so a crash here has no per-module
+        # error path to fall back on (invariant #7). Without this guard the job
+        # is left stuck in "processing" forever and the client polls endlessly.
+        # End it cleanly as "error" with the reason recorded for the audit trail.
+        store.update_job(
+            job_id,
+            status="error",
+            rejection={"reason": "triage_error", "detail": f"{type(exc).__name__}: {exc}"},
+            completed_at=datetime.now(timezone.utc),
+        )
+        store.append_audit(job_id, "triage.error", {"error": f"{type(exc).__name__}: {exc}"})
+
+
+def _run_triage_body(job_id: str, job, store, blobs) -> None:
     data = blobs.get(job.blob_uri)
     outcome = run_triage(job_id, data, job.filename, job.blob_uri, blobs)
 
@@ -133,14 +151,43 @@ def _extract_and_store_content(
             "page_index": page_index, "error": f"{type(exc).__name__}: {exc}",
         })
         return None
+    # Extract insurance-specific structured fields while raw_text is available.
+    # Stores only the parsed field summary, never the raw text (PII-safe).
+    # pdf_docinfo is PDF metadata (Producer, CreationDate), not document content.
+    ins_fields_dict: dict = {}
+    try:
+        ins_fields = extract_insurance_fields(
+            content.raw_text, content.pdf_docinfo
+        )
+        ins_fields_dict = ins_fields.model_dump(mode="json")
+    except Exception:
+        pass
     store.append_list(job_id, "extracted_content", [{
         "page_index": page_index,
         "engine": content.engine,
         "amounts": content.amounts,
         "dates": content.dates,
         "provider_ids": content.provider_ids,
+        # Structured line-item rows for the §10.2.3 arithmetic check (7.1).
+        # Cell text only — no raw paragraph content, no coordinates (PII-safe).
+        "rows": [r.model_dump() for r in content.rows],
         "non_latin_ratio": content.non_latin_ratio,
         "locale_flagged": content.locale_flagged,
+        # Insurance-specific structured fields for CARE rules (§10 CARE).
+        # Parsed-summary only; raw_text never leaves this function (PII/PHI).
+        "insurance_fields": ins_fields_dict,
+        # PDF metadata (not document content) for CARE metadata rules.
+        "pdf_docinfo": content.pdf_docinfo,
+        # Numeric word bboxes from OCR (pixel space, top-left origin).
+        # Numeric tokens only — no prose/PII stored. Feeds arithmetic-finding
+        # box overlays so the review UI can draw boxes on the forged numbers.
+        "word_bboxes": content.word_bboxes,
+        "img_width": content.img_width,
+        "img_height": content.img_height,
+        # ROADMAP B8: OCR-confidence signal for the flat-amounts arithmetic
+        # fallback's confidence gate (fully_synthetic.py). None on the
+        # PDF-text-layer path.
+        "amounts_confidence": content.amounts_confidence,
     }])
     if content.locale_flagged:
         # §11 multilingual row — ratio only, never the text itself (PHI-safe).
@@ -267,14 +314,29 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
     neural_runner = run_jpeg_neural if pipeline == "jpeg" else run_png_neural
     neural_results, aigc_signal = neural_runner(data, ctx)
     _persist_results(job_id, pipeline, neural_results)
-    if aigc_signal is not None:
-        # SDiFL region signal for the synthesis-time fully-synthetic decision
-        # (§10.2 / §13: signal collected here, decision made at synthesis).
-        store.append_list(job_id, "aigc_signals", [{
-            "page_index": entry["page_index"],
-            "pipeline": pipeline,
-            "signal": aigc_signal,
-        }])
+    # SDiFL region signal for the synthesis-time fully-synthetic decision
+    # (§10.2 / §13: signal collected here, decision made at synthesis). Always
+    # record the entry — signal=None / available=False means SDiFL was
+    # UNAVAILABLE on this backend (e.g. mps), which synthesis must surface
+    # rather than letting the absence read as a clean document.
+    # no_sensor_class (screenshot / born-digital: no camera sensor) is the
+    # runtime signal the §10.5 inpainting-coverage policy keys on — recorded
+    # here (format-agnostic flat-block heuristic) so synthesis need not re-read
+    # the bytes. It is exactly the class where AI generation/inpainting is most
+    # plausible and pixel forensics is weakest (PRNU/CFA already N/A).
+    # source_class (ROADMAP B3): runtime source-provenance class the source-aware
+    # module calibration keys on. Computed here (bytes in hand) by the SAME helper
+    # the fit-pool collectors use, so fit and inference partition identically.
+    from fdp.pipelines.common.source_class import source_class_for
+    from fdp.pipelines.png.sensor_guard import is_no_sensor_class
+    store.append_list(job_id, "aigc_signals", [{
+        "page_index": entry["page_index"],
+        "pipeline": pipeline,
+        "signal": aigc_signal,
+        "available": aigc_signal is not None,
+        "no_sensor_class": is_no_sensor_class(data),
+        "source_class": source_class_for(data, pipeline),
+    }])
 
     _store_page_hashes(job_id, data, entry["page_index"], entry["source_kind"])
 

@@ -1,0 +1,15 @@
+# ForensicHub config — ForgerySleuth (ARCHITECTURE.md §7/§9.4, WEIGHTS.md).
+# ForensicHub-side load config ONLY; protocol attrs live in registry.py.
+forensichub_key: forgerysleuth
+logical_name: "ForgerySleuth"
+weights:
+  source: huggingface
+  repo: scu-zjz/ForensicHub
+preprocessing:
+  expects_original_bytes: false  # uses normalized RGB tensor
+runtime:
+  # MLLM model — heavier than the CNN/ViT detectors (≥16 GB VRAM, WEIGHTS.md).
+  mllm: true
+notes: >
+  MLLM + forensic-trace encoder → mask + written rationale. Shares one warm MLLM
+  instance with the PNG TextSleuth entry point (§9.4).

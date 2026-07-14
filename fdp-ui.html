@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FDP — Document Forensics</title>
+<style>
+  :root {
+    --bg:       #0a0f1e;
+    --surface:  #101828;
+    --card:     #141e30;
+    --border:   #1e2d44;
+    --border2:  #243347;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --accent:   #3b82f6;
+    --accent2:  #6366f1;
+    --clear:    #10b981;
+    --clear-bg: rgba(16,185,129,.12);
+    --review:   #f59e0b;
+    --review-bg:rgba(245,158,11,.12);
+    --forged:   #ef4444;
+    --forged-bg:rgba(239,68,68,.12);
+    --mono:     'IBM Plex Mono', 'Courier New', monospace;
+    --sans:     'Inter', system-ui, sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{height:100%}
+  body{
+    font-family:var(--sans);
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    font-size:14px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── scrollbar ── */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+  /* ── layout ── */
+  .shell{max-width:960px;margin:0 auto;padding:0 24px 80px}
+
+  /* ── header ── */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 0 16px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:36px;
+  }
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-icon{
+    width:32px;height:32px;border-radius:8px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;flex-shrink:0;
+  }
+  .logo-text{font-size:15px;font-weight:700;letter-spacing:-.02em}
+  .logo-sub{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.06em}
+
+  /* ── env tag ── */
+  .env-tag{font-family:var(--mono);font-size:11px;color:var(--muted);
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:6px;padding:4px 10px;}
+
+  /* ── upload zone ── */
+  .drop-zone{
+    border:2px dashed var(--border2);border-radius:16px;
+    padding:56px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .2s,background .2s;
+    position:relative;
+    overflow:hidden;
+  }
+  .drop-zone:hover,.drop-zone.drag-over{
+    border-color:var(--accent);
+    background:rgba(59,130,246,.04);
+  }
+  .drop-zone input[type=file]{
+    position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;
+  }
+  .drop-icon{font-size:40px;margin-bottom:14px;opacity:.6}
+  .drop-title{font-size:18px;font-weight:600;margin-bottom:6px}
+  .drop-sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+  .drop-badge{
+    display:inline-flex;gap:8px;align-items:center;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:8px;padding:6px 14px;font-family:var(--mono);font-size:11px;
+    color:var(--muted);
+  }
+  .drop-badge span{color:var(--text);font-weight:500}
+  .drop-btn{
+    display:inline-block;margin-top:16px;padding:10px 24px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;border-radius:8px;font-weight:600;font-size:13px;
+    box-shadow:0 4px 14px rgba(59,130,246,.3);
+    transition:opacity .2s;pointer-events:none;
+  }
+  .drop-zone:hover .drop-btn{opacity:.9}
+
+  /* ── toasts ── */
+  #toasts{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:999}
+  .toast{
+    display:flex;align-items:flex-start;gap:10px;
+    background:var(--card);border:1px solid var(--border2);
+    border-radius:10px;padding:12px 16px;
+    box-shadow:0 8px 30px rgba(0,0,0,.4);
+    max-width:340px;font-size:13px;
+    animation:slide-in .2s ease;
+  }
+  .toast.error{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08)}
+  .toast.success{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08)}
+  .toast-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+  .toast-msg{flex:1;line-height:1.5}
+  .toast-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0;flex-shrink:0}
+  @keyframes slide-in{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+
+  /* ── polling ── */
+  #polling{display:none}
+  .poll-card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:16px;padding:40px;text-align:center;
+  }
+  .spinner{
+    width:52px;height:52px;border-radius:50%;margin:0 auto 20px;
+    border:3px solid var(--border2);
+    border-top-color:var(--accent);
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .poll-title{font-size:17px;font-weight:600;margin-bottom:6px}
+  .poll-status{
+    font-family:var(--mono);font-size:12px;
+    color:var(--accent);background:rgba(59,130,246,.1);
+    display:inline-block;padding:4px 12px;border-radius:20px;margin-bottom:8px;
+  }
+  .poll-id{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .pulse-bar{
+    height:3px;background:var(--border);border-radius:2px;
+    margin-top:24px;overflow:hidden;
+  }
+  .pulse-bar-inner{
+    height:100%;width:30%;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent);
+    animation:pulse-slide 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse-slide{0%{transform:translateX(-200%)}100%{transform:translateX(400%)}}
+
+  /* ── results ── */
+  #results{display:none}
+
+  .results-reset{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:20px;
+  }
+  .results-title{font-size:18px;font-weight:700}
+  .btn-reset{
+    background:var(--surface);border:1px solid var(--border);
+    color:var(--muted);font-size:12px;padding:6px 14px;
+    border-radius:6px;cursor:pointer;transition:color .2s,border-color .2s;
+  }
+  .btn-reset:hover{color:var(--text);border-color:var(--border2)}
+
+  /* forced review alert */
+  .alert-forced{
+    background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);
+    border-radius:12px;padding:16px 20px;margin-bottom:20px;
+    display:flex;gap:12px;align-items:flex-start;
+  }
+  .alert-forced-icon{font-size:20px;flex-shrink:0}
+  .alert-forced-body{}
+  .alert-forced-title{font-weight:700;color:var(--review);font-size:14px;margin-bottom:2px}
+  .alert-forced-reason{font-size:13px;color:rgba(245,158,11,.85);line-height:1.5}
+
+  /* grid */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+  @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  /* cards */
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:12px;padding:20px;
+  }
+  .card-label{font-size:10px;font-family:var(--mono);text-transform:uppercase;
+    letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+  .card-value{font-size:22px;font-weight:700;line-height:1.2}
+  .card-sub{font-size:12px;color:var(--muted);margin-top:4px}
+
+  /* risk hero */
+  .risk-hero{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:16px;padding:28px 28px 24px;
+    margin-bottom:16px;
+    display:flex;align-items:center;gap:28px;
+  }
+  .risk-gauge-wrap{flex-shrink:0}
+  .risk-gauge{position:relative;width:100px;height:100px}
+  .risk-gauge svg{transform:rotate(-90deg)}
+  .gauge-bg{fill:none;stroke:var(--border2);stroke-width:10}
+  .gauge-fill{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+  .gauge-label{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+  }
+  .gauge-score{font-size:22px;font-weight:800;font-family:var(--mono);line-height:1}
+  .gauge-pct{font-size:10px;color:var(--muted);margin-top:2px}
+  .risk-meta{flex:1;min-width:0}
+  .risk-band-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    border-radius:20px;padding:4px 14px;
+    font-size:13px;font-weight:700;letter-spacing:.03em;
+    margin-bottom:10px;
+  }
+  .risk-band-badge.clear{background:var(--clear-bg);color:var(--clear)}
+  .risk-band-badge.review{background:var(--review-bg);color:var(--review)}
+  .risk-band-badge.forged{background:var(--forged-bg);color:var(--forged)}
+  .band-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .risk-desc{font-size:13px;color:var(--muted);line-height:1.6}
+
+  /* status badge */
+  .status-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:var(--mono);font-size:11px;font-weight:500;
+    border-radius:20px;padding:3px 11px;
+  }
+  .status-chip.completed{background:var(--clear-bg);color:var(--clear)}
+  .status-chip.needs_review{background:var(--review-bg);color:var(--review)}
+  .status-chip.rejected,.status-chip.error{background:var(--forged-bg);color:var(--forged)}
+  .status-chip.queued,.status-chip.processing{background:rgba(59,130,246,.12);color:var(--accent)}
+
+  /* module table */
+  .findings-section{margin-bottom:16px}
+  .findings-title{font-size:14px;font-weight:600;margin-bottom:12px;
+    display:flex;align-items:center;gap:8px}
+  .findings-count{
+    font-family:var(--mono);font-size:10px;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:20px;padding:2px 8px;color:var(--muted);
+  }
+  .finding-row{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:10px;padding:14px 16px;margin-bottom:8px;
+    display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;
+  }
+  .finding-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+  .finding-body{}
+  .finding-method{font-size:13px;font-weight:600;margin-bottom:2px}
+  .finding-module{font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .finding-score{text-align:right;flex-shrink:0}
+  .score-bar-wrap{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .score-val{font-family:var(--mono);font-size:12px;font-weight:700}
+  .score-bar{height:4px;width:80px;background:var(--border2);border-radius:2px;overflow:hidden}
+  .score-bar-fill{height:100%;border-radius:2px;transition:width .4s ease}
+  .conf-badge{
+    font-family:var(--mono);font-size:10px;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:4px;padding:2px 6px;color:var(--muted);
+    margin-top:4px;display:inline-block;
+  }
+  .det-badge{
+    font-size:10px;font-family:var(--mono);
+    border-radius:4px;padding:2px 6px;display:inline-block;margin-top:4px;
+  }
+  .det-badge.det{background:rgba(59,130,246,.1);color:var(--accent)}
+  .det-badge.neu{background:rgba(99,102,241,.1);color:var(--accent2)}
+  .err-note{font-size:11px;color:var(--forged);margin-top:4px;font-family:var(--mono)}
+  .finding-explanation{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+
+  /* evidence chips */
+  .evidence-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .ev-chip{
+    font-family:var(--mono);font-size:10px;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:6px;padding:3px 9px;color:var(--muted);
+    display:flex;align-items:center;gap:5px;
+  }
+  .ev-chip-label{font-weight:600;color:var(--text)}
+
+  /* metadata flags */
+  .flag-card{
+    background:var(--card);border:1px solid var(--border);border-radius:10px;
+    padding:14px 16px;margin-bottom:8px;
+  }
+  .flag-field{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:6px}
+  .flag-row{display:flex;gap:12px;flex-wrap:wrap}
+  .flag-item{flex:1;min-width:120px}
+  .flag-item-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+  .flag-item-val{font-family:var(--mono);font-size:12px;word-break:break-all}
+  .coherent-no{color:var(--forged)}
+  .coherent-yes{color:var(--clear)}
+
+  /* rejection state */
+  .rejection-card{
+    background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);
+    border-radius:16px;padding:32px;text-align:center;
+  }
+  .rejection-icon{font-size:48px;margin-bottom:12px}
+  .rejection-title{font-size:18px;font-weight:700;margin-bottom:6px;color:var(--forged)}
+  .rejection-reason{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+  /* page pill */
+  .page-pill{
+    display:inline-flex;align-items:center;gap:5px;
+    font-family:var(--mono);font-size:10px;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:6px;padding:2px 8px;color:var(--muted);
+    margin-bottom:8px;
+  }
+
+  /* section divider */
+  .section-hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+
+  /* cross-doc */
+  .cross-hit{
+    background:var(--forged-bg);border:1px solid rgba(239,68,68,.3);
+    border-radius:8px;padding:10px 14px;font-size:12px;
+    font-family:var(--mono);color:var(--forged);margin-bottom:6px;
+  }
+
+  /* audit ref */
+  .audit-ref{
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:var(--mono);font-size:11px;
+    color:var(--muted);
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:6px;padding:4px 10px;
+  }
+
+  /* ── document viewer (6.2) ── */
+  .viewer-wrap{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:16px;overflow:hidden;margin-bottom:20px;
+  }
+  .viewer-topbar{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+    padding:12px 16px;border-bottom:1px solid var(--border);background:var(--card);
+  }
+  .viewer-title{font-size:13px;font-weight:600}
+  .viewer-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .viewer-btn{
+    background:var(--surface);border:1px solid var(--border);
+    color:var(--text);font-size:12px;padding:5px 11px;
+    border-radius:6px;cursor:pointer;font-family:var(--mono);
+    transition:background .15s,border-color .15s;user-select:none;
+  }
+  .viewer-btn:hover:not(:disabled){background:var(--card);border-color:var(--border2)}
+  .viewer-btn:disabled{opacity:.35;cursor:default}
+  .viewer-page-info{
+    font-family:var(--mono);font-size:12px;color:var(--muted);
+    padding:0 4px;white-space:nowrap;min-width:58px;text-align:center;
+  }
+  .viewer-sep{
+    display:inline-block;width:1px;height:18px;background:var(--border);margin:0 2px;
+  }
+  .viewer-zoom-label{
+    font-family:var(--mono);font-size:11px;color:var(--accent);
+    min-width:36px;text-align:center;
+  }
+  .viewer-canvas-area{
+    background:#0d1117;padding:20px 16px;min-height:220px;
+    display:flex;justify-content:center;align-items:flex-start;
+    overflow:auto;max-height:840px;
+  }
+  .viewer-canvas-area canvas{
+    display:block;box-shadow:0 4px 24px rgba(0,0,0,.8);
+  }
+  .viewer-canvas-area img{
+    display:block;box-shadow:0 4px 24px rgba(0,0,0,.8);
+  }
+  .viewer-loading{
+    color:var(--muted);font-family:var(--mono);font-size:13px;
+    padding:48px;text-align:center;
+  }
+  .viewer-error{
+    color:var(--forged);font-family:var(--mono);font-size:12px;
+    padding:20px;line-height:1.6;
+  }
+
+  /* ── overlay layers (6.3) ── */
+  /* The page stage wraps the rendered canvas/img and an absolutely-positioned
+     overlay layer sized to the exact page rect; everything inside is anchored
+     via 0..1 bbox_norm or stretched full-page, so zoom/pan come free. */
+  .page-stage{position:relative;line-height:0;display:inline-block}
+  .overlay-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .mask-img{
+    position:absolute;inset:0;width:100%;height:100%;
+    mix-blend-mode:screen;image-rendering:auto;
+  }
+  .ov-box{
+    position:absolute;border:2px solid var(--forged);border-radius:2px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 12px rgba(0,0,0,.4);
+    pointer-events:auto;
+  }
+  .ov-box-label{
+    position:absolute;left:-1px;top:-19px;white-space:nowrap;
+    font-family:var(--mono);font-size:10px;font-weight:600;line-height:1.4;
+    padding:1px 6px;border-radius:3px 3px 0 0;color:#0a0f1e;
+  }
+
+  /* overlay control bar */
+  .overlay-controls{
+    padding:10px 16px;border-bottom:1px solid var(--border);background:var(--card);
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .ovc-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ovc-label{
+    font-family:var(--mono);font-size:10px;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted);min-width:64px;
+  }
+  .ovc-slider{flex:1;max-width:200px;accent-color:var(--accent);cursor:pointer}
+  .ovc-slider-val{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:38px}
+  .ovc-chip{
+    display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;
+    font-size:11px;border:1px solid var(--border2);border-radius:6px;
+    padding:3px 9px;background:var(--surface);transition:opacity .15s,border-color .15s;
+  }
+  .ovc-chip.off{opacity:.4}
+  .ovc-chip:hover{border-color:var(--accent)}
+  .ovc-swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+  .ovc-check{font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .ovc-empty{font-size:11px;color:var(--muted);font-family:var(--mono)}
+
+  /* ── doc-flags panel + evidence sidebar (6.4) ── */
+  .review-layout{display:grid;grid-template-columns:1fr 290px;gap:16px;align-items:start;margin-bottom:0}
+  @media(max-width:720px){.review-layout{grid-template-columns:1fr}}
+  .evidence-sidebar{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    overflow:hidden;position:sticky;top:16px;max-height:80vh;
+    display:flex;flex-direction:column;
+  }
+  .sidebar-header{
+    padding:12px 16px;border-bottom:1px solid var(--border);
+    font-size:13px;font-weight:600;background:var(--surface);flex-shrink:0;
+  }
+  .sidebar-body{overflow-y:auto;flex:1;padding:6px 0}
+  .sidebar-empty{padding:16px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+  .sidebar-pg{margin-bottom:2px}
+  .sidebar-pg-label{
+    font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);padding:7px 14px 2px;display:block;
+  }
+  .sidebar-item{
+    display:flex;align-items:center;gap:8px;padding:5px 14px;cursor:pointer;
+    transition:background .15s;border-radius:4px;margin:0 4px;
+  }
+  .sidebar-item:hover{background:var(--surface)}
+  .sidebar-item.active{background:rgba(59,130,246,.12)}
+  .si-swatch{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .si-body{flex:1;min-width:0}
+  .si-method{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .si-tag{font-family:var(--mono);font-size:9px;color:var(--muted)}
+  .si-score{font-family:var(--mono);font-size:10px;color:var(--muted);flex-shrink:0}
+
+  /* doc-flags panel */
+  .doc-flags-panel{margin-bottom:16px}
+  .doc-flags-title{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .doc-flags-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .df-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  .df-card.sev-review{border-color:rgba(245,158,11,.35)}
+  .df-card.sev-forged{border-color:rgba(239,68,68,.45)}
+  .df-type{font-size:9px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+  .df-title{font-size:13px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .df-sev{font-family:var(--mono);font-size:9px;border-radius:4px;padding:2px 6px}
+  .df-sev.clear{background:var(--clear-bg);color:var(--clear)}
+  .df-sev.review{background:var(--review-bg);color:var(--review)}
+  .df-sev.likely_forged{background:var(--forged-bg);color:var(--forged)}
+  .df-detail{font-size:11px;color:var(--muted);line-height:1.7;font-family:var(--mono)}
+  .df-detail b{color:var(--text)}
+  .df-score{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px}
+
+  /* flash animation for overlay elements */
+  @keyframes ov-flash{0%{opacity:.15}25%{opacity:1}55%{opacity:.35}80%{opacity:1}100%{opacity:.15}}
+  .ov-flash{animation:ov-flash .9s ease}
+
+  /* ── review bar (6.5) ── */
+  .review-bar{
+    background:var(--card);border:1px solid rgba(245,158,11,.35);
+    border-radius:16px;padding:20px 24px;margin-bottom:16px;
+  }
+  .review-bar-title{font-size:14px;font-weight:600;margin-bottom:12px;
+    display:flex;align-items:center;gap:8px}
+  .review-notes{
+    width:100%;background:var(--surface);border:1px solid var(--border);
+    border-radius:8px;color:var(--text);font-family:var(--sans);font-size:13px;
+    padding:10px 12px;resize:vertical;min-height:64px;max-height:180px;
+    margin-bottom:12px;box-sizing:border-box;transition:border-color .15s;
+  }
+  .review-notes:focus{outline:none;border-color:var(--accent)}
+  .review-notes::placeholder{color:var(--muted)}
+  .review-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .review-btn{
+    padding:9px 22px;border-radius:8px;font-size:13px;font-weight:600;
+    cursor:pointer;border:none;letter-spacing:.01em;
+    transition:opacity .2s,transform .1s;
+  }
+  .review-btn:hover:not(:disabled){opacity:.88;transform:translateY(-1px)}
+  .review-btn:active:not(:disabled){transform:translateY(0)}
+  .review-btn:disabled{opacity:.38;cursor:default;transform:none}
+  .review-btn.clear  {background:var(--clear);color:#0a0f1e}
+  .review-btn.forged {background:var(--forged);color:#fff}
+  .review-btn.escalate{background:var(--review);color:#0a0f1e}
+  .review-hint{font-size:11px;color:var(--muted);font-family:var(--mono);margin-left:auto}
+  .review-success{
+    background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3);
+    border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;
+    gap:12px;margin-bottom:16px;
+  }
+  .review-success-icon{font-size:20px;flex-shrink:0}
+  .review-success-title{font-weight:700;color:var(--clear);margin-bottom:4px}
+  .review-success-detail{
+    font-size:12px;color:rgba(16,185,129,.75);line-height:1.6;font-family:var(--mono)
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<div class="shell">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🔬</div>
+      <div>
+        <div class="logo-text">FDP Forensics</div>
+        <div class="logo-sub">DOCUMENT FORGERY DETECTION</div>
+      </div>
+    </div>
+    <span class="env-tag">key from .env</span>
+  </header>
+
+  <!-- upload -->
+  <div id="upload">
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".pdf,.jpeg,.jpg,.png">
+      <div class="drop-icon">📂</div>
+      <div class="drop-title">Drop a document to analyse</div>
+      <div class="drop-sub">Drag & drop, or click anywhere in this zone to browse</div>
+      <div class="drop-badge">
+        <span>.PDF</span>
+        <span style="color:var(--border2)">|</span>
+        <span>.JPEG</span>
+        <span style="color:var(--border2)">|</span>
+        <span>.PNG</span>
+      </div>
+      <div class="drop-btn">Choose file</div>
+    </div>
+  </div>
+
+  <!-- polling -->
+  <div id="polling">
+    <div class="poll-card">
+      <div class="spinner"></div>
+      <div class="poll-title">Analysing document…</div>
+      <div class="poll-status" id="pollStatus">queued</div>
+      <div class="poll-id" id="pollId"></div>
+      <div class="pulse-bar"><div class="pulse-bar-inner"></div></div>
+    </div>
+  </div>
+
+  <!-- results -->
+  <div id="results"></div>
+</div>
+
+<script>
+'use strict';
+
+/* ── PDF.js worker (6.2) ── */
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+/* ── DocumentViewer state (6.2) ── */
+const _viewer = {
+  jobId:        null,
+  format:       null,     // 'pdf' | 'image' | null
+  pdfDoc:       null,     // pdfjsLib PDF document object
+  numPages:     0,
+  currentPage:  1,
+  fitWidth:     true,     // true = fit-to-container-width (reset state)
+  fitScale:     1.0,      // last-computed CSS-px / page-pt ratio
+  zoomFactor:   1.0,      // user multiplier on top of fitScale
+  imageUrl:     null,     // objectURL for JPEG/PNG blobs
+  imageNaturalW: 0,       // natural pixel width of the image
+  rendering:    false,    // guard against concurrent renderPDFPage calls
+  pendingFlash: null,    // overlay id to flash after next page render (6.4)
+
+  /* ── overlay layers (6.3) ── */
+  ov: {
+    manifest:    null,            // OverlayManifest from GET …/overlay
+    methods:     [],              // [forgery_method] present among spatial overlays
+    tags:        [],              // [tag] present among spatial overlays
+    methodColor: {},              // forgery_method → hex
+    hiddenTags:  new Set(),       // tags toggled off
+    hiddenMethods: new Set(),     // methods toggled off
+    maskOpacity: 0.55,            // mask layer opacity (slider)
+    maskCache:   new Map(),       // overlay id → Promise<{img,url}>  (decoded mask PNG)
+    maskTint:    new Map(),       // overlay id → tinted <canvas>
+  },
+};
+
+/* method→color palette — stable, distinct, legible on the dark page raster. */
+const _OV_PALETTE = [
+  '#ef4444','#f59e0b','#10b981','#3b82f6','#a855f7',
+  '#ec4899','#14b8a6','#eab308','#f97316','#8b5cf6',
+];
+const _OV_TAG_LABEL = {
+  PIXEL_MASK:        'Pixel mask',
+  MASK_RATIONALE:    'Rationale mask',
+  BYTE_OBJECT_RANGE: 'Text/object box',
+};
+
+async function initDocumentViewer(jobId, trueFormat) {
+  // Reset state
+  _viewer.jobId        = jobId;
+  _viewer.format       = null;
+  _viewer.pdfDoc       = null;
+  _viewer.numPages     = 0;
+  _viewer.currentPage  = 1;
+  _viewer.fitWidth     = true;
+  _viewer.zoomFactor   = 1.0;
+  _viewer.imageNaturalW = 0;
+  _viewer.rendering    = false;
+  _viewer.pendingFlash = null;
+  if (_viewer.imageUrl) { URL.revokeObjectURL(_viewer.imageUrl); _viewer.imageUrl = null; }
+  _resetOverlays();
+
+  // Defer one animation frame: renderResults → show('results') is synchronous
+  // but happens AFTER this call returns; the rAF fires after the next paint so
+  // #viewer-canvas-area is visible and clientWidth is valid.
+  await new Promise(r => requestAnimationFrame(r));
+
+  const canvasArea = $('viewer-canvas-area');
+  if (!canvasArea) return; // user reset before first frame
+
+  // Fetch the overlay manifest in parallel with the source bytes (6.3). A
+  // failure here must not break the viewer — overlays are additive.
+  _fetchOverlayManifest(jobId);
+
+  try {
+    const resp = await fetch(`/v1/documents/${jobId}/source`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const blob = await resp.blob();
+
+    // Prefer the response Content-Type; fall back to the job's true_format.
+    const mime = resp.headers.get('Content-Type') || trueFormat || '';
+    const isPdf = mime.includes('pdf') || (trueFormat || '').includes('pdf');
+
+    if (isPdf) {
+      if (typeof pdfjsLib === 'undefined') throw new Error('PDF.js CDN failed to load');
+      _viewer.format = 'pdf';
+      const buf = await blob.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf) });
+      _viewer.pdfDoc   = await loadingTask.promise;
+      _viewer.numPages = _viewer.pdfDoc.numPages;
+      _updateViewerNav();
+      await _renderPDFPage(1);
+    } else {
+      _viewer.format   = 'image';
+      _viewer.imageUrl = URL.createObjectURL(blob);
+      await _renderImageView();
+    }
+  } catch (err) {
+    const area = $('viewer-canvas-area');
+    if (area) area.innerHTML =
+      `<div class="viewer-error">Could not load preview: ${esc(err.message)}</div>`;
+  }
+}
+
+/* Render a single PDF page to a DPR-aware canvas. */
+async function _renderPDFPage(pageNum) {
+  if (_viewer.rendering || !_viewer.pdfDoc) return;
+  _viewer.rendering   = true;
+  _viewer.currentPage = pageNum;
+
+  const canvasArea = $('viewer-canvas-area');
+  if (!canvasArea) { _viewer.rendering = false; return; }
+  canvasArea.innerHTML = '<div class="viewer-loading">Rendering…</div>';
+
+  try {
+    const page      = await _viewer.pdfDoc.getPage(pageNum);
+    const naturalVp = page.getViewport({ scale: 1.0 });
+
+    // Available CSS-pixel width inside the canvas area (16px padding × 2)
+    const availW = Math.max(canvasArea.clientWidth - 32, 200);
+    _viewer.fitScale = availW / naturalVp.width;
+
+    const displayScale = _viewer.fitWidth
+      ? _viewer.fitScale
+      : _viewer.fitScale * _viewer.zoomFactor;
+
+    const viewport = page.getViewport({ scale: displayScale });
+    const dpr      = window.devicePixelRatio || 1;
+
+    const canvas        = document.createElement('canvas');
+    canvas.width        = Math.floor(viewport.width  * dpr);
+    canvas.height       = Math.floor(viewport.height * dpr);
+    canvas.style.width  = viewport.width  + 'px';
+    canvas.style.height = viewport.height + 'px';
+    canvas.setAttribute('aria-label', `Document page ${pageNum} of ${_viewer.numPages}`);
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // Wrap the canvas + an overlay layer in a page stage sized to the exact
+    // page rect, so masks/boxes anchored via bbox_norm track zoom for free.
+    const stage = document.createElement('div');
+    stage.className = 'page-stage';
+    stage.appendChild(canvas);
+    stage.appendChild(_makeOverlayLayer());
+
+    canvasArea.innerHTML = '';
+    canvasArea.appendChild(stage);
+
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    _renderOverlayLayer();           // current page = _viewer.currentPage - 1
+    // 6.4: flash box overlays immediately; masks self-flash in _placeMask when loaded.
+    if (_viewer.pendingFlash) {
+      const id = _viewer.pendingFlash;
+      setTimeout(() => {
+        if (_viewer.pendingFlash !== id) return; // already handled (mask arrived)
+        const el = document.querySelector(`[data-overlay-id="${id}"]`);
+        if (el) { _viewer.pendingFlash = null; _flashOverlay(id); }
+      }, 120);
+    }
+  } finally {
+    _viewer.rendering = false;
+    _updateViewerNav();
+  }
+}
+
+/* Render a JPEG/PNG blob as an <img> element. */
+async function _renderImageView() {
+  const canvasArea = $('viewer-canvas-area');
+  if (!canvasArea || !_viewer.imageUrl) return;
+  canvasArea.innerHTML = '';
+
+  const img = document.createElement('img');
+  img.alt   = 'Document source image';
+  img.src   = _viewer.imageUrl;
+
+  if (_viewer.fitWidth || !_viewer.imageNaturalW) {
+    img.style.maxWidth = '100%';
+    img.style.height   = 'auto';
+  } else {
+    const w         = Math.round(_viewer.imageNaturalW * _viewer.fitScale * _viewer.zoomFactor);
+    img.style.width  = w + 'px';
+    img.style.height = 'auto';
+  }
+
+  img.onload = () => {
+    if (!_viewer.imageNaturalW) {
+      _viewer.imageNaturalW = img.naturalWidth;
+      const availW = Math.max(canvasArea.clientWidth - 32, 200);
+      _viewer.fitScale = availW / img.naturalWidth;
+    }
+    _renderOverlayLayer();           // image is always manifest page 0
+    _updateViewerNav();
+  };
+
+  const stage = document.createElement('div');
+  stage.className = 'page-stage';
+  stage.appendChild(img);
+  stage.appendChild(_makeOverlayLayer());
+  canvasArea.appendChild(stage);
+  _updateViewerNav();
+}
+
+/* Sync nav buttons, page counter, and zoom label. */
+function _updateViewerNav() {
+  const pageInfo   = $('viewer-page-info');
+  const btnPrev    = $('btn-prev');
+  const btnNext    = $('btn-next');
+  const btnZoomOut = $('btn-zoom-out');
+  const btnFit     = $('btn-fit');
+  const btnZoomIn  = $('btn-zoom-in');
+  const zoomLabel  = $('viewer-zoom-label');
+  if (!pageInfo) return; // viewer not in DOM (already reset)
+
+  const isPdf = _viewer.format === 'pdf';
+  pageInfo.textContent = isPdf
+    ? `${_viewer.currentPage} / ${_viewer.numPages}`
+    : (_viewer.format === 'image' ? '1 / 1' : '—');
+
+  if (btnPrev)    btnPrev.disabled    = !isPdf || _viewer.currentPage <= 1;
+  if (btnNext)    btnNext.disabled    = !isPdf || _viewer.currentPage >= _viewer.numPages;
+  if (btnZoomOut) btnZoomOut.disabled = !_viewer.format;
+  if (btnFit)     btnFit.disabled     = !_viewer.format;
+  if (btnZoomIn)  btnZoomIn.disabled  = !_viewer.format;
+  if (zoomLabel)  zoomLabel.textContent = _viewer.fitWidth
+    ? 'Fit'
+    : Math.round(_viewer.zoomFactor * 100) + '%';
+}
+
+/* Public nav/zoom handlers — called from onclick attributes in the HTML. */
+async function viewerPrevPage() {
+  if (_viewer.rendering || _viewer.currentPage <= 1) return;
+  await _renderPDFPage(_viewer.currentPage - 1);
+}
+
+async function viewerNextPage() {
+  if (_viewer.rendering || _viewer.currentPage >= _viewer.numPages) return;
+  await _renderPDFPage(_viewer.currentPage + 1);
+}
+
+/* PHASE7 7.2 — jump the viewer to a 0-indexed page from an arithmetic finding. */
+async function jumpToPage(pageIndex) {
+  if (_viewer.format !== 'pdf' || _viewer.rendering) return;
+  const target = Math.min(Math.max(1, (Number(pageIndex) || 0) + 1), _viewer.numPages || 1);
+  await _renderPDFPage(target);
+  const v = document.querySelector('.viewer-panel, #viewer, .doc-viewer');
+  if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function viewerZoomIn() {
+  _viewer.fitWidth   = false;
+  _viewer.zoomFactor = Math.min(_viewer.zoomFactor * 1.25, 8);
+  if (_viewer.format === 'pdf') await _renderPDFPage(_viewer.currentPage);
+  else await _renderImageView();
+}
+
+async function viewerZoomOut() {
+  _viewer.fitWidth   = false;
+  _viewer.zoomFactor = Math.max(_viewer.zoomFactor / 1.25, 0.1);
+  if (_viewer.format === 'pdf') await _renderPDFPage(_viewer.currentPage);
+  else await _renderImageView();
+}
+
+async function viewerFit() {
+  _viewer.fitWidth   = true;
+  _viewer.zoomFactor = 1.0;
+  if (_viewer.format === 'pdf') await _renderPDFPage(_viewer.currentPage);
+  else await _renderImageView();
+}
+
+/* ── overlay layers (6.3): masks + byte-range boxes from the manifest ── */
+
+function _resetOverlays() {
+  const ov = _viewer.ov;
+  for (const p of ov.maskCache.values()) {
+    p.then(m => { if (m && m.url) URL.revokeObjectURL(m.url); }).catch(() => {});
+  }
+  ov.manifest = null;
+  ov.methods = [];
+  ov.tags = [];
+  ov.methodColor = {};
+  ov.hiddenTags = new Set();
+  ov.hiddenMethods = new Set();
+  ov.maskCache = new Map();
+  ov.maskTint = new Map();
+  const bar = $('overlay-controls');
+  if (bar) { bar.style.display = 'none'; bar.innerHTML = ''; }
+}
+
+async function _fetchOverlayManifest(jobId) {
+  try {
+    const r = await fetch(`/v1/documents/${jobId}/overlay`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const manifest = await r.json();
+    if (_viewer.jobId !== jobId) return;   // user reset/changed doc meanwhile
+    _setupOverlays(manifest);
+  } catch (err) {
+    // Overlays are additive — surface quietly, leave the viewer working.
+    console.warn('overlay manifest unavailable:', err.message);
+  }
+}
+
+/* Index colours + present tags/methods, build the control bar, draw layer. */
+function _setupOverlays(manifest) {
+  const ov = _viewer.ov;
+  ov.manifest = manifest;
+
+  // Only spatial overlays (masks + boxes) participate in toggles/legend; the
+  // doc-level flags render in the sidebar (6.4), never on the page.
+  const spatial = [];
+  for (const page of manifest.pages || []) {
+    for (const o of page.overlays || []) {
+      if (o.kind === 'mask' || o.kind === 'box') spatial.push(o);
+    }
+  }
+
+  const methods = [], tags = [];
+  for (const o of spatial) {
+    const m = o.forgery_method || '—';
+    if (!methods.includes(m)) methods.push(m);
+    if (!tags.includes(o.tag)) tags.push(o.tag);
+  }
+  methods.sort();
+  tags.sort();
+  ov.methods = methods;
+  ov.tags = tags;
+  ov.methodColor = {};
+  methods.forEach((m, i) => { ov.methodColor[m] = _OV_PALETTE[i % _OV_PALETTE.length]; });
+
+  _buildOverlayControls();
+  _renderOverlayLayer();
+  _buildDocFlagsPanel(manifest);   // 6.4 — doc-level flag cards
+  _buildEvidenceSidebar(manifest); // 6.4 — click-to-locate sidebar
+}
+
+function _buildOverlayControls() {
+  const bar = $('overlay-controls');
+  if (!bar) return;
+  const ov = _viewer.ov;
+
+  if (ov.methods.length === 0) {
+    bar.innerHTML = `<div class="ovc-empty">No spatial forgery evidence to overlay on this document.</div>`;
+    bar.style.display = 'flex';
+    return;
+  }
+
+  const opacityPct = Math.round(ov.maskOpacity * 100);
+
+  let tagChips = '';
+  ov.tags.forEach((tag, i) => {
+    const off = ov.hiddenTags.has(tag) ? ' off' : '';
+    const label = _OV_TAG_LABEL[tag] || tag;
+    tagChips += `<span class="ovc-chip${off}" onclick="ovToggleTag(${i})">
+      <span class="ovc-check">${ov.hiddenTags.has(tag) ? '☐' : '☑'}</span>${esc(label)}</span>`;
+  });
+
+  let methodChips = '';
+  ov.methods.forEach((m, i) => {
+    const off = ov.hiddenMethods.has(m) ? ' off' : '';
+    methodChips += `<span class="ovc-chip${off}" onclick="ovToggleMethod(${i})">
+      <span class="ovc-swatch" style="background:${ov.methodColor[m]}"></span>${esc(m)}</span>`;
+  });
+
+  bar.innerHTML = `
+    <div class="ovc-row">
+      <span class="ovc-label">Mask opacity</span>
+      <input class="ovc-slider" type="range" min="0" max="100" value="${opacityPct}"
+             oninput="ovSetOpacity(this.value)">
+      <span class="ovc-slider-val" id="ovc-opacity-val">${opacityPct}%</span>
+    </div>
+    <div class="ovc-row">
+      <span class="ovc-label">Evidence</span>${tagChips}
+    </div>
+    <div class="ovc-row">
+      <span class="ovc-label">Method</span>${methodChips}
+    </div>`;
+  bar.style.display = 'flex';
+}
+
+function ovToggleTag(i) {
+  const tag = _viewer.ov.tags[i];
+  if (!tag) return;
+  const s = _viewer.ov.hiddenTags;
+  s.has(tag) ? s.delete(tag) : s.add(tag);
+  _buildOverlayControls();
+  _renderOverlayLayer();
+}
+
+function ovToggleMethod(i) {
+  const m = _viewer.ov.methods[i];
+  if (m === undefined) return;
+  const s = _viewer.ov.hiddenMethods;
+  s.has(m) ? s.delete(m) : s.add(m);
+  _buildOverlayControls();
+  _renderOverlayLayer();
+}
+
+function ovSetOpacity(v) {
+  _viewer.ov.maskOpacity = Math.max(0, Math.min(1, v / 100));
+  const lbl = $('ovc-opacity-val');
+  if (lbl) lbl.textContent = Math.round(_viewer.ov.maskOpacity * 100) + '%';
+  // Cheap path: adjust live mask opacity without recompositing.
+  document.querySelectorAll('.overlay-layer .mask-img')
+    .forEach(el => { el.style.opacity = _viewer.ov.maskOpacity; });
+}
+
+function _makeOverlayLayer() {
+  const layer = document.createElement('div');
+  layer.className = 'overlay-layer';
+  return layer;
+}
+
+function _currentPageIndex() {
+  return _viewer.format === 'pdf' ? _viewer.currentPage - 1 : 0;
+}
+
+function _currentPageOverlay() {
+  const m = _viewer.ov.manifest;
+  if (!m) return null;
+  const idx = _currentPageIndex();
+  return (m.pages || []).find(p => p.page_index === idx) || null;
+}
+
+function _visible(o) {
+  return !_viewer.ov.hiddenTags.has(o.tag) &&
+         !_viewer.ov.hiddenMethods.has(o.forgery_method || '—');
+}
+
+/* (Re)draw the overlay layer for the page currently on screen. */
+async function _renderOverlayLayer() {
+  const layer = document.querySelector('.viewer-canvas-area .overlay-layer');
+  if (!layer) return;
+  layer.innerHTML = '';
+
+  const page = _currentPageOverlay();
+  if (!page) return;
+
+  const ov = _viewer.ov;
+  for (const o of page.overlays || []) {
+    if (!_visible(o)) continue;
+    const color = ov.methodColor[o.forgery_method || '—'] || 'var(--forged)';
+
+    if (o.kind === 'box' && Array.isArray(o.bbox_norm)) {
+      const [x0, y0, x1, y1] = o.bbox_norm;
+      const box = document.createElement('div');
+      box.className = 'ov-box';
+      box.dataset.overlayId = o.id;             // 6.4: stable id for flash + sidebar
+      box.style.left   = (x0 * 100) + '%';
+      box.style.top    = (y0 * 100) + '%';
+      box.style.width  = ((x1 - x0) * 100) + '%';
+      box.style.height = ((y1 - y0) * 100) + '%';
+      box.style.borderColor = color;
+      box.title = `${o.forgery_method || ''} — ${o.module} (score ${(o.sub_score * 100).toFixed(0)}%)`;
+      const label = document.createElement('span');
+      label.className = 'ov-box-label';
+      label.style.background = color;
+      label.textContent = o.forgery_method || o.module;
+      box.appendChild(label);
+      layer.appendChild(box);
+    } else if (o.kind === 'mask') {
+      // Async: fetch + tint, then place. The layer may have been replaced by a
+      // later render; guard against stale insertion.
+      _placeMask(layer, o, color).catch(() => {});
+    }
+  }
+}
+
+async function _placeMask(layer, o, color) {
+  const canvas = await _tintedMask(o.id, color);
+  if (!canvas) return;
+  if (!layer.isConnected) return;             // page re-rendered meanwhile
+  if (!_visible(o)) return;                    // toggled off while loading
+  canvas.classList.add('mask-img');
+  canvas.dataset.overlayId = o.id;            // 6.4: stable id for flash + sidebar
+  canvas.style.opacity = _viewer.ov.maskOpacity;
+  // Masks render under boxes so byte-range outlines stay readable.
+  layer.insertBefore(canvas, layer.firstChild);
+  // 6.4: if this mask was the pending flash target, apply now that it's in the DOM.
+  if (_viewer.pendingFlash === o.id) {
+    _viewer.pendingFlash = null;
+    requestAnimationFrame(() => _flashOverlay(o.id));
+  }
+}
+
+/* Tinted mask canvas (rgb = method color, alpha = mask luminance). Cached by
+   overlay id since the colour is stable per method. */
+async function _tintedMask(id, color) {
+  if (_viewer.ov.maskTint.has(id)) return _viewer.ov.maskTint.get(id);
+  const loaded = await _loadMaskImage(_viewer.jobId, id);
+  if (!loaded || !loaded.img) return null;
+  const img = loaded.img;
+  const w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const cx = c.getContext('2d');
+  cx.drawImage(img, 0, 0);
+  let data;
+  try { data = cx.getImageData(0, 0, w, h); }
+  catch (e) { return c; }                      // tainted (shouldn't happen, same-origin)
+  const px = data.data;
+  const [r, g, b] = _hexRgb(color);
+  for (let i = 0; i < px.length; i += 4) {
+    px[i + 3] = px[i];                         // alpha ← grayscale luminance
+    px[i] = r; px[i + 1] = g; px[i + 2] = b;
+  }
+  cx.putImageData(data, 0, 0);
+  _viewer.ov.maskTint.set(id, c);
+  return c;
+}
+
+function _loadMaskImage(jobId, id) {
+  const cache = _viewer.ov.maskCache;
+  if (cache.has(id)) return cache.get(id);
+  const p = fetch(`/v1/documents/${jobId}/evidence/${id}`)
+    .then(r => { if (!r.ok) throw new Error(`mask ${r.status}`); return r.blob(); })
+    .then(blob => new Promise((res, rej) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload  = () => res({ img, url });
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('mask decode failed')); };
+      img.src = url;
+    }));
+  cache.set(id, p);
+  return p;
+}
+
+function _hexRgb(hex) {
+  const h = String(hex).replace('#', '');
+  const n = h.length === 3
+    ? h.split('').map(c => c + c).join('')
+    : h.padEnd(6, '0').slice(0, 6);
+  return [parseInt(n.slice(0, 2), 16), parseInt(n.slice(2, 4), 16), parseInt(n.slice(4, 6), 16)];
+}
+
+/* ── 6.5 — ReviewBar ── */
+
+/* verdictKey: 'clear' | 'likely_forged' | 'escalate'
+   jobId: passed from the HTML template so we don't rely on _viewer state. */
+async function submitVerdict(verdictKey, jobId) {
+  const backendVerdict = { clear: 'cleared', likely_forged: 'confirmed_forged', escalate: 'inconclusive' }[verdictKey];
+  if (!backendVerdict || !jobId) return;
+
+  const notesEl = $('review-notes');
+  const notes   = notesEl?.value?.trim() || null;
+
+  // Disable all buttons immediately to guard against double-submit.
+  document.querySelectorAll('.review-btn').forEach(b => { b.disabled = true; });
+  const submitBtn = document.querySelector(`.review-btn.${verdictKey === 'clear' ? 'clear' : verdictKey === 'likely_forged' ? 'forged' : 'escalate'}`);
+  if (submitBtn) submitBtn.textContent = '…';
+
+  try {
+    const r = await fetch(`/v1/documents/${jobId}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verdict: backendVerdict, notes }),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${r.status}`);
+    }
+    const data = await r.json();
+
+    // Update the status chip in the header row.
+    const chip = document.querySelector('.status-chip');
+    if (chip) { chip.className = 'status-chip completed'; chip.textContent = 'completed'; }
+
+    // Build the success card content.
+    const labelMap = { clear: '✅ Cleared', likely_forged: '🔴 Confirmed Forged', escalate: '🔁 Escalated / Inconclusive' };
+    const reviewedAt = data.review?.reviewed_at
+      ? new Date(data.review.reviewed_at).toLocaleString() : '';
+    const reviewer  = data.review?.reviewer || 'unknown';
+    const notesLine = notes ? `notes: ${esc(notes)}` : '';
+
+    // Replace ReviewBar with the success card.
+    const bar = $('review-bar');
+    if (bar) {
+      const div = document.createElement('div');
+      div.className = 'review-success';
+      div.innerHTML = `
+        <div class="review-success-icon">✅</div>
+        <div>
+          <div class="review-success-title">Verdict Recorded — ${esc(labelMap[verdictKey] || backendVerdict)}</div>
+          <div class="review-success-detail">
+            verdict: ${esc(backendVerdict)} · reviewer: ${esc(reviewer)}<br>
+            ${esc(reviewedAt)}${notesLine ? '<br>' + notesLine : ''}
+          </div>
+        </div>`;
+      bar.replaceWith(div);
+    }
+
+    toast('Verdict recorded — job transitioned to completed.', 'success');
+  } catch (err) {
+    toast(`Verdict failed: ${esc(err.message)}`, 'error');
+    document.querySelectorAll('.review-btn').forEach(b => { b.disabled = false; });
+    // Restore button text
+    const labels = { clear: '✅ Clear', likely_forged: '🔴 Likely Forged', escalate: '🔁 Escalate' };
+    document.querySelectorAll('.review-btn').forEach(b => {
+      const key = b.classList.contains('clear') ? 'clear'
+        : b.classList.contains('forged') ? 'likely_forged' : 'escalate';
+      b.textContent = labels[key];
+    });
+  }
+}
+
+/* ── 6.4 — DocFlagsPanel ── */
+
+function _buildDocFlagsPanel(manifest) {
+  const panel = $('doc-flags-panel');
+  const grid  = $('doc-flags-grid');
+  if (!panel || !grid) return;
+  const flags = manifest.doc_flags || [];
+  if (flags.length === 0) { panel.style.display = 'none'; return; }
+  grid.innerHTML = flags.map(_buildFlagCard).join('');
+  panel.style.display = 'block';
+}
+
+function _buildFlagCard(f) {
+  const sev    = f.severity || 'review';
+  const sevCls = sev === 'likely_forged' ? 'sev-forged' : sev === 'review' ? 'sev-review' : '';
+  const typeLabel = (f.tag || '').replace(/_/g, ' ');
+  let icon = '🚩', title = f.forgery_method || f.module || f.tag, detailHtml = '';
+
+  if (f.tag === 'SIGNATURE_FLAG' && f.detail) {
+    const sf = f.detail;
+    icon  = sf.signed ? (sf.valid ? '✅' : '⚠️') : '—';
+    title = 'Digital Signature';
+    detailHtml = `<b>Signed:</b> ${sf.signed ? 'yes' : 'no'}<br>`
+      + (sf.signed ? `<b>Valid:</b> ${sf.valid ? 'yes' : '<span style="color:var(--forged)">no</span>'}<br>` : '')
+      + (sf.signed ? `<b>Modified after sign:</b> ${sf.changed_after_sign
+            ? '<span style="color:var(--forged)">yes</span>' : 'no'}<br>` : '');
+  } else if (f.tag === 'METADATA_FLAG' && f.detail) {
+    const mf = f.detail;
+    icon  = mf.coherent === false ? '⚠️' : 'ℹ️';
+    title = f.forgery_method || 'Metadata';
+    detailHtml = `<b>Field:</b> ${esc(mf.field || '—')}<br>`
+      + (mf.claimed  ? `<b>Claimed:</b> ${esc(mf.claimed)}<br>`  : '')
+      + (mf.observed ? `<b>Observed:</b> ${esc(mf.observed)}<br>` : '')
+      + `<b>Coherent:</b> ${mf.coherent === false
+            ? '<span style="color:var(--forged)">no</span>'
+            : mf.coherent === true ? 'yes' : '—'}`;
+  } else if (f.tag === 'REVISION_CHAIN' && f.detail) {
+    const rc = f.detail;
+    icon  = '🔄';
+    title = 'Revision Chain';
+    detailHtml = `<b>XREF revisions:</b> ${rc.xref_revisions ?? '—'}<br>`
+      + ((rc.changed_objects || []).length
+            ? `<b>Changed objects:</b> ${esc(JSON.stringify(rc.changed_objects))}` : '');
+  } else if (f.module === 'synthesis.cross_document') {
+    icon  = '🔁';
+    title = 'Cross-Document Reuse';
+    const cd   = f.detail || {};
+    const hits = cd.reused_image_hits || [];
+    detailHtml = hits.length
+      ? `<b>${hits.length}</b> reuse hit${hits.length > 1 ? 's' : ''} detected`
+      : (cd.duplicate_submission ? '<b>Duplicate submission</b> detected'
+                                 : 'Cross-doc check complete');
+  } else if (f.module === 'synthesis.fully_synthetic') {
+    icon  = '🤖';
+    title = 'Fully Synthetic / AI';
+    const fs = f.detail || {};
+    detailHtml = `<b>AIGC score:</b> ${fs.aigc_score != null
+          ? (fs.aigc_score * 100).toFixed(0) + '%' : '—'}<br>`
+      + `<b>NPI valid:</b> ${fs.npi_valid === true ? 'yes'
+            : fs.npi_valid === false ? '<span style="color:var(--forged)">no</span>' : '—'}<br>`
+      + `<b>Arithmetic:</b> ${fs.arithmetic_consistent === true ? 'consistent'
+            : fs.arithmetic_consistent === false
+              ? '<span style="color:var(--forged)">inconsistent</span>' : '—'}<br>`
+      + `<b>Verdict:</b> ${esc(fs.verdict || '—')}`;
+  }
+
+  return `<div class="df-card ${sevCls}">
+    <div class="df-type">${esc(typeLabel)}</div>
+    <div class="df-title">${icon} ${esc(title)}
+      <span class="df-sev ${sev}">${esc(sev.replace(/_/g,' '))}</span>
+    </div>
+    ${detailHtml ? `<div class="df-detail">${detailHtml}</div>` : ''}
+    <div class="df-score">score ${(f.sub_score * 100).toFixed(0)}% · conf ${(f.confidence * 100).toFixed(0)}% · ${esc(f.module)}</div>
+  </div>`;
+}
+
+/* ── 6.4 — EvidenceSidebar ── */
+
+function _buildEvidenceSidebar(manifest) {
+  const body = $('sidebar-body');
+  if (!body) return;
+  const ov    = _viewer.ov;
+  const pages = (manifest.pages || []).filter(
+    p => (p.overlays || []).some(o => o.kind === 'mask' || o.kind === 'box')
+  );
+  if (pages.length === 0) {
+    body.innerHTML = '<div class="sidebar-empty">No spatial overlays for this document.</div>';
+    return;
+  }
+  let html = '';
+  for (const page of pages) {
+    const spatial = (page.overlays || []).filter(o => o.kind === 'mask' || o.kind === 'box');
+    if (!spatial.length) continue;
+    html += `<div class="sidebar-pg">
+      <span class="sidebar-pg-label">Page ${page.page_index} · ${esc(page.source_kind)}</span>`;
+    for (const o of spatial) {
+      const color  = ov.methodColor[o.forgery_method || '—'] || '#64748b';
+      const method = o.forgery_method || o.module || '—';
+      const tagShort = (o.tag || '').replace(/_/g,' ').toLowerCase();
+      html += `<div class="sidebar-item" id="si-${esc(o.id)}"
+                    onclick="sidebarLocate(${page.page_index},'${o.id}')">
+        <span class="si-swatch" style="background:${color}"></span>
+        <div class="si-body">
+          <div class="si-method" title="${esc(method)}">${esc(method)}</div>
+          <div class="si-tag">${esc(tagShort)}</div>
+        </div>
+        <span class="si-score">${(o.sub_score * 100).toFixed(0)}%</span>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+  body.innerHTML = html || '<div class="sidebar-empty">No spatial overlays.</div>';
+}
+
+/* Navigate the viewer to pageIndex (0-based) and flash the overlay. */
+async function sidebarLocate(pageIndex, overlayId) {
+  // Highlight sidebar item
+  document.querySelectorAll('.sidebar-item.active')
+    .forEach(el => el.classList.remove('active'));
+  const siEl = $('si-' + overlayId);
+  if (siEl) { siEl.classList.add('active'); siEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+
+  const needsNav = _viewer.format === 'pdf'
+    && pageIndex !== _currentPageIndex()
+    && !_viewer.rendering;
+
+  if (needsNav) {
+    _viewer.pendingFlash = overlayId;     // consumed by _renderPDFPage / _placeMask
+    await _renderPDFPage(pageIndex + 1);  // PDF pages are 1-indexed
+    // If a box matched synchronously, pendingFlash was cleared inside the timeout.
+    // If a mask is still loading, _placeMask will clear it when it arrives.
+  } else {
+    // Already on the right page — flash immediately.
+    _flashOverlay(overlayId);
+  }
+}
+
+/* Apply a brief CSS flash animation to every DOM element with data-overlay-id=id. */
+function _flashOverlay(overlayId) {
+  const els = document.querySelectorAll(`[data-overlay-id="${overlayId}"]`);
+  for (const el of els) {
+    el.classList.remove('ov-flash');
+    void el.offsetWidth;               // force reflow so animation restarts
+    el.classList.add('ov-flash');
+    el.addEventListener('animationend', () => el.classList.remove('ov-flash'), { once: true });
+  }
+}
+
+/* ── helpers ── */
+const $ = id => document.getElementById(id);
+const show = id => $(id).style.display = 'block';
+const hide = id => $(id).style.display = 'none';
+
+function toast(msg, type = 'info') {
+  const wrap = $('toasts');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icon = type === 'error' ? '🚨' : type === 'success' ? '✅' : 'ℹ️';
+  el.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-msg">${msg}</span><button class="toast-close" onclick="this.parentElement.remove()">✕</button>`;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── score colour ── */
+function scoreColor(v) {
+  if (v < 0.35) return 'var(--clear)';
+  if (v < 0.65) return 'var(--review)';
+  return 'var(--forged)';
+}
+
+function bandClass(band) {
+  if (!band) return 'review';
+  const b = band.toLowerCase();
+  if (b.includes('clear')) return 'clear';
+  if (b.includes('forged')) return 'forged';
+  return 'review';
+}
+
+function bandLabel(band) {
+  if (!band) return 'Review';
+  const b = band.toLowerCase();
+  if (b.includes('clear')) return 'Clear';
+  if (b.includes('forged')) return 'Likely Forged';
+  return 'Review';
+}
+
+function bandDesc(band, score) {
+  const pct = score != null ? Math.round(score * 100) : '?';
+  if (!band || band.includes('review')) return `Risk score ${pct}% — borderline; flagged for human review`;
+  if (band.includes('clear')) return `Risk score ${pct}% — no significant forgery signals detected`;
+  return `Risk score ${pct}% — strong forgery indicators found; requires investigation`;
+}
+
+/* ── upload/drag ── */
+const dropZone = $('dropZone');
+const fileInput = $('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+/* ── ingest + poll ── */
+async function handleFile(file) {
+  const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
+  const ok = allowed.includes(file.type) || /\.(pdf|jpe?g|png)$/i.test(file.name);
+  if (!ok) { toast(`Unsupported file type: ${esc(file.name)}`, 'error'); return; }
+
+  hide('upload'); hide('results'); $('results').innerHTML = '';
+  show('polling');
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  let jobId;
+  try {
+    const r = await fetch('/v1/documents', { method: 'POST', body: fd });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => r.statusText);
+      throw new Error(`${r.status} — ${txt}`);
+    }
+    const data = await r.json();
+    jobId = data.job_id;
+    $('pollId').textContent = `job_id: ${jobId}`;
+  } catch (err) {
+    hide('polling'); show('upload');
+    toast(`Upload failed: ${esc(err.message)}`, 'error');
+    return;
+  }
+
+  const TERMINAL = new Set(['completed', 'rejected', 'error', 'needs_review']);
+  let result;
+  for (let i = 0; i < 300; i++) {
+    await new Promise(res => setTimeout(res, 2500));
+    try {
+      const r = await fetch(`/v1/documents/${jobId}`);
+      if (!r.ok) throw new Error(`${r.status}`);
+      result = await r.json();
+      $('pollStatus').textContent = result.status;
+      if (TERMINAL.has(result.status)) break;
+    } catch (err) {
+      hide('polling'); show('upload');
+      toast(`Polling error: ${esc(err.message)}`, 'error');
+      return;
+    }
+  }
+
+  hide('polling');
+  if (!result) {
+    show('upload');
+    toast('Timed out waiting for results.', 'error');
+    return;
+  }
+  renderResults(result);
+  show('results');
+}
+
+/* ── render ── */
+function renderResults(d) {
+  const el = $('results');
+  el.innerHTML = buildResults(d);
+  // Initialise the document viewer for terminal non-rejected jobs (6.2).
+  // initDocumentViewer is async and defers one rAF frame, so #results will
+  // be visible (clientWidth valid) by the time it tries to fetch + render.
+  if (d.status === 'completed' || d.status === 'needs_review') {
+    initDocumentViewer(d.job_id, d.true_format);
+  }
+}
+
+function buildResults(d) {
+  let html = '';
+
+  // header row
+  html += `<div class="results-reset">
+    <div>
+      <div class="results-title">Analysis Results</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      ${statusChip(d.status)}
+      <button class="btn-reset" onclick="resetUI()">↩ New analysis</button>
+    </div>
+  </div>`;
+
+  // rejection short-circuit
+  if (d.status === 'rejected' && d.rejection) {
+    html += `<div class="rejection-card">
+      <div class="rejection-icon">🚫</div>
+      <div class="rejection-title">Document Rejected</div>
+      <div class="rejection-reason">${esc(d.rejection.reason || JSON.stringify(d.rejection))}</div>
+    </div>`;
+    return html;
+  }
+
+  // document viewer + evidence sidebar (two-column; populated async — 6.2/6.4)
+  html += `<div class="review-layout">
+    <div>
+      <div class="viewer-wrap" id="viewer-wrap">
+        <div class="viewer-topbar">
+          <div class="viewer-title">📄 Document Preview</div>
+          <div class="viewer-controls">
+            <button class="viewer-btn" id="btn-prev"     onclick="viewerPrevPage()" disabled>◀ Prev</button>
+            <span   class="viewer-page-info"              id="viewer-page-info">—</span>
+            <button class="viewer-btn" id="btn-next"     onclick="viewerNextPage()" disabled>Next ▶</button>
+            <span class="viewer-sep"></span>
+            <button class="viewer-btn" id="btn-zoom-out" onclick="viewerZoomOut()"  disabled>−</button>
+            <span   class="viewer-zoom-label"             id="viewer-zoom-label">Fit</span>
+            <button class="viewer-btn" id="btn-fit"      onclick="viewerFit()"      disabled>Fit</button>
+            <button class="viewer-btn" id="btn-zoom-in"  onclick="viewerZoomIn()"   disabled>+</button>
+          </div>
+        </div>
+        <div class="overlay-controls" id="overlay-controls" style="display:none"></div>
+        <div class="viewer-canvas-area" id="viewer-canvas-area">
+          <div class="viewer-loading">Loading document preview…</div>
+        </div>
+      </div>
+    </div>
+    <div class="evidence-sidebar" id="evidence-sidebar">
+      <div class="sidebar-header">🗂 Evidence Index</div>
+      <div class="sidebar-body" id="sidebar-body">
+        <div class="sidebar-empty">Loading overlays…</div>
+      </div>
+    </div>
+  </div>`;
+
+  // doc-level flags panel (populated async by _buildDocFlagsPanel — 6.4)
+  html += `<div id="doc-flags-panel" class="doc-flags-panel" style="display:none">
+    <div class="doc-flags-title">🚩 Document-Level Flags</div>
+    <div class="doc-flags-grid" id="doc-flags-grid"></div>
+  </div>`;
+
+  // forced review alert — kept prominent above the verdict bar (§10.5)
+  if (d.forced_review) {
+    html += `<div class="alert-forced">
+      <div class="alert-forced-icon">⚠️</div>
+      <div class="alert-forced-body">
+        <div class="alert-forced-title">MANDATORY HUMAN REVIEW REQUIRED</div>
+        <div class="alert-forced-reason">${esc(d.forced_review_reason || 'Flagged for human review by automated system.')}</div>
+      </div>
+    </div>`;
+  }
+
+  // ReviewBar — shown only for needs_review jobs (§6/§10.5/§10.6)
+  if (d.status === 'needs_review') {
+    html += `<div class="review-bar" id="review-bar">
+      <div class="review-bar-title">⚖️ Reviewer Verdict</div>
+      <textarea class="review-notes" id="review-notes"
+        placeholder="Optional notes for the audit record (max 4 000 chars)…"></textarea>
+      <div class="review-btns">
+        <button class="review-btn clear"   onclick="submitVerdict('clear','${esc(d.job_id)}')">✅ Clear</button>
+        <button class="review-btn forged"  onclick="submitVerdict('likely_forged','${esc(d.job_id)}')">🔴 Likely Forged</button>
+        <button class="review-btn escalate" onclick="submitVerdict('escalate','${esc(d.job_id)}')">🔁 Escalate</button>
+        <span class="review-hint">verdict → POST /v1/documents/${esc(d.job_id)}/review</span>
+      </div>
+    </div>`;
+  }
+
+  // risk hero
+  const score = d.risk_score ?? 0;
+  const bClass = bandClass(d.risk_band);
+  const circ = 2 * Math.PI * 40;
+  const dashOff = circ - circ * score;
+  html += `<div class="risk-hero">
+    <div class="risk-gauge-wrap">
+      <div class="risk-gauge">
+        <svg viewBox="0 0 100 100" width="100" height="100">
+          <circle class="gauge-bg" cx="50" cy="50" r="40"/>
+          <circle class="gauge-fill" cx="50" cy="50" r="40"
+            stroke="${scoreColor(score)}"
+            stroke-dasharray="${circ.toFixed(1)}"
+            stroke-dashoffset="${dashOff.toFixed(1)}"/>
+        </svg>
+        <div class="gauge-label">
+          <div class="gauge-score" style="color:${scoreColor(score)}">${(score * 100).toFixed(0)}</div>
+          <div class="gauge-pct">/ 100</div>
+        </div>
+      </div>
+    </div>
+    <div class="risk-meta">
+      <div class="risk-band-badge ${bClass}">
+        <span class="band-dot"></span>${bandLabel(d.risk_band)}
+      </div>
+      <div class="risk-desc">${esc(bandDesc(d.risk_band, score))}</div>
+      ${d.audit_ref ? `<div style="margin-top:10px"><span class="audit-ref">🔗 ${esc(d.audit_ref)}</span></div>` : ''}
+    </div>
+  </div>`;
+
+  // meta grid
+  html += `<div class="grid3">
+    <div class="card">
+      <div class="card-label">True Format</div>
+      <div class="card-value" style="font-family:var(--mono);font-size:14px">${esc(d.true_format || '—')}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Pages Analysed</div>
+      <div class="card-value">${(d.pages || []).length}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Job Created</div>
+      <div class="card-value" style="font-size:13px;font-family:var(--mono)">${d.created_at ? new Date(d.created_at).toLocaleTimeString() : '—'}</div>
+      ${d.completed_at ? `<div class="card-sub">${new Date(d.completed_at).toLocaleTimeString()}</div>` : ''}
+    </div>
+  </div>`;
+
+  // fully_synthetic verdict
+  if (d.fully_synthetic) {
+    const fs = d.fully_synthetic;
+    html += `<div class="card" style="margin-bottom:16px">
+      <div class="card-label">Fully-Synthetic / AI-Generated Verdict</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:8px">
+        ${metaKV('AIGC Score', (fs.aigc_score ?? '—'))}
+        ${metaKV('NPI Valid', fs.npi_valid === true ? '✅ yes' : fs.npi_valid === false ? '❌ no' : '—')}
+        ${metaKV('Arithmetic', fs.arithmetic_consistent === true ? '✅ consistent' : fs.arithmetic_consistent === false ? '❌ inconsistent' : '—')}
+        ${metaKV('Verdict', fs.verdict || '—')}
+      </div>
+    </div>`;
+
+    // PHASE7 7.2 — Arithmetic findings panel (the math, not a box). Each row is
+    // self-justifying: claimed vs expected with the check that proves it.
+    const findings = Array.isArray(fs.arithmetic_findings) ? fs.arithmetic_findings : [];
+    if (findings.length > 0) {
+      const lowConf = fs.arithmetic_low_confidence;
+      html += `<div class="card" style="margin-bottom:16px;border-left:3px solid ${lowConf ? '#B45309' : '#DC2626'}">
+        <div class="card-label">🧮 Arithmetic Findings <span class="findings-count">${findings.length}</span>${
+          lowConf ? ' <span style="color:#B45309;font-weight:600">· low-confidence → review</span>' : ''}</div>
+        <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px">
+          <thead><tr style="text-align:left;color:#6B7280;font-size:11px;text-transform:uppercase">
+            <th style="padding:6px 8px">Row</th><th style="padding:6px 8px">Claimed</th>
+            <th style="padding:6px 8px">Expected</th><th style="padding:6px 8px">Check</th>
+            <th style="padding:6px 8px">Page</th></tr></thead>
+          <tbody>`;
+      for (const f of findings) {
+        const expected = f.expected ?? '—';
+        html += `<tr style="border-top:1px solid #F3F4F6">
+            <td style="padding:6px 8px">${esc(f.row_label || '—')}</td>
+            <td style="padding:6px 8px;font-family:var(--mono);color:#991B1B">${esc(f.claimed)}</td>
+            <td style="padding:6px 8px;font-family:var(--mono);color:#166534">${esc(expected)}</td>
+            <td style="padding:6px 8px;color:#374151">${esc(f.check)}</td>
+            <td style="padding:6px 8px"><a href="#" onclick="jumpToPage(${Number(f.page) || 0});return false"
+                 style="color:#0369A1;text-decoration:none">p${Number(f.page) || 0} ↗</a></td>
+          </tr>`;
+      }
+      html += `</tbody></table></div>`;
+    }
+  }
+
+  // cross-doc hits
+  if (d.cross_document && Array.isArray(d.cross_document.reused_image_hits) && d.cross_document.reused_image_hits.length > 0) {
+    html += `<div class="findings-section">
+      <div class="findings-title">🔁 Cross-Document Reuse Hits <span class="findings-count">${d.cross_document.reused_image_hits.length}</span></div>`;
+    for (const hit of d.cross_document.reused_image_hits) {
+      html += `<div class="cross-hit">${esc(JSON.stringify(hit))}</div>`;
+    }
+    html += `</div>`;
+  }
+
+  // per-page module findings
+  const pages = d.pages || [];
+  if (pages.length > 0) {
+    html += `<hr class="section-hr">`;
+    html += `<div class="findings-section">
+      <div class="findings-title">🔍 Module Findings</div>`;
+
+    for (const page of pages) {
+      const mods = page.modules || [];
+      const pageBand = bandClass(page.page_band);
+      html += `<div style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <span class="page-pill">Page ${page.page_index} · ${esc(page.source_kind || '')}</span>
+          <span class="risk-band-badge ${pageBand}" style="font-size:11px;padding:2px 10px">
+            <span class="band-dot"></span>${bandLabel(page.page_band)} ${page.page_risk != null ? '· ' + (page.page_risk * 100).toFixed(0) + '%' : ''}
+          </span>
+        </div>`;
+
+      if (mods.length === 0) {
+        html += `<div style="font-size:12px;color:var(--muted);padding:10px 0">No module results for this page.</div>`;
+      }
+      for (const mod of mods) {
+        html += buildModuleRow(mod);
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  }
+
+  // evidence index
+  if (d.evidence_index) {
+    html += `<hr class="section-hr">`;
+    html += `<div class="card" style="margin-bottom:16px">
+      <div class="card-label">Evidence Index</div>
+      <div class="evidence-chips">`;
+    for (const [tag, val] of Object.entries(d.evidence_index)) {
+      if (tag === 'RISK_SCORE') {
+        html += `<div class="ev-chip"><span class="ev-chip-label">${esc(tag)}</span>${val}</div>`;
+      } else if (Array.isArray(val)) {
+        html += `<div class="ev-chip"><span class="ev-chip-label">${esc(tag)}</span>${val.length} item${val.length !== 1 ? 's' : ''}</div>`;
+      } else {
+        html += `<div class="ev-chip"><span class="ev-chip-label">${esc(tag)}</span>${esc(String(val))}</div>`;
+      }
+    }
+    html += `</div></div>`;
+  }
+
+  return html;
+}
+
+function buildModuleRow(mod) {
+  const sub = mod.sub_score ?? 0;
+  const conf = mod.confidence ?? 0;
+  const color = scoreColor(sub);
+  const ev = mod.evidence || {};
+
+  let evidenceBits = '';
+
+  // PIXEL_MASK
+  if (ev.pixel_mask_uri) {
+    evidenceBits += `<div class="ev-chip"><span class="ev-chip-label">PIXEL MASK</span>${esc(ev.pixel_mask_uri)}</div>`;
+  }
+  // BYTE_OBJECT_RANGE
+  if (ev.byte_object_range && ev.byte_object_range.length > 0) {
+    const first = ev.byte_object_range[0];
+    evidenceBits += `<div class="ev-chip"><span class="ev-chip-label">BYTE RANGE</span>obj ${first.obj_id} bytes ${first.byte_start}–${first.byte_end}</div>`;
+  }
+  // REVISION_CHAIN
+  if (ev.revision_chain) {
+    const rc = ev.revision_chain;
+    evidenceBits += `<div class="ev-chip"><span class="ev-chip-label">REVISIONS</span>${rc.xref_revisions} xref</div>`;
+  }
+  // SIGNATURE_FLAG
+  if (ev.signature_flag) {
+    const sf = ev.signature_flag;
+    evidenceBits += `<div class="ev-chip"><span class="ev-chip-label">SIG</span>${sf.signed ? '✅ signed' : '— unsigned'} ${sf.changed_after_sign ? '⚠️ modified' : ''}</div>`;
+  }
+  // MASK_RATIONALE
+  if (ev.rationale) {
+    evidenceBits += `<div style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12px;color:#a5b4fc;line-height:1.5">${esc(ev.rationale)}</div>`;
+  }
+  // METADATA_FLAG
+  let metaFlagHtml = '';
+  if (ev.metadata_flag) {
+    const mf = ev.metadata_flag;
+    const coh = mf.coherent === false ? 'coherent-no' : mf.coherent === true ? 'coherent-yes' : '';
+    metaFlagHtml = `<div class="flag-card" style="margin-top:8px">
+      <div class="flag-field">field: <b>${esc(mf.field || '')}</b></div>
+      <div class="flag-row">
+        ${mf.claimed ? `<div class="flag-item"><div class="flag-item-label">Claimed</div><div class="flag-item-val">${esc(mf.claimed)}</div></div>` : ''}
+        ${mf.observed ? `<div class="flag-item"><div class="flag-item-label">Observed</div><div class="flag-item-val">${esc(mf.observed)}</div></div>` : ''}
+        ${mf.coherent !== undefined ? `<div class="flag-item"><div class="flag-item-label">Coherent</div><div class="flag-item-val ${coh}">${mf.coherent ? 'yes' : 'no'}</div></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  const icon = mod.deterministic ? '🔬' : '🤖';
+
+  return `<div class="finding-row">
+    <div class="finding-icon">${icon}</div>
+    <div class="finding-body">
+      <div class="finding-method">${esc(mod.forgery_method || '—')}</div>
+      <div class="finding-module">${esc(mod.module || '')}</div>
+      ${mod.explanation ? `<div class="finding-explanation">${esc(mod.explanation)}</div>` : ''}
+      <div style="margin-top:4px">
+        <span class="det-badge ${mod.deterministic ? 'det' : 'neu'}">${mod.deterministic ? 'deterministic' : 'neural'}</span>
+        <span class="conf-badge">conf ${(conf * 100).toFixed(0)}%</span>
+      </div>
+      ${mod.error ? `<div class="err-note">⚠ ${esc(mod.error)}</div>` : ''}
+      ${evidenceBits ? `<div class="evidence-chips">${evidenceBits}</div>` : ''}
+      ${metaFlagHtml}
+    </div>
+    <div class="finding-score">
+      <div class="score-val" style="color:${color}">${(sub * 100).toFixed(0)}%</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar"><div class="score-bar-fill" style="width:${(sub*100).toFixed(0)}%;background:${color}"></div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function metaKV(label, val) {
+  return `<div>
+    <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">${esc(label)}</div>
+    <div style="font-family:var(--mono);font-size:12px">${esc(String(val))}</div>
+  </div>`;
+}
+
+function statusChip(s) {
+  return `<span class="status-chip ${s}">${esc(s || '—')}</span>`;
+}
+
+function resetUI() {
+  // Release viewer resources before wiping the DOM.
+  if (_viewer.imageUrl)  { URL.revokeObjectURL(_viewer.imageUrl); _viewer.imageUrl = null; }
+  if (_viewer.pdfDoc)    { _viewer.pdfDoc.destroy(); _viewer.pdfDoc = null; }
+  _resetOverlays();
+  _viewer.format       = null;
+  _viewer.currentPage  = 1;
+  _viewer.rendering    = false;
+  _viewer.pendingFlash = null;
+
+  hide('results'); hide('polling');
+  $('results').innerHTML = '';
+  $('fileInput').value = '';
+  show('upload');
+}
+</script>
+</body>
+</html>

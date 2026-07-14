@@ -187,6 +187,56 @@ class TestFusion:
         assert result.risk_score == 0.0
         assert result.applied_rules == []
 
+    def test_hostile_editor_floor_escalates_to_likely_forged(self):
+        # The dilution trap: a flattened re-export makes the structural modules
+        # score a confident 0, so the raw aggregate is ~0 ("clear"). The hard
+        # floor must lift it past tau_high into likely_forged regardless.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      hostile_editor_detected=True)
+        assert result.risk_score >= CONFIG.hard_rules.hostile_editor_floor
+        assert result.risk_band == "likely_forged"
+        assert any("editor" in r or "re-export" in r for r in result.applied_rules)
+
+    def test_hostile_editor_suppressed_under_valid_signature(self):
+        # A validly-signed document covering its current bytes is authentic even
+        # if a tool re-emitted it: the ceiling holds, like the npi/arithmetic floors.
+        result = fuse(0.95, 0.9, signature_authentic=True, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      hostile_editor_detected=True)
+        assert result.risk_score <= CONFIG.hard_rules.valid_signature_ceiling
+
+    def test_hostile_editor_default_false_is_backward_compatible(self):
+        # Existing callers that omit the new kwarg must behave exactly as before.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False)
+        assert result.risk_score == 0.0
+
+    def test_fully_synthetic_floor_escalates_to_likely_forged(self):
+        # The same dilution trap as the hostile-editor case: a born-digital
+        # AI/template doc has no structural edits, so raw_soft ~0 (clear).
+        # The hard floor must lift it past tau_high into likely_forged.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      fully_synthetic_detected=True)
+        assert result.risk_score >= CONFIG.hard_rules.fully_synthetic_floor
+        assert result.risk_band == "likely_forged"
+        assert any("born-digital" in r or "synthetic" in r for r in result.applied_rules)
+
+    def test_fully_synthetic_suppressed_under_valid_signature(self):
+        # A document with a valid cryptographic signature covering its current
+        # bytes is authentic even if AI-generated: the ceiling holds.
+        result = fuse(0.95, 0.9, signature_authentic=True, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False,
+                      fully_synthetic_detected=True)
+        assert result.risk_score <= CONFIG.hard_rules.valid_signature_ceiling
+
+    def test_fully_synthetic_default_false_is_backward_compatible(self):
+        # Existing callers that omit the new kwarg must behave exactly as before.
+        result = fuse(0.0, 0.9, signature_authentic=False, npi_valid=None,
+                      arithmetic_consistent=None, cross_doc_reuse=False)
+        assert result.risk_score == 0.0
+
 
 # ---------------------------------------------------------------------------
 # Rollup (§10.3) — worst-case escalation
@@ -228,6 +278,20 @@ class TestFullySynthetic:
     def test_arithmetic_inconsistent(self):
         assert check_arithmetic(["100.00", "60.00", "30.00"]) is False
 
+    def test_arithmetic_receipt_forgery_inflated_line_items(self):
+        # McDonald's-style forgery: line items (25.40+25.50+1.00=51.90) don't
+        # match the stated total (38.90), but Cash Tendered (50.00) still equals
+        # Total + Change (38.90+11.10). The old code returned True because it
+        # only checked the max; the two-pass check catches the mismatch.
+        amounts = ["50.00", "38.90", "38.90", "25.50", "25.40", "11.10", "2.20", "1.00"]
+        assert check_arithmetic(amounts) is False
+
+    def test_arithmetic_clean_receipt_with_cash_tendered(self):
+        # Original (non-forged) receipt: 1 GrilChicBgr at 12.50.
+        # 25.40 + 12.50 + 1.00 = 38.90 = stated total. Cash 50.00 − change 11.10.
+        amounts = ["50.00", "38.90", "38.90", "25.40", "12.50", "11.10", "2.20", "1.00"]
+        assert check_arithmetic(amounts) is True
+
     def test_arithmetic_unknown_with_too_few_amounts(self):
         assert check_arithmetic(["100.00"]) is None
         assert check_arithmetic([]) is None
@@ -257,6 +321,24 @@ class TestFullySynthetic:
     def test_all_unknown_is_indeterminate(self):
         assert evaluate([], [])["verdict"] == "indeterminate"
 
+    def test_born_digital_synthetic_kwarg_drives_suspected_verdict(self):
+        # born_digital_synthetic=True with no other signals fires the verdict.
+        verdict = evaluate([], [], born_digital_synthetic=True)
+        assert verdict["verdict"] == "fully_synthetic_suspected"
+        assert verdict["verdict_basis"] is not None
+        assert "born-digital" in verdict["verdict_basis"]
+
+    def test_born_digital_synthetic_false_does_not_fire(self):
+        # Default (False) must leave indeterminate when no other signal fires.
+        assert evaluate([], [], born_digital_synthetic=False)["verdict"] == "indeterminate"
+
+    def test_born_digital_synthetic_verdict_basis_preserved(self):
+        # The verdict_basis field must always be present in the returned dict.
+        verdict_no = evaluate([], [])
+        assert "verdict_basis" in verdict_no
+        verdict_yes = evaluate([], [], born_digital_synthetic=True)
+        assert verdict_yes["verdict_basis"] is not None
+
 
 # ---------------------------------------------------------------------------
 # Cross-document reuse (§10.1)
@@ -268,11 +350,54 @@ def test_cross_doc_reuse_hit():
               "phash": "a" * 16, "dhash": "b" * 16}
     store.create_job(JobRecord(job_id="xdoc_prior", page_hashes=[hashes]))
 
-    result = find_reuse_hits("xdoc_new", [dict(hashes)], store)
+    # stub_mode=False: exercise the REAL corpus-matching path, not fabrication.
+    result = find_reuse_hits("xdoc_new", [dict(hashes)], store, stub_mode=False)
     hits = [h for h in result["reused_image_hits"]
             if h["matched_job_id"] == "xdoc_prior"]
     assert hits and hits[0]["phash_distance"] == 0
     assert result["phash_checked"] is True
+
+
+def test_cross_doc_dedupes_and_caps_noisy_corpus():
+    """§6.6: a corpus full of identical pages collapses to ≤5 distinct hits,
+    one (closest) per matched job — not a cartesian explosion of phash:0 rows."""
+    store = get_job_store()
+    mine = {"page_index": 0, "source_kind": "native_image",
+            "phash": "c" * 16, "dhash": "d" * 16}
+    # 12 prior jobs, each with 3 identical pages → 36 raw matches pre-dedupe.
+    for j in range(12):
+        store.create_job(JobRecord(
+            job_id=f"dup_prior_{j}",
+            page_hashes=[dict(mine, page_index=p) for p in range(3)],
+        ))
+    store.create_job(JobRecord(job_id="dup_new", content_hash="f" * 64))
+
+    result = find_reuse_hits("dup_new", [dict(mine)], store, stub_mode=False)
+    hits = result["reused_image_hits"]
+    assert len(hits) <= 5                                   # hard cap
+    matched = [h["matched_job_id"] for h in hits]
+    assert len(matched) == len(set(matched))               # one per matched job
+
+
+def test_stub_mode_fabricates_plausible_hits_when_corpus_empty():
+    """§6.6: in stub mode, an empty corpus yields a small deterministic set of
+    plausible hits (non-zero distances, ≤5, unique ids) so the demo UI is live."""
+    store = get_job_store()
+    store.create_job(JobRecord(job_id="stubx", content_hash="ab12cd34" * 8))
+
+    result = find_reuse_hits("stubx", [], store, stub_mode=True)
+    hits = result["reused_image_hits"]
+    assert 1 <= len(hits) <= 5
+    assert len({h["matched_job_id"] for h in hits}) == len(hits)   # unique
+    assert all(h["phash_distance"] > 0 for h in hits)              # non-zero
+    assert all(h.get("stub_generated") for h in hits)
+
+    # Deterministic: same content hash → identical fabricated hits.
+    again = find_reuse_hits("stubx", [], store, stub_mode=True)
+    assert again["reused_image_hits"] == hits
+
+    # And NOT fabricated when stub mode is off.
+    assert find_reuse_hits("stubx", [], store, stub_mode=False)["reused_image_hits"] == []
 
 
 # ---------------------------------------------------------------------------
@@ -476,3 +601,141 @@ class TestReviewApi:
         ids_1 = {i["job_id"] for i in page1["items"]}
         ids_2 = {i["job_id"] for i in page2["items"]}
         assert not ids_1 & ids_2  # disjoint pages
+
+
+# ---------------------------------------------------------------------------
+# Co-location family exclusions (§10.4 add-on)
+# ---------------------------------------------------------------------------
+
+class TestCoLocationFamilyExclusions:
+    """Modules that produce systematic false clusters on authentic documents
+    are excluded from the _FAMILY map and must not trigger co-location.
+
+    PNG exclusions:
+    - png.noise_residual: fires on ALL text blocks vs background (false sensor noise)
+    - png.inpainting: fires on whitespace between text lines
+    - png.doctamper_textsleuth: MLLM fires on all text regions, imprecise localization
+
+    JPEG exclusions:
+    - jpeg.mantranet: fires 0.97–0.99 (full-image) on authentic JPEG receipts —
+      inversely correlated; its region always covers any OCR token.
+    - jpeg.mllm_rationale: stub MLLM lands on densest text region of any receipt
+      (forged and authentic alike) — non-discriminating localization.
+
+    Confidence gate:
+    - Modules with confidence < _MIN_CONFIDENCE (0.50) are excluded even if in _FAMILY.
+      Prevents low-reliability model outputs (e.g. TruFor conf=0.36 on an authentic
+      receipt) from triggering the co_located_high_value_floor.
+    """
+
+    def _region(self, x0=0.1, y0=0.1, x1=0.9, y1=0.9, score=0.9):
+        return {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "score": score}
+
+    def _mod(self, module: str, sub_score: float, confidence: float = 0.8):
+        return {
+            "module": module,
+            "sub_score": sub_score,
+            "confidence": confidence,
+            "evidence": {"tag": "PIXEL_MASK", "regions": [self._region()]},
+        }
+
+    def _extracted(self) -> dict:
+        return {
+            "img_width": 100, "img_height": 100,
+            "word_bboxes": [{"text": "$1,200.00", "x0": 10, "y0": 10, "x1": 90, "y1": 90}],
+        }
+
+    def test_noise_residual_excluded_from_colocation(self):
+        """png.noise_residual is not in _FAMILY → cannot form a cluster."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.noise_residual", sub_score=0.95, confidence=0.500),
+            self._mod("png.mantranet",      sub_score=1.00, confidence=1.000),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "png.noise_residual must not form a co-location cluster"
+        )
+
+    def test_inpainting_excluded_from_colocation(self):
+        """png.inpainting is not in _FAMILY → cannot form a cluster."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.inpainting", sub_score=0.89, confidence=0.450),
+            self._mod("png.mantranet",  sub_score=1.00, confidence=1.000),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "png.inpainting must not form a co-location cluster"
+        )
+
+    def test_doctamper_textsleuth_excluded_from_colocation(self):
+        """png.doctamper_textsleuth is not in _FAMILY → cannot form a cluster."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.doctamper_textsleuth", sub_score=0.90, confidence=0.70),
+            self._mod("png.mantranet",             sub_score=1.00, confidence=1.00),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "png.doctamper_textsleuth must not form a co-location cluster"
+        )
+
+    def test_jpeg_mllm_rationale_excluded_from_colocation(self):
+        """jpeg.mllm_rationale is not in _FAMILY → cannot form a co-location cluster."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("jpeg.mllm_rationale", sub_score=0.85, confidence=0.92),
+            self._mod("jpeg.catnet",         sub_score=0.90, confidence=0.75),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "jpeg.mllm_rationale must not form a co-location cluster (excluded from _FAMILY)"
+        )
+
+    def test_jpeg_low_confidence_excluded_from_colocation(self):
+        """Modules with confidence < _MIN_CONFIDENCE must not trigger the floor."""
+        from fdp.synthesis.co_location import evaluate
+
+        # TruFor (noise) at conf=0.36 + NADQ (coefficient) at conf=0.50 — realistic
+        # values seen on authentic CORD receipts where TruFor fires spuriously.
+        modules = [
+            self._mod("jpeg.trufor", sub_score=0.78, confidence=0.36),  # below gate
+            self._mod("jpeg.nadq",   sub_score=0.61, confidence=0.50),  # at gate
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is False, (
+            "Low-confidence TruFor (conf=0.36) must not trigger co_located_high_value_floor"
+        )
+
+    def test_jpeg_ela_coefficient_can_corroborate(self):
+        """jpeg.ela (ela family) + jpeg.catnet (coefficient) are in _FAMILY with
+        adequate confidence → can form a legitimate co-location cluster for forged JPEGs."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("jpeg.ela",    sub_score=0.45, confidence=1.00),  # deterministic
+            self._mod("jpeg.catnet", sub_score=0.80, confidence=0.75),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is True, (
+            "jpeg.ela (ela) + jpeg.catnet (coefficient) should co-locate for genuine forgeries"
+        )
+
+    def test_png_prnu_mantranet_can_corroborate(self):
+        """png.prnu_noiseprint (noise) + png.mantranet (copymove) ARE in _FAMILY
+        and can co-locate for genuine PNG forgeries."""
+        from fdp.synthesis.co_location import evaluate
+
+        modules = [
+            self._mod("png.prnu_noiseprint", sub_score=0.80, confidence=0.70),
+            self._mod("png.mantranet",       sub_score=1.00, confidence=1.00),
+        ]
+        result = evaluate({0: modules}, {0: self._extracted()})
+        assert result.high_value_hit is True, (
+            "png.prnu_noiseprint + png.mantranet should co-locate for genuine PNG forgeries"
+        )

@@ -21,6 +21,11 @@ class NeuralOutput(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     pixel_mask: np.ndarray | None = None  # HxW float32 in [0, 1], or None
     rationale: str | None = None          # MLLM layers only
+    # True when the model could NOT actually run on the active backend and a
+    # stub was substituted as a capability fallback (e.g. SDiFL / 7B MLLMs on
+    # the mps backend — they do not fit a 16 GB budget). The sub_score is then a
+    # placeholder, NOT analysis: consumers must not read it as a real result.
+    unavailable: bool = False
 
     model_config = {"arbitrary_types_allowed": True}
 

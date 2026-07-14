@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,15 +12,34 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Redis — single URL for local; split for cloud (e.g. Upstash broker +
+    # separate result backend).  Both fall back to redis_url when unset.
     redis_url: str = "redis://redis:6379/0"
-    database_url: str = "postgresql+asyncpg://fdp:fdp@postgres:5432/fdp"
-    minio_endpoint: str = "http://minio:9000"
-    minio_access_key: str = "minioadmin"
-    minio_secret_key: str = "minioadmin"
-    minio_bucket: str = "fdp-documents"
+    celery_broker_url: str = ""
+    celery_result_backend: str = ""
 
-    model_backend: str = "stub"
+    database_url: str = "postgresql+asyncpg://fdp:fdp@postgres:5432/fdp"
+
+    # S3-compatible blob store (MinIO locally, Cloudflare R2 / AWS S3 in cloud).
+    s3_endpoint_url: str = "http://minio:9000"
+    s3_access_key_id: str = "minioadmin"
+    s3_secret_access_key: str = "minioadmin"
+    s3_bucket: str = "fdp-documents"
+
+    model_backend: str = "stub"  # stub | forensichub | mps
     max_bytes: int = 104_857_600  # 100 MB
+
+    # Real model checkpoints for FDP_MODEL_BACKEND=mps (Apple Silicon, §7 /
+    # Phase 6). Each adapter loads its weights from <weights_dir>/<key>/... —
+    # see models/WEIGHTS.md. Empty → the package-local default
+    # (src/fdp/models/weights). Git-ignored; never bundled.
+    weights_dir: str = ""
+
+    # Warm all neural models once at worker boot (ARCHITECTURE.md §7). Off by
+    # default; enabled on the GPU worker so real ForensicHub weights load before
+    # the first inference. Harmless in stub mode (StubForensicModel.warmup is a
+    # no-op). Tests run eager (no worker boot), so the signal never fires.
+    warmup_on_boot: bool = False
 
     # Resource-limit guards (§8.4 / §11 `resource_limit`)
     max_pdf_objects: int = 100_000
@@ -42,6 +62,15 @@ class Settings(BaseSettings):
 
     # v1 API key auth (X-FDP-Key header)
     api_key: str = "dev-insecure-key-change-me"
+
+    @model_validator(mode="after")
+    def _celery_url_defaults(self) -> "Settings":
+        """Fall back celery_broker_url / celery_result_backend to redis_url."""
+        if not self.celery_broker_url:
+            self.celery_broker_url = self.redis_url
+        if not self.celery_result_backend:
+            self.celery_result_backend = self.redis_url
+        return self
 
 
 settings = Settings()

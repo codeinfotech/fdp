@@ -16,7 +16,10 @@ from __future__ import annotations
 import io
 import re
 
-import pikepdf
+try:
+    import pikepdf
+except ImportError:  # optional native dep; PDF modules degrade per §11 if absent
+    pikepdf = None  # type: ignore[assignment]
 
 from fdp.schemas.methods import ForgeryMethod
 from fdp.schemas.results import Evidence, ModuleResult
@@ -73,7 +76,9 @@ def run(data: bytes, page_index: int | None = None) -> ModuleResult:
     extra = max(revisions - expected, 0)
     # Each extra save round past the export is another edit session; saturate
     # below 1.0 — the count alone never proves *what* changed.
-    sub_score = 0.0 if extra == 0 else min(0.45 + 0.15 * extra, 0.9)
+    # Base 0.15 so a single normal incremental save (Office/Excel export = extra=1)
+    # scores 0.30 instead of the old 0.60 that triggered the hard floor.
+    sub_score = 0.0 if extra == 0 else min(0.15 + 0.15 * extra, 0.9)
 
     return ModuleResult(
         module="pdf.xref_revisions",

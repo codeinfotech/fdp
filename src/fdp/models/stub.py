@@ -17,11 +17,17 @@ import numpy as np
 
 from fdp.models.base import ImageInput, InferContext, NeuralOutput
 
-# Sub-score range kept away from the extremes so stub output looks plausible.
+# Sub-score and confidence ranges for the stub.
+# Confidence is set LOW (0.15-0.35) so stub modules self-downweight in the
+# confidence-weighted soft aggregate. The stub has zero discriminative ability
+# (output is random-seeded by content hash, not by actual forgery signal), so
+# it must not dominate the aggregate the way a real trained model would.
+# Per-module calibration will collapse it to base rate anyway, but the low
+# confidence prevents it from inflating authentic-doc risk scores before that.
 _SCORE_LO: Final = 0.30
 _SCORE_HI: Final = 0.85
-_CONF_LO: Final = 0.55
-_CONF_HI: Final = 0.95
+_CONF_LO: Final = 0.15
+_CONF_HI: Final = 0.35
 
 _RATIONALE_TEMPLATES: dict[str, str] = {
     "CAT-Net": (
@@ -82,8 +88,26 @@ def _seed_from_hash(content_hash: str, model_name: str = "") -> int:
     return (base ^ salt) & 0xFFFF_FFFF_FFFF_FFFF
 
 
+# Canonical raster width for stub masks. Masks are full-page-aligned and the
+# frontend stretches them to the page rect, so they only need to carry the page
+# ASPECT RATIO — height is derived from it (PHASE6_VISUAL_REVIEW.md §6.6).
+_RASTER_W: Final = 640
+_FALLBACK_H: Final = 900  # 640×900 when page/image dims are unavailable
+
+
+def _raster_dims(page_w: float | None, page_h: float | None) -> tuple[int, int]:
+    """(raster_w, raster_h) at the page aspect ratio; 640×900 fallback."""
+    if page_w and page_h and page_w > 0:
+        return _RASTER_W, max(1, round(_RASTER_W * page_h / page_w))
+    return _RASTER_W, _FALLBACK_H
+
+
 def _make_mask(original_bytes: bytes, rng: np.random.Generator) -> np.ndarray:
-    """Build a synthetic pixel mask highlighting the densest text region via OpenCV."""
+    """Build a synthetic pixel mask highlighting the densest text region via OpenCV.
+
+    The returned mask is rasterized at a canonical 640-wide buffer matching the
+    image's aspect ratio so its dimensions are stable and page-aligned (§6.6).
+    """
     buf = np.frombuffer(original_bytes, dtype=np.uint8)
     img_gray = cv2.imdecode(buf, cv2.IMREAD_GRAYSCALE)
 
@@ -115,14 +139,18 @@ def _make_mask(original_bytes: bytes, rng: np.random.Generator) -> np.ndarray:
         x1, x2 = int(w * 0.20), int(w * 0.80)
         mask[y1:y2, x1:x2] = rng.uniform(0.60, 0.90, size=(y2 - y1, x2 - x1)).astype(np.float32)
 
-    return mask
+    # Rasterize at the page aspect ratio (width 640) so the persisted PNG dims
+    # are stable and full-page-aligned (§6.6). INTER_AREA keeps the soft edges.
+    raster_w, raster_h = _raster_dims(float(w), float(h))
+    return cv2.resize(mask, (raster_w, raster_h), interpolation=cv2.INTER_AREA)
 
 
 def _fallback_mask(rng: np.random.Generator) -> np.ndarray:
-    h = w = 128
+    # No decodable image → no aspect ratio; use the canonical 640×900 fallback.
+    h, w = _FALLBACK_H, _RASTER_W
     mask = np.zeros((h, w), dtype=np.float32)
     mask[h // 4 : 3 * h // 4, w // 4 : 3 * w // 4] = rng.uniform(
-        0.60, 0.90, size=(h // 2, w // 2)
+        0.60, 0.90, size=(h - h // 4 - h // 4, w - w // 4 - w // 4)
     ).astype(np.float32)
     return mask
 
@@ -140,11 +168,18 @@ class StubForensicModel:
         accepts: frozenset[str],
         requires_gpu: bool,
         reads_compression_history: bool,
+        unavailable_fallback: bool = False,
     ) -> None:
         self.name = name
         self.accepts = accepts
         self.requires_gpu = requires_gpu
         self.reads_compression_history = reads_compression_history
+        # True when this stub stands in for a real model that does not fit the
+        # active backend (e.g. SDiFL / 7B MLLMs on mps). Its output is then
+        # flagged unavailable=True so synthesis does not read the placeholder
+        # score as a real reading. Default False: in pure stub mode the stub IS
+        # the intended detector (the §0 acceptance target) and its score counts.
+        self.unavailable_fallback = unavailable_fallback
 
     def warmup(self) -> None:
         pass  # Nothing to warm up in stub mode.
@@ -165,6 +200,7 @@ class StubForensicModel:
             confidence=confidence,
             pixel_mask=pixel_mask,
             rationale=rationale,
+            unavailable=self.unavailable_fallback,
         )
 
     def __repr__(self) -> str:

@@ -24,6 +24,7 @@
 | `signature.py` | `Digital signature bypass` | `SIGNATURE_FLAG` |
 | `embedded_images.py` | `Embedded image tampering` | (handoff → PIXEL_MASK) |
 | `embedded_images.py` | `Print-and-rescan laundering` | (handoff → PIXEL_MASK) |
+| `font_analysis.py` | `Font resource tampering` | `METADATA_FLAG` |
 
 ## JPEG Pipeline (§9.2)
 
@@ -72,4 +73,4 @@ rationale to another module's hit. Both strings are frozen above.
 These are operational flags, NOT Reference forgery methods. Keep them lowercase
 so a test can tell them apart from the frozen verbatim set:
 `extension/format mismatch`, `polyglot file`, `active-content present`,
-`owner-locked pdf`.
+`owner-locked pdf`, `non-standard quantization table`.

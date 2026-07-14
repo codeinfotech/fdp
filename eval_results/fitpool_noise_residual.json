@@ -1,0 +1,1617 @@
+{
+ "note": "B4 fit data: png.noise_residual raw scores, FIT POOL only. Positives = copy_move+splice specialist families; 23 text_edit/inpaint positives excluded by design.",
+ "n_forged": 21,
+ "n_authentic": 94,
+ "per_document": [
+  {
+   "filename": "copy_move_0000.png",
+   "sha256": "6cefc7a12734a686fdb177dd13c18b85237685ce689df952cfc1a5e6deb6f119",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.13739431602202237,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0003.png",
+   "sha256": "9b7fb76b8efa0812f93e82ad1e04b5945c6fe4468e546e32f76ebd48da1ca1b7",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.7779639235739846,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0004.png",
+   "sha256": "c9fb48252367cfab36d37f5c2f36e3facc3084138e60967aa7c89b93e2b707d7",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.09864818025185126,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0005.png",
+   "sha256": "06e45ca08d3cb00389941158dbbb72fd812c8dfd97db7daa65ba272107801e31",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.786583896745107,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0006.png",
+   "sha256": "a50efbe30bbdcb20d97e8369e96a47b3ed9075824ddbf6ed0dc7830ebcd04ed3",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.2751547007097138,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0007.png",
+   "sha256": "a9e5ad2ff050105f6f04fba0e7c404b9619e60c3235333e5abc48b71699f2919",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.40681185378819995,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0008.png",
+   "sha256": "818b1b506c82f8224ddb2a706b6c763918ae4b143f83ab4dd152caac946e116b",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.947549045085907,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0009.png",
+   "sha256": "a9d43ad90f815eae98a5d5e2c5bcd2079f2479dd07f4ed30ba03b79cdca4db1f",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.14274658622323638,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0011.png",
+   "sha256": "6d8ffb2167f306d2fda7c4f69b91fcef24fbe350ea07b846b11984a79f4f73c9",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0012.png",
+   "sha256": "4e9a4bf1eadcd2c32a219719f56646f4ca295a125937a2e71bf9326513bcb245",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.5337008164797845,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0014.png",
+   "sha256": "8da34705766a5f2d1ff8635365aa1d584f6071abf45730770ea1c8fc741a7e85",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.5829913274414419,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0015.png",
+   "sha256": "ab32e5c78c31c7ae13cd904e9d5e15e43a1453bc801a3311573637de257bf5bb",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "copy_move_0017.png",
+   "sha256": "b71917f0097bd5e8d2cb2002d1cb030b3d2bcbac941fe1f9c8cb2435d13637f9",
+   "is_forged": true,
+   "family": "copy_move",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0006.png",
+   "sha256": "fbe5ae2ad252f579f31a8de23cd8a98f183cc7470a2de793f7c1c1a8d99c3179",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.27246558600001863,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0013.png",
+   "sha256": "be4a2c42c66e0e6ad40a58e80f0e7fe7716405776453d6a7a0e59a8b36cf2f35",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.23769244612980284,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0014.png",
+   "sha256": "a9bf0eaeaf39977ebfae2c710c7007235becf88e715c7ac17484eeafd02142d7",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.6481297243079331,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0019.png",
+   "sha256": "a0f2295987ac1897ef8545477e705c73135953675dd9ac6cbbb05e9f0e3d37ef",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8235221812999789,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0020.png",
+   "sha256": "43c987d71acf138bf21d09bd649a4c81f072ca722a36cf55cad244e4876a48f9",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.27920988443293526,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0021.png",
+   "sha256": "163788adbd1ca2f1752cccfa4f981a3c022bb900536362a38d87e0a4dd4fbeef",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.1206528339121077,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0023.png",
+   "sha256": "8dadabe22b677046a74549d3106e0e7348958cd025c814e05839bc792163dbbb",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.901398777961731,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "splice_0024.png",
+   "sha256": "e037e47c0b0586a454be4836f30c8149fe0ba5c3f9050df17d600915f7eafa6f",
+   "is_forged": true,
+   "family": "splice",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8757441065929554,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0001.png",
+   "sha256": "d28dd14228104e9736ea4ea6c7100bdc5cb7c4296646c32ab6afe663223c8783",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3833031058402309,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0002.png",
+   "sha256": "c638ab4720a059c31dd1fd2094736366cb9a7ab5785a37d3ee74abc68967d0c3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.0,
+     "confidence": 0.004,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0003.png",
+   "sha256": "b028d4ee01a19cb633c274a0c88891a5101fce5d94479fd0e7d39d06687b4277",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3961382702962779,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0004.png",
+   "sha256": "106995b8d5cf2fd8b4d91fef3159ec0f9390dd16796972def47b19ee581c68e1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.94786536693573,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0006.png",
+   "sha256": "5e589d41e01d323d70f3d023f4c0042f42370bc26db69b73bd86846153ae1135",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.35984982224685214,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0008.png",
+   "sha256": "0ba7ef0fe14d131f3d2899cddc1da60f91f62691ac281e488153c4967ea08c57",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.0,
+     "confidence": 0.004,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0009.png",
+   "sha256": "5cbf3e2d8b66c132b8ecdff64b0ffb3b4a2e468508ce5390c4744557339580f1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.0065096335149266655,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0012.png",
+   "sha256": "3c16984ac6c87b665f452f2e5d99a0dbe5556819c66d444617192d9622b450ef",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.15642970287114852,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0014.png",
+   "sha256": "82a79a25cc2326cae4bc0cf20c2f13c086acfc71b7e7fdfcb0e9df79a18b10b7",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.44507816495228203,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0016.png",
+   "sha256": "93e2b94639271833d51c750eed510e002d5f67027ba07fae271f5e4823275ab3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.4488815228907441,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0019.png",
+   "sha256": "5d3bfbcebf05de4e8df6119ddaa67a98596b741f0bfc7433601f2e0a3b723d4f",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.7042888127809035,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0021.png",
+   "sha256": "7e865433414dc019581a0fce43ef24bc152309010b268c40055f3d2e4ab58ca5",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.15499340960518324,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0022.png",
+   "sha256": "6c16b1430425811a9a50847a89b88826ba7f79af0e664715e72a34f44693545b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.2311716455000418,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0023.png",
+   "sha256": "dfc19b7d1f7d1b2fe72665a29df97b57ef85a707736560aa980fdf156e39e297",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.4034724561765851,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0031.png",
+   "sha256": "6a72c04215ecb42d6c03de903e816ebabd50dbb892a0f5a5bf9d16e0a25384eb",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.043054980882304125,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0032.png",
+   "sha256": "9eb9c04db59098b3b66adb0aeef75589a7bb0cfb7819dd253912ba99baf42de3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.40846723812761293,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0038.png",
+   "sha256": "2a0440b2cf027d681db15cf4cd4ada8545553a792eac4f150df3b6eaaf31204d",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.791424036393931,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0039.png",
+   "sha256": "653deaeeeb91a32e8aa9a5858eda6e24f128587a3f11a8de3927d236a58823b9",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0041.png",
+   "sha256": "747da7b4daac47db019ac417362fc61452fc47f3c109c8b0baf79a588bf58ee7",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.6977412202721269,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0042.png",
+   "sha256": "4c28eaebb44144ba8192fd020029cc78d00d7cfc3ef501bd6099c95cfda00e85",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8238834983138885,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0044.png",
+   "sha256": "688707573cbed07cec6e9dd08fa86c906b8272d864ece46976956e57e470fc6b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.922203892488484,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0045.png",
+   "sha256": "918db15b8fd462a3c46602198cdc25a5d1169864d0efda101334a832d9a464eb",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0046.png",
+   "sha256": "52a722ffc46065bb171e338438c20f6a2209c1cbe273e619289321c60391c721",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0047.png",
+   "sha256": "08892513eb9b02eee34afb26845c7d8904ab75fda3f3561e12878f119e33c077",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.22633744855967078,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0048.png",
+   "sha256": "52fb9e233d124d84c4dac11a3f4de2beb8bafba90752ade469194574a95c94c3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.4922882099010617,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0058.png",
+   "sha256": "c4f465d249e10f74e345e635019ddb4ed72500a951c707013c8eb5e46e8bc987",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3376748641441007,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0060.png",
+   "sha256": "1e3bf7b886fd4f87e7c07d67ae1bb76b82189e89167abd24d255c21ad9f04a79",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.7336994143016382,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0062.png",
+   "sha256": "0de59669018e21a4c5b02f942e0cf5d35db7a6286ef06c34624239975899ecd3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.6670986222632137,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0063.png",
+   "sha256": "5e3cae112805269c55422fa3178259025fb62aafcbd22695bbe0f0a263c85929",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.18434866138610007,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0064.png",
+   "sha256": "7e087c3ad60467917f95864fa250a091f9ed28a166d44812d1fdfce3fd5021d7",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3123214871501895,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0065.png",
+   "sha256": "dd2b6537e6603f4438c8b1e8ffb7085289bbbee1acb61424858cc37e966a6f6b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0066.png",
+   "sha256": "be922f03c578887bd2e7d42fdc320d00f522b15392813b241f69a2d8bb3dbf63",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0067.png",
+   "sha256": "2916ebbed9b24dcfd70dd703e29a900464a64eded11d932590459c37853699c1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3144521925184462,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0070.png",
+   "sha256": "fd9820fa7a0b51431ca780c072d4af5be838c130f217edfcacec2180523367a1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "authentic_0073.png",
+   "sha256": "378429bb4f966f02de4e96ea8d2340f39f2aa739a497d7932c3e580049f0c5d5",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.26671989865429346,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0007__screenshot_png.png",
+   "sha256": "dc3f291187130f9c8febb4d47c0630b336a51214f3fe707565af515cd4df3511",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.12616317151995846,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0010__screenshot_png.png",
+   "sha256": "5fac3d7b61c40ca4ba644079c02e560839b1d826846269e1202de016ed2f8071",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.6710305626009717,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0012__screenshot_png.png",
+   "sha256": "43717377577822484b7414c6f2318bea8a2322ad5f63da7b450fc622ac7bb033",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.34206615737926815,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0018__screenshot_png.png",
+   "sha256": "ab3ea0e1e4854223fe8caba2fd310bf1c984055e6298af396a9feb3a0f9a48c9",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.2795994696711971,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0037__screenshot_png.png",
+   "sha256": "a5eb0066751bd3f195e69330bd7fe019d59cd96f5fc8c5789e6c0c205af486b9",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.7074158077622638,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0040__screenshot_png.png",
+   "sha256": "b2071f526ae4934d3d222f8066488a6ff0666a9602df477ed74b80d3f60f2629",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0057__screenshot_png.png",
+   "sha256": "87587921d77609a0216d2da1988440443da7c9089fa93df5836df098aae2c749",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3343047827114293,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0071__screenshot_png.png",
+   "sha256": "b11fec0b71dea1a0641b5cbaf6ad038d9e78b161a2dde0cd3e8c0c016aa61de3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.4580191836599133,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0075__screenshot_png.png",
+   "sha256": "967aa1ba3b7885c68261e8f0ff9695601824409aadefc41d7a6fb7c6fa57ae87",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.5876827894905468,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0080__screenshot_png.png",
+   "sha256": "7ea2258e05a01b596b6424f385b35ba1332c7ca911d1409bf2db22ec4b54f793",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8825813399420844,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0091__screenshot_png.png",
+   "sha256": "c32ab6e0a719f82052995e6515b524683ed89b2b2596d6c34bf3035619f042c7",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0000.png",
+   "sha256": "918db15b8fd462a3c46602198cdc25a5d1169864d0efda101334a832d9a464eb",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0001.png",
+   "sha256": "b9d90c30eb7ac134ffe9c45e87c650c34de4c3f8dba94ed4ac9c5ec503f547d1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.0,
+     "confidence": 0.004,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0004.png",
+   "sha256": "1e3bf7b886fd4f87e7c07d67ae1bb76b82189e89167abd24d255c21ad9f04a79",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.7336994143016382,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0007.png",
+   "sha256": "dfc19b7d1f7d1b2fe72665a29df97b57ef85a707736560aa980fdf156e39e297",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.4034724561765851,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0009.png",
+   "sha256": "66dcd7a8ef117ad73fe09100dd689838216f40d5350ca2470108ab86fcfd4a6f",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.6964922090289688,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0011.png",
+   "sha256": "5e3cae112805269c55422fa3178259025fb62aafcbd22695bbe0f0a263c85929",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.18434866138610007,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0012.png",
+   "sha256": "82a79a25cc2326cae4bc0cf20c2f13c086acfc71b7e7fdfcb0e9df79a18b10b7",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.44507816495228203,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0013.png",
+   "sha256": "be922f03c578887bd2e7d42fdc320d00f522b15392813b241f69a2d8bb3dbf63",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0014.png",
+   "sha256": "378429bb4f966f02de4e96ea8d2340f39f2aa739a497d7932c3e580049f0c5d5",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.26671989865429346,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0015.png",
+   "sha256": "53f5550976df484897c24689d6401e4f7d346b628bd3832db00e57834551eaa5",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.9319080710411072,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0017.png",
+   "sha256": "2916ebbed9b24dcfd70dd703e29a900464a64eded11d932590459c37853699c1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3144521925184462,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0018.png",
+   "sha256": "5d3bfbcebf05de4e8df6119ddaa67a98596b741f0bfc7433601f2e0a3b723d4f",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.7042888127809035,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0020.png",
+   "sha256": "688707573cbed07cec6e9dd08fa86c906b8272d864ece46976956e57e470fc6b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.922203892488484,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0021.png",
+   "sha256": "3c220f9120a5a66cc67bec076fc03291ba4d507a880497880cbf36fa2db7772b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.14314061270819772,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0023.png",
+   "sha256": "93e2b94639271833d51c750eed510e002d5f67027ba07fae271f5e4823275ab3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.4488815228907441,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0026.png",
+   "sha256": "c638ab4720a059c31dd1fd2094736366cb9a7ab5785a37d3ee74abc68967d0c3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.0,
+     "confidence": 0.004,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0032.png",
+   "sha256": "f7d5aac93c4c7eea5845ae473bf8460f6e18e2aa3c2d5b4f4a7af9edf3e2ecc9",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.5874574804829561,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0033.png",
+   "sha256": "106995b8d5cf2fd8b4d91fef3159ec0f9390dd16796972def47b19ee581c68e1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.94786536693573,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0035.png",
+   "sha256": "fd9820fa7a0b51431ca780c072d4af5be838c130f217edfcacec2180523367a1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0037.png",
+   "sha256": "d17a36fde4128f93893be500d9b101d84a6b0e5ba5cbeb9e40d044bc77eeb88d",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8332652695712076,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0041.png",
+   "sha256": "799de9e6fc1ab8cb3baf035c769a22d7160e31ad9cea9949cc24a51e56c2f72d",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.32407407407407407,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0043.png",
+   "sha256": "4c28eaebb44144ba8192fd020029cc78d00d7cfc3ef501bd6099c95cfda00e85",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8238834983138885,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0045.png",
+   "sha256": "33a83dd8a8ee515546486dc33b0f8c5cc94a5e039319db1178eead2f8c59ce31",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0047.png",
+   "sha256": "5e589d41e01d323d70f3d023f4c0042f42370bc26db69b73bd86846153ae1135",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.35984982224685214,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0052.png",
+   "sha256": "3c16984ac6c87b665f452f2e5d99a0dbe5556819c66d444617192d9622b450ef",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.15642970287114852,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0057.png",
+   "sha256": "08892513eb9b02eee34afb26845c7d8904ab75fda3f3561e12878f119e33c077",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.22633744855967078,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0058.png",
+   "sha256": "6a72c04215ecb42d6c03de903e816ebabd50dbb892a0f5a5bf9d16e0a25384eb",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.043054980882304125,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0060.png",
+   "sha256": "6c16b1430425811a9a50847a89b88826ba7f79af0e664715e72a34f44693545b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.2311716455000418,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0061.png",
+   "sha256": "7e865433414dc019581a0fce43ef24bc152309010b268c40055f3d2e4ab58ca5",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.15499340960518324,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0063.png",
+   "sha256": "0ba7ef0fe14d131f3d2899cddc1da60f91f62691ac281e488153c4967ea08c57",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.0,
+     "confidence": 0.004,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0067.png",
+   "sha256": "2a0440b2cf027d681db15cf4cd4ada8545553a792eac4f150df3b6eaaf31204d",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.791424036393931,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0068.png",
+   "sha256": "9eb9c04db59098b3b66adb0aeef75589a7bb0cfb7819dd253912ba99baf42de3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.40846723812761293,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0069.png",
+   "sha256": "7e087c3ad60467917f95864fa250a091f9ed28a166d44812d1fdfce3fd5021d7",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3123214871501895,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0073.png",
+   "sha256": "d513f2111858577abbaa6c8b319763e8500ea5f393bb95bfce18099e28f3a4b3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3455275676904919,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0074.png",
+   "sha256": "5cbf3e2d8b66c132b8ecdff64b0ffb3b4a2e468508ce5390c4744557339580f1",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.0065096335149266655,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0075.png",
+   "sha256": "0de59669018e21a4c5b02f942e0cf5d35db7a6286ef06c34624239975899ecd3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.6670986222632137,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0078.png",
+   "sha256": "9773a1542d06793d52e3732cce77bbe8e58ec88895a513b6400b350f58420573",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.14044558448303077,
+     "confidence": 0.01,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0079.png",
+   "sha256": "747da7b4daac47db019ac417362fc61452fc47f3c109c8b0baf79a588bf58ee7",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.6977412202721269,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0080.png",
+   "sha256": "f8ce7b00853f21d4b66b21d98715a1fe12768c26cccb3e0d008a81c2b682541b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8803315313509954,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0082.png",
+   "sha256": "653deaeeeb91a32e8aa9a5858eda6e24f128587a3f11a8de3927d236a58823b9",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0083.png",
+   "sha256": "d28dd14228104e9736ea4ea6c7100bdc5cb7c4296646c32ab6afe663223c8783",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3833031058402309,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0086.png",
+   "sha256": "dd2b6537e6603f4438c8b1e8ffb7085289bbbee1acb61424858cc37e966a6f6b",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0087.png",
+   "sha256": "b028d4ee01a19cb633c274a0c88891a5101fce5d94479fd0e7d39d06687b4277",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3961382702962779,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0088.png",
+   "sha256": "c4f465d249e10f74e345e635019ddb4ed72500a951c707013c8eb5e46e8bc987",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.3376748641441007,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0092.png",
+   "sha256": "a39f753981182bfafca9ffb45b275222e166d20a694e99e3fe5da32640c9e435",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0093.png",
+   "sha256": "52fb9e233d124d84c4dac11a3f4de2beb8bafba90752ade469194574a95c94c3",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.4922882099010617,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0095.png",
+   "sha256": "52a722ffc46065bb171e338438c20f6a2209c1cbe273e619289321c60391c721",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.95,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  },
+  {
+   "filename": "0096.png",
+   "sha256": "bd27f1e689bab19177ba878325ab97bab06b9a5b9ce54c272d6f0bc42ee04281",
+   "is_forged": false,
+   "family": "authentic",
+   "modules": [
+    {
+     "module": "png.noise_residual",
+     "sub_score": 0.8953714370727539,
+     "confidence": 0.5,
+     "error": null
+    }
+   ]
+  }
+ ]
+}

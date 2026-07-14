@@ -17,6 +17,61 @@ from PIL import Image
 
 from fdp.store.blobs import BlobStore
 
+# Mask→region extraction tuning. A region is a connected blob of "hot" mask
+# pixels; co-location (synthesis/co_location.py) clusters these across modules.
+_REGION_REL_THRESHOLD = 0.5   # fraction of the mask's own peak that counts as hot
+_REGION_MIN_AREA_FRAC = 0.001  # ignore specks below this share of the image
+_REGION_MAX = 6                # keep at most this many strongest regions
+
+
+def regions_from_mask(
+    mask: np.ndarray,
+    *,
+    rel_threshold: float = _REGION_REL_THRESHOLD,
+    min_area_frac: float = _REGION_MIN_AREA_FRAC,
+    max_regions: int = _REGION_MAX,
+) -> list[dict]:
+    """Reduce an HxW float [0,1] mask to NORMALIZED hot-region bounding boxes.
+
+    Returns a list of ``{x0, y0, x1, y1, score}`` dicts in 0..1 page coordinates
+    (top-left origin), sorted strongest-first. ``score`` is the mean mask value
+    inside the region. Empty list when the mask has no concentrated signal — a
+    diffuse or flat mask localizes nowhere, which co-location reads correctly as
+    "no region to corroborate". Pure function: no I/O, fully unit-testable.
+    """
+    if mask is None or mask.size == 0:
+        return []
+    m = np.asarray(mask, dtype=np.float32)
+    if m.ndim != 2:
+        m = m.reshape(m.shape[0], -1)
+    h, w = m.shape
+    peak = float(m.max())
+    if peak <= 0.0:
+        return []
+    hot = (m >= rel_threshold * peak).astype(np.uint8)
+    if not hot.any():
+        return []
+
+    import cv2
+
+    n_labels, labels = cv2.connectedComponents(hot, connectivity=8)
+    min_area = max(1.0, min_area_frac * h * w)
+    regions: list[dict] = []
+    for label in range(1, n_labels):
+        ys, xs = np.where(labels == label)
+        if xs.size < min_area:
+            continue
+        x0, x1 = int(xs.min()), int(xs.max())
+        y0, y1 = int(ys.min()), int(ys.max())
+        score = float(m[ys, xs].mean())
+        regions.append({
+            "x0": x0 / w, "y0": y0 / h,
+            "x1": (x1 + 1) / w, "y1": (y1 + 1) / h,
+            "score": round(score, 4),
+        })
+    regions.sort(key=lambda r: r["score"], reverse=True)
+    return regions[:max_regions]
+
 
 @dataclass
 class PipelineContext:
@@ -29,6 +84,15 @@ class PipelineContext:
     # underperform, so their confidence is downweighted (applied in
     # pipelines/common/neural.py; default 1.0 changes nothing).
     text_tamper_scale: float = 1.0
+    # Compression-context triage (Bhavya Layer 1), built once per image at
+    # pipeline entry and read by the classical detectors to calibrate against the
+    # image's actual compression history rather than a fixed constant. None until
+    # built (e.g. PDF-structural pages never set it).
+    compression_context: "object | None" = None
+    # Screen-recapture / moiré likelihood (0..1), set by the recapture module.
+    # Pixel/coefficient detectors read laundered data when this is high, so the
+    # neural runners downweight their confidence accordingly.
+    recapture_likelihood: float = 0.0
 
     def save_mask(self, name: str, mask: np.ndarray) -> str | None:
         """Persist an HxW float [0,1] mask as a grayscale PNG; return its URI.

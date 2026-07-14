@@ -1,0 +1,727 @@
+# CARE_Config rulebook — 63 weighted insurance-document validation rules.
+#
+# Source: Copy of CARE_Config.xlsx (POLICY_DOCUMENTS sheet).
+# Transcribed from screenshots; verify weightages against the master XLSX
+# before production use — photographic reading may have minor errors.
+#
+# scoring model:
+#   overall_weightage is the % contribution to the CARE score (0..100%).
+#   CARE score = Σ overall_weightage where a rule fires (flagged=true).
+#   Category bands are defined in the 'bands' section below.
+#
+# scope values:
+#   forensic_mapped  — derived from existing ModuleResult/metadata outputs
+#   barcode          — requires QR/barcode decoding (zxing-cpp / pyzbar)
+#   intra_doc        — deterministic check on extracted InsuranceFields
+#   needs_reference  — requires an external reference_record to validate
+#
+# is_critical: true → a confirmed violation applies a hard floor to the
+#   forgery risk_score in fusion (see synthesis/weights.yaml care section).
+#
+# Rule #51 text is unreadable from source photos — placeholder used.
+# Set enabled: false for rules you haven't validated yet.
+
+bands:
+  low_max: 30.0    # 0–30% → Low
+  medium_max: 60.0 # 30–60% → Medium
+  # >60% → High
+
+rules:
+
+  # ── Metadata Analysis (theme_weight: 10) ─────────────────────────────────
+  - id: 1
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Missing Creation Date"
+    feature_weight: 5
+    overall_weightage: 0.50
+    scope: forensic_mapped
+    checker_id: meta_missing_creation_date
+    enabled: true
+    is_critical: false
+
+  - id: 2
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Missing Author"
+    feature_weight: 5
+    overall_weightage: 0.50
+    scope: forensic_mapped
+    checker_id: meta_missing_author
+    enabled: true
+    is_critical: false
+
+  - id: 3
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Missing Modification Date"
+    feature_weight: 5
+    overall_weightage: 0.50
+    scope: forensic_mapped
+    checker_id: meta_missing_modification_date
+    enabled: true
+    is_critical: false
+
+  - id: 4
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Missing Title"
+    feature_weight: 5
+    overall_weightage: 0.50
+    scope: forensic_mapped
+    checker_id: meta_missing_title
+    enabled: true
+    is_critical: false
+
+  - id: 5
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Missing Creator"
+    feature_weight: 5
+    overall_weightage: 0.50
+    scope: forensic_mapped
+    checker_id: meta_missing_creator
+    enabled: true
+    is_critical: false
+
+  - id: 6
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Missing Producer"
+    feature_weight: 25
+    overall_weightage: 2.50
+    scope: forensic_mapped
+    checker_id: meta_missing_producer
+    enabled: true
+    is_critical: false
+
+  - id: 7
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Creator and Producer Mismatch"
+    feature_weight: 5
+    overall_weightage: 0.50
+    scope: forensic_mapped
+    checker_id: meta_creator_producer_mismatch
+    enabled: true
+    is_critical: false
+
+  - id: 8
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Suspicious Title"
+    feature_weight: 10
+    overall_weightage: 1.00
+    scope: forensic_mapped
+    checker_id: meta_suspicious_title
+    enabled: true
+    is_critical: false
+
+  - id: 9
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Creation and Modification Date Mismatch"
+    feature_weight: 15
+    overall_weightage: 1.50
+    scope: forensic_mapped
+    checker_id: meta_creation_mod_date_mismatch
+    enabled: true
+    is_critical: false
+
+  - id: 10
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Suspicious Creator"
+    feature_weight: 15
+    overall_weightage: 1.50
+    scope: forensic_mapped
+    checker_id: meta_suspicious_creator
+    enabled: true
+    is_critical: false
+
+  - id: 11
+    theme: "Metadata Analysis"
+    theme_weight: 10
+    feature: "Suspicious Producer"
+    feature_weight: 20
+    overall_weightage: 5.00   # NOTE: verify — may be 2.00% in XLSX
+    scope: forensic_mapped
+    checker_id: meta_suspicious_producer
+    enabled: true
+    is_critical: false
+
+  # ── Tampering Analytics (theme_weight: 25) ───────────────────────────────
+  - id: 12
+    theme: "Tampering Analytics"
+    theme_weight: 25
+    feature: "Digital Overlapping"
+    feature_weight: 20
+    overall_weightage: 5.00
+    scope: forensic_mapped
+    checker_id: tamper_digital_overlapping
+    enabled: true
+    is_critical: false
+
+  - id: 13
+    theme: "Tampering Analytics"
+    theme_weight: 25
+    feature: "Font Anomaly"
+    feature_weight: 20
+    overall_weightage: 5.00
+    scope: forensic_mapped
+    checker_id: tamper_font_anomaly
+    enabled: true
+    is_critical: false
+
+  - id: 14
+    theme: "Tampering Analytics"
+    theme_weight: 25
+    feature: "Color Anomaly"
+    feature_weight: 20
+    overall_weightage: 5.00
+    scope: forensic_mapped
+    checker_id: tamper_color_anomaly
+    enabled: true
+    is_critical: false
+
+  - id: 15
+    theme: "Tampering Analytics"
+    theme_weight: 25
+    feature: "Noise Variation"
+    feature_weight: 20
+    overall_weightage: 5.00
+    scope: forensic_mapped
+    checker_id: tamper_noise_variation
+    enabled: true
+    is_critical: false
+
+  - id: 16
+    theme: "Tampering Analytics"
+    theme_weight: 25
+    feature: "Geometry Variation"
+    feature_weight: 40
+    overall_weightage: 10.00  # NOTE: verify — may be 5.00% in XLSX
+    scope: forensic_mapped
+    checker_id: tamper_geometry_variation
+    enabled: true
+    is_critical: false
+
+  # ── Bar Code (theme_weight: 10) ───────────────────────────────────────────
+  - id: 17
+    theme: "Bar Code"
+    theme_weight: 10
+    feature: "Invalid Bar Code/ QR Code"
+    feature_weight: 100
+    overall_weightage: 10.00  # NOTE: verify — theme might be 5 not 10
+    scope: barcode
+    checker_id: barcode_invalid
+    enabled: true
+    is_critical: true   # decoded-but-invalid barcode = definite tampering signal
+
+  # ── Duplicates (theme_weight: 10) ────────────────────────────────────────
+  - id: 18
+    theme: "Duplicates"
+    theme_weight: 10
+    feature: "Duplicates"
+    feature_weight: 25
+    overall_weightage: 2.50
+    scope: forensic_mapped
+    checker_id: duplicates_reuse
+    enabled: true
+    is_critical: false
+
+  # ── Entity Analytics (theme_weight: 50) ──────────────────────────────────
+  - id: 19
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "ProposalDate_BeforeOrEqual_StartDate"
+    feature_weight: 5
+    overall_weightage: 2.50
+    scope: intra_doc
+    checker_id: entity_proposal_date_lte_start
+    enabled: true
+    is_critical: false
+
+  - id: 20
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "ReceiptDate_NotEarlierThan_PDMinus15"
+    feature_weight: 5
+    overall_weightage: 2.50
+    scope: intra_doc
+    checker_id: entity_receipt_date_pd_minus15
+    enabled: true
+    is_critical: false
+
+  - id: 21
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "CoverEndDate_ValidDuration_Check"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_cover_end_valid_duration
+    enabled: true
+    is_critical: false
+
+  - id: 22
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "CoverEndDate_NotMoreThan5Years"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_cover_end_not_more_5yr
+    enabled: true
+    is_critical: false
+
+  - id: 23
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Age_Validation_From_DOB"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_age_from_dob
+    enabled: true
+    is_critical: false
+
+  - id: 24
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "PolicyNumber_Consistent_And_QRMatch"
+    feature_weight: 5
+    overall_weightage: 2.50
+    scope: barcode
+    checker_id: entity_policy_number_qr_match
+    enabled: true
+    is_critical: true   # policy number embedded in QR does not match document text
+
+  - id: 25
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "SumInsured_WordsVsNumerals_Match"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_sum_insured_words_numerals
+    enabled: true
+    is_critical: true   # written amount disagrees with figures = definite edit
+
+  - id: 26
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "InvoiceDate_OnOrAfter_ProposalDate"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_invoice_date_gte_proposal
+    enabled: true
+    is_critical: false
+
+  - id: 27
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Salutation_Mr_MustBe_Male"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_salutation_mr_male
+    enabled: true
+    is_critical: false
+
+  - id: 28
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Salutation_FemaleTitle_MustBe_Female"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_salutation_female_title
+    enabled: true
+    is_critical: false
+
+  - id: 29
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Relation_Husband_MustBe_Male"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_relation_husband_male
+    enabled: true
+    is_critical: false
+
+  - id: 30
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Relation_Wife_MustBe_Female"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_relation_wife_female
+    enabled: true
+    is_critical: false
+
+  - id: 31
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Relation_SonDaughter_GenderCheck"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_relation_son_daughter_gender
+    enabled: true
+    is_critical: false
+
+  - id: 32
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Relation_FatherMother_GenderCheck"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_relation_father_mother_gender
+    enabled: true
+    is_critical: false
+
+  - id: 33
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "EntityConsistency_GenderSalutationRelation"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_gender_salutation_relation_consistency
+    enabled: true
+    is_critical: false
+
+  - id: 34
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Metadata_CreationDate_BeforeOrEqual_PolicyStartDate"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_metadata_creation_lte_policy_start
+    enabled: true
+    is_critical: false
+
+  - id: 35
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Metadata_ModifiedDate_BeforeOrEqual_PolicyStartDate"
+    feature_weight: 4
+    overall_weightage: 2.00
+    scope: intra_doc
+    checker_id: entity_metadata_modified_lte_policy_start
+    enabled: true
+    is_critical: false
+
+  - id: 36
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Insured_Age_equal to or more than 25_For_SonDaughter"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_insured_age_25_for_son_daughter
+    enabled: true
+    is_critical: false
+
+  - id: 37
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Nominee_Under18_Appointee_Details_Required"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_nominee_under18_appointee
+    enabled: true
+    is_critical: false
+
+  - id: 38
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Premium_Amount_Match_InWords_And_Figures"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_premium_words_figures
+    enabled: true
+    is_critical: true   # written amount disagrees with figures = definite edit
+
+  - id: 39
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Basic_Premium_Plus_GST_Equal_Total_Premium"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_basic_plus_gst_equals_total
+    enabled: true
+    is_critical: true   # GST arithmetic must be exact
+
+  - id: 40
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Central_GST_State_GST_Identical_Values"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_cgst_equals_sgst
+    enabled: true
+    is_critical: true
+
+  - id: 41
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "IGST_Appear_Zero_CGST_SGST"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_igst_zero_when_cgst_sgst
+    enabled: true
+    is_critical: false
+
+  - id: 42
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Customer_GSTIN_StateCode_Match"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_gstin_state_code
+    enabled: true
+    is_critical: true   # GSTIN checksum + state code are deterministic
+
+  - id: 43
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Stamp_Duty_Paid_Details_Present"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_stamp_duty_present
+    enabled: true
+    is_critical: false
+
+  - id: 44
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Customer_ID_Consistent_With_Name"
+    feature_weight: 2
+    overall_weightage: 1.00
+    scope: needs_reference
+    checker_id: entity_customer_id_name
+    enabled: true
+    is_critical: false
+
+  - id: 45
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Cash_Payment_CollectionDate_Match_PolicyIssue"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: needs_reference
+    checker_id: entity_cash_collection_date_policy_issue
+    enabled: true
+    is_critical: false
+
+  - id: 46
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Central_GST_Plus_State_GST_Equals_Premium_Difference"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_cgst_sgst_sum_equals_premium_diff
+    enabled: true
+    is_critical: true
+
+  - id: 47
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Insured_Person_DOB_LessThan_Equal_ProposalDate"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_insured_dob_lte_proposal
+    enabled: true
+    is_critical: false
+
+  - id: 48
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Policyholder_DOB_AtLeast_18_Years_Before_CoverStart"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_policyholder_dob_18yr
+    enabled: true
+    is_critical: false
+
+  - id: 49
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "HSN_Code_997133_TaxLines"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_hsn_997133
+    enabled: true
+    is_critical: false
+
+  - id: 50
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Cumulative_Bonus_Limit_50_Percent_Base_Sum_Insured"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_cumulative_bonus_50pct
+    enabled: true
+    is_critical: false
+
+  - id: 51
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "UNKNOWN_RULE_51"   # text unreadable in source photos — update from XLSX
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_unknown_51
+    enabled: false   # disabled until rule text is known
+    is_critical: false
+
+  - id: 52
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Self_Only_Once_InsuredPerson_List"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_self_once_insured
+    enabled: true
+    is_critical: false
+
+  - id: 53
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Annual_Premium_Frequency_No_InstalmentAmount_Zero"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_annual_freq_instalment_zero
+    enabled: true
+    is_critical: false
+
+  - id: 54
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "InstalmentOption_Yes_Excludes_Annual_Frequency"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_instalment_excludes_annual
+    enabled: true
+    is_critical: false
+
+  - id: 55
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "SumInsured_Numerals_Pair_With_BenefitTable"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: needs_reference
+    checker_id: entity_sum_insured_benefit_table
+    enabled: true
+    is_critical: false
+
+  - id: 56
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "SumInsured_Multiple_Of_500_Or_1000"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_sum_insured_multiple
+    enabled: true
+    is_critical: false
+
+  - id: 57
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "PaymentMode_Card_Netbanking_No_Cheque_Draft"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_payment_mode_no_cheque_draft
+    enabled: true
+    is_critical: false
+
+  - id: 58
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Premium_InWords_Ends_With_Only"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_premium_words_ends_only
+    enabled: true
+    is_critical: false
+
+  - id: 59
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Office_Address_City_Match_Name_Reference"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: needs_reference
+    checker_id: entity_office_city_reference
+    enabled: true
+    is_critical: false
+
+  - id: 60
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Agent_ContactDetails_Present"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_agent_contact_present
+    enabled: true
+    is_critical: false
+
+  - id: 61
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Salutation_Master_Mr_For_Boy_Under18_Unmarried"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_salutation_master_boy
+    enabled: true
+    is_critical: false
+
+  - id: 62
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Gender_Salutation_Relationship_Fields_Required"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_gender_salutation_fields_required
+    enabled: true
+    is_critical: false
+
+  - id: 63
+    theme: "Entity Analytics"
+    theme_weight: 50
+    feature: "Metadata_CreationDate_BeforeOrEqual_LastModifiedDate"
+    feature_weight: 1
+    overall_weightage: 0.50
+    scope: intra_doc
+    checker_id: entity_creation_lte_last_modified
+    enabled: true
+    is_critical: false

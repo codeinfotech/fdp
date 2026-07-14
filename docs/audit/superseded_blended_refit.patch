@@ -1,0 +1,61 @@
+diff --git a/scripts/load_doctamper.py b/scripts/load_doctamper.py
+index ef6064d..3a5c080 100644
+--- a/scripts/load_doctamper.py
++++ b/scripts/load_doctamper.py
+@@ -45,6 +45,10 @@ def _find_mask(image_path: Path) -> Path | None:
+     # If mask lives in a sibling masks/ folder (some dataset variants)
+     masks_dir = parent.parent / "masks"
+     if masks_dir.is_dir():
++        # Same-stem layout (synthetic_png_forgeries: masks/copy_move_0000.png)
++        same_stem = masks_dir / (stem + ".png")
++        if same_stem.exists():
++            return same_stem
+         for suffix in _MASK_SUFFIXES:
+             candidate = masks_dir / (stem + suffix)
+             if candidate.exists():
+diff --git a/src/fdp/synthesis/module_calibration.yaml b/src/fdp/synthesis/module_calibration.yaml
+index 9494f5e..1c68056 100644
+--- a/src/fdp/synthesis/module_calibration.yaml
++++ b/src/fdp/synthesis/module_calibration.yaml
+@@ -99,18 +99,28 @@ module_curves:
+     - [0.709, 0.333]
+     - [0.716, 0.519]
+     - [1.000, 0.519]
+-  # PNG noise_residual: the ONLY discriminating PNG module on balanced synthetic eval.
+-  # Forged mean = 0.886, auth mean = 0.697, sep = +0.189.
+-  # Curve fitted by isotonic regression (combined_raw.json, 20F/20A synthetic PNGs).
+-  # Note: both classes saturate at 0.95 cap (print/scan noise on CORD JPEG→PNG receipts),
+-  # so the 0.87-0.95 zone maps both classes equally → the fitted upper end reflects
+-  # forged-only surplus at that cap (8/20 forged vs 6/20 auth → P≈0.57 there).
+-  # All other PNG neural modules are excluded via module_weights=0.0 in weights.yaml.
++  # PNG noise_residual: re-fitted on 175-doc mixed-type eval (100F / 75A, 4 forgery types).
++  # Prior curve was fit on 20F/20A copy-move-only data (forged mean=0.886, sep=+0.189).
++  # New dataset: forged mean=0.472, auth mean=0.388, sep=+0.084, AUC=0.555.
++  # The weaker separation reflects the mix: text-edit and inpaint forgeries disrupt
++  # global noise patterns less than copy-move — they are genuinely harder for this module.
++  #
++  # Key calibration facts from isotonic regression:
++  #   raw 0.000-0.250: P(forged)=0.480 < base_rate(0.571) — below base rate, not informative
++  #   raw 0.270+: P(forged) jumps to 0.632 (inflection point)
++  #   raw 0.950 saturation: P(forged)=0.59, NOT 0.95 — both classes cluster here
++  #   (old curve erroneously claimed 0.95 certainty at 0.950; corrected here)
++  #
++  # Review-threshold pivot: effective review boundary = raw_nr >= 0.562 (raw_soft >= 0.441).
++  # The curve anchors cal(0.562) = 0.562 so module_calibration application preserves the
++  # existing threshold; above 0.562 the signal is amplified (0.720-0.840) for sharper
++  # discrimination; below 0.250 mapped to 0 (below-base-rate zone contributes nothing).
+   png.noise_residual:
+     - [0.000, 0.000]
+-    - [0.270, 0.000]
+-    - [0.640, 0.400]
+-    - [0.765, 0.450]
+-    - [0.870, 0.800]
+-    - [0.937, 0.950]
+-    - [1.000, 0.950]
++    - [0.250, 0.000]  # isotonic flat region ends here (P=0.48, below base rate)
++    - [0.400, 0.200]  # linear rise toward review threshold
++    - [0.562, 0.562]  # review boundary anchor: cal = raw (identity at threshold)
++    - [0.700, 0.720]  # amplified: P=0.645 in data; boost for sharper separation
++    - [0.870, 0.820]  # high zone
++    - [0.950, 0.840]  # saturation: P(forged)=0.59 in data; honest, not 0.95
++    - [1.000, 0.920]  # theoretical cap (conservative)
