@@ -9,6 +9,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -90,6 +91,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -171,6 +173,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -252,6 +255,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -333,6 +337,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -414,6 +419,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -495,6 +501,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -576,6 +583,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -657,6 +665,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -738,6 +747,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -819,6 +829,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -900,6 +911,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -981,6 +993,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1062,6 +1075,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1143,6 +1157,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1224,6 +1239,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1305,6 +1321,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1386,6 +1403,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1467,6 +1485,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1548,6 +1567,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1629,6 +1649,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1710,6 +1731,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1791,6 +1813,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1872,6 +1895,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -1953,6 +1977,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2034,6 +2059,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2115,6 +2141,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2196,6 +2223,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2277,6 +2305,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2358,6 +2387,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2439,6 +2469,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2520,6 +2551,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2601,6 +2633,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2682,6 +2715,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2763,6 +2797,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2844,6 +2879,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -2925,6 +2961,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3006,6 +3043,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3087,6 +3125,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3168,6 +3207,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3249,6 +3289,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3330,6 +3371,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3411,6 +3453,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3492,6 +3535,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3573,6 +3617,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3654,6 +3699,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3735,6 +3781,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3816,6 +3863,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3897,6 +3945,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -3978,6 +4027,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4059,6 +4109,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4140,6 +4191,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4221,6 +4273,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4302,6 +4355,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4383,6 +4437,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4464,6 +4519,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4545,6 +4601,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4626,6 +4683,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4707,6 +4765,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4788,6 +4847,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4869,6 +4929,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -4950,6 +5011,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5031,6 +5093,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5112,6 +5175,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5193,6 +5257,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5274,6 +5339,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5355,6 +5421,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5436,6 +5503,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5517,6 +5585,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5598,6 +5667,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5679,6 +5749,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5760,6 +5831,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5841,6 +5913,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -5922,6 +5995,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6003,6 +6077,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6084,6 +6159,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6165,6 +6241,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6246,6 +6323,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6327,6 +6405,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6408,6 +6487,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6489,6 +6569,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6570,6 +6651,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6651,6 +6733,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6732,6 +6815,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6813,6 +6897,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6894,6 +6979,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -6975,6 +7061,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7056,6 +7143,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7137,6 +7225,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7218,6 +7307,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7299,6 +7389,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7380,6 +7471,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7461,6 +7553,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7542,6 +7635,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7623,6 +7717,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7704,6 +7799,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7785,6 +7881,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7866,6 +7963,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -7947,6 +8045,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8028,6 +8127,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8109,6 +8209,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8190,6 +8291,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8271,6 +8373,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8352,6 +8455,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8433,6 +8537,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8514,6 +8619,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8595,6 +8701,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8676,6 +8783,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8757,6 +8865,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8838,6 +8947,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -8919,6 +9029,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9000,6 +9111,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9081,6 +9193,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9162,6 +9275,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9243,6 +9357,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9324,6 +9439,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9405,6 +9521,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9486,6 +9603,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9567,6 +9685,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9648,6 +9767,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9729,6 +9849,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9810,6 +9931,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9891,6 +10013,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -9972,6 +10095,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10053,6 +10177,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10134,6 +10259,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10215,6 +10341,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10296,6 +10423,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10377,6 +10505,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10458,6 +10587,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10539,6 +10669,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10620,6 +10751,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10701,6 +10833,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10782,6 +10915,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10863,6 +10997,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -10944,6 +11079,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11025,6 +11161,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11106,6 +11243,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11187,6 +11325,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11268,6 +11407,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11349,6 +11489,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11430,6 +11571,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11511,6 +11653,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11592,6 +11735,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11673,6 +11817,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11754,6 +11899,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11835,6 +11981,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11916,6 +12063,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -11997,6 +12145,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12078,6 +12227,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12159,6 +12309,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12240,6 +12391,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12321,6 +12473,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12402,6 +12555,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12483,6 +12637,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12564,6 +12719,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12645,6 +12801,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12726,6 +12883,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12807,6 +12965,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12888,6 +13047,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -12969,6 +13129,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13050,6 +13211,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13131,6 +13293,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13212,6 +13375,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13293,6 +13457,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13374,6 +13539,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13455,6 +13621,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13536,6 +13703,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13617,6 +13785,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13698,6 +13867,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13779,6 +13949,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13860,6 +14031,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -13941,6 +14113,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14022,6 +14195,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14103,6 +14277,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14184,6 +14359,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14265,6 +14441,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14346,6 +14523,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14427,6 +14605,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14508,6 +14687,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14589,6 +14769,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14670,6 +14851,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14751,6 +14933,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14832,6 +15015,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14913,6 +15097,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -14994,6 +15179,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15075,6 +15261,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15156,6 +15343,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15237,6 +15425,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15318,6 +15507,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15399,6 +15589,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15480,6 +15671,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15561,6 +15753,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15642,6 +15835,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15723,6 +15917,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15804,6 +15999,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15885,6 +16081,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -15966,6 +16163,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16047,6 +16245,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16128,6 +16327,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16209,6 +16409,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16290,6 +16491,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16371,6 +16573,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16452,6 +16655,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16533,6 +16737,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16614,6 +16819,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16695,6 +16901,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16776,6 +16983,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16857,6 +17065,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -16938,6 +17147,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17019,6 +17229,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17100,6 +17311,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17181,6 +17393,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17262,6 +17475,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17343,6 +17557,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17424,6 +17639,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17505,6 +17721,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17586,6 +17803,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17667,6 +17885,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17748,6 +17967,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17829,6 +18049,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17910,6 +18131,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -17991,6 +18213,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18072,6 +18295,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18153,6 +18377,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18234,6 +18459,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18315,6 +18541,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18396,6 +18623,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18477,6 +18705,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18558,6 +18787,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18639,6 +18869,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18720,6 +18951,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18801,6 +19033,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18882,6 +19115,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -18963,6 +19197,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19044,6 +19279,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19125,6 +19361,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19206,6 +19443,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19287,6 +19525,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19368,6 +19607,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19449,6 +19689,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19530,6 +19771,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19611,6 +19853,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19692,6 +19935,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19773,6 +20017,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19854,6 +20099,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -19935,6 +20181,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20016,6 +20263,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20097,6 +20345,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20178,6 +20427,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20259,6 +20509,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20340,6 +20591,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20421,6 +20673,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20502,6 +20755,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20583,6 +20837,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20664,6 +20919,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20745,6 +21001,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20826,6 +21083,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20907,6 +21165,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -20988,6 +21247,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21069,6 +21329,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21150,6 +21411,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21231,6 +21493,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21312,6 +21575,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21393,6 +21657,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21474,6 +21739,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21555,6 +21821,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21636,6 +21903,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21717,6 +21985,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21798,6 +22067,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21879,6 +22149,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -21960,6 +22231,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22041,6 +22313,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22122,6 +22395,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22203,6 +22477,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22284,6 +22559,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22365,6 +22641,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22446,6 +22723,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22527,6 +22805,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22608,6 +22887,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22689,6 +22969,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22770,6 +23051,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22851,6 +23133,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -22932,6 +23215,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23013,6 +23297,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23094,6 +23379,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23175,6 +23461,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23256,6 +23543,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23337,6 +23625,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23418,6 +23707,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23499,6 +23789,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23580,6 +23871,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23661,6 +23953,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23742,6 +24035,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23823,6 +24117,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23904,6 +24199,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -23985,6 +24281,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24066,6 +24363,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24147,6 +24445,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24228,6 +24527,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24309,6 +24609,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24390,6 +24691,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24471,6 +24773,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24552,6 +24855,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24633,6 +24937,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24714,6 +25019,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24795,6 +25101,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24876,6 +25183,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -24957,6 +25265,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25038,6 +25347,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25119,6 +25429,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25200,6 +25511,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25281,6 +25593,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25362,6 +25675,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25443,6 +25757,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25524,6 +25839,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25605,6 +25921,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25686,6 +26003,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25767,6 +26085,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25848,6 +26167,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -25929,6 +26249,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26010,6 +26331,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26091,6 +26413,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26172,6 +26495,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26253,6 +26577,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26334,6 +26659,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26415,6 +26741,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26496,6 +26823,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26577,6 +26905,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26658,6 +26987,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26739,6 +27069,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26820,6 +27151,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26901,6 +27233,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -26982,6 +27315,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27063,6 +27397,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27144,6 +27479,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27225,6 +27561,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27306,6 +27643,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27387,6 +27725,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27468,6 +27807,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27549,6 +27889,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27630,6 +27971,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27711,6 +28053,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27792,6 +28135,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27873,6 +28217,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -27954,6 +28299,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28035,6 +28381,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28116,6 +28463,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28197,6 +28545,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28278,6 +28627,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28359,6 +28709,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28440,6 +28791,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28521,6 +28873,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28602,6 +28955,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28683,6 +29037,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28764,6 +29119,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28845,6 +29201,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -28926,6 +29283,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29007,6 +29365,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29088,6 +29447,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29169,6 +29529,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29250,6 +29611,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29331,6 +29693,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29412,6 +29775,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29493,6 +29857,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29574,6 +29939,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29655,6 +30021,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29736,6 +30103,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29817,6 +30185,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29898,6 +30267,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -29979,6 +30349,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30060,6 +30431,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30141,6 +30513,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30222,6 +30595,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30303,6 +30677,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30384,6 +30759,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30465,6 +30841,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30546,6 +30923,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30627,6 +31005,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30708,6 +31087,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30789,6 +31169,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30870,6 +31251,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -30951,6 +31333,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31032,6 +31415,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31113,6 +31497,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31194,6 +31579,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31275,6 +31661,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31356,6 +31743,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31437,6 +31825,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31518,6 +31907,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31599,6 +31989,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31680,6 +32071,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31761,6 +32153,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31842,6 +32235,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -31923,6 +32317,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32004,6 +32399,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32085,6 +32481,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32166,6 +32563,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32247,6 +32645,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32328,6 +32727,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32409,6 +32809,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32490,6 +32891,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32571,6 +32973,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32652,6 +33055,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32733,6 +33137,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32814,6 +33219,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32895,6 +33301,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -32976,6 +33383,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33057,6 +33465,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33138,6 +33547,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33219,6 +33629,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33300,6 +33711,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33381,6 +33793,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33462,6 +33875,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33543,6 +33957,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33624,6 +34039,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33705,6 +34121,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33786,6 +34203,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33867,6 +34285,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -33948,6 +34367,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34029,6 +34449,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34110,6 +34531,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34191,6 +34613,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34272,6 +34695,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34353,6 +34777,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34434,6 +34859,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34515,6 +34941,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34596,6 +35023,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34677,6 +35105,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34758,6 +35187,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34839,6 +35269,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -34920,6 +35351,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35001,6 +35433,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35082,6 +35515,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35163,6 +35597,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35244,6 +35679,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35325,6 +35761,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35406,6 +35843,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35487,6 +35925,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35568,6 +36007,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35649,6 +36089,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35730,6 +36171,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35811,6 +36253,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35892,6 +36335,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -35973,6 +36417,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36054,6 +36499,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36135,6 +36581,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36216,6 +36663,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36297,6 +36745,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36378,6 +36827,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36459,6 +36909,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36540,6 +36991,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36621,6 +37073,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36702,6 +37155,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36783,6 +37237,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36864,6 +37319,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -36945,6 +37401,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37026,6 +37483,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37107,6 +37565,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37188,6 +37647,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37269,6 +37729,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37350,6 +37811,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37431,6 +37893,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37512,6 +37975,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37593,6 +38057,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37674,6 +38139,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37755,6 +38221,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37836,6 +38303,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37917,6 +38385,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -37998,6 +38467,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "born_digital",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38079,6 +38549,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "scan",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38160,6 +38631,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38241,6 +38713,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38322,6 +38795,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38403,6 +38877,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38484,6 +38959,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38565,6 +39041,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38646,6 +39123,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38727,6 +39205,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38808,6 +39287,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38889,6 +39369,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -38970,6 +39451,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39051,6 +39533,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39132,6 +39615,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39213,6 +39697,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39294,6 +39779,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39375,6 +39861,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39456,6 +39943,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39537,6 +40025,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39618,6 +40107,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39699,6 +40189,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39780,6 +40271,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39861,6 +40353,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -39942,6 +40435,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40023,6 +40517,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40104,6 +40599,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40185,6 +40681,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40266,6 +40763,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40347,6 +40845,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40428,6 +40927,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40509,6 +41009,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40590,6 +41091,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40671,6 +41173,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40752,6 +41255,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40833,6 +41337,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40914,6 +41419,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -40995,6 +41501,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41076,6 +41583,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41157,6 +41665,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41238,6 +41747,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41319,6 +41829,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41400,6 +41911,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41481,6 +41993,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41562,6 +42075,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41643,6 +42157,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41724,6 +42239,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41805,6 +42321,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41886,6 +42403,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -41967,6 +42485,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42048,6 +42567,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42129,6 +42649,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42210,6 +42731,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42291,6 +42813,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42372,6 +42895,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42453,6 +42977,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42534,6 +43059,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42615,6 +43141,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42696,6 +43223,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42777,6 +43305,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42858,6 +43387,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -42939,6 +43469,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43020,6 +43551,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43101,6 +43633,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43182,6 +43715,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43263,6 +43797,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43344,6 +43879,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43425,6 +43961,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43506,6 +44043,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43587,6 +44125,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43668,6 +44207,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43749,6 +44289,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43830,6 +44371,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43911,6 +44453,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -43992,6 +44535,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44073,6 +44617,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44154,6 +44699,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44235,6 +44781,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44316,6 +44863,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44397,6 +44945,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44478,6 +45027,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44559,6 +45109,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44640,6 +45191,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44721,6 +45273,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44802,6 +45355,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44883,6 +45437,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -44964,6 +45519,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45045,6 +45601,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45126,6 +45683,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45207,6 +45765,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45288,6 +45847,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45369,6 +45929,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45450,6 +46011,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45531,6 +46093,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45612,6 +46175,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45693,6 +46257,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45774,6 +46339,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45855,6 +46421,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -45936,6 +46503,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46017,6 +46585,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46098,6 +46667,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46179,6 +46749,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46260,6 +46831,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46341,6 +46913,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46422,6 +46995,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46503,6 +47077,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46584,6 +47159,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46665,6 +47241,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46746,6 +47323,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46827,6 +47405,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46908,6 +47487,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -46989,6 +47569,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47070,6 +47651,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47151,6 +47733,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47232,6 +47815,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47313,6 +47897,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47394,6 +47979,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47475,6 +48061,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47556,6 +48143,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47637,6 +48225,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47718,6 +48307,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47799,6 +48389,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47880,6 +48471,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -47961,6 +48553,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48042,6 +48635,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48123,6 +48717,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48204,6 +48799,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48285,6 +48881,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48366,6 +48963,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48447,6 +49045,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48528,6 +49127,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48609,6 +49209,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48690,6 +49291,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48771,6 +49373,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48852,6 +49455,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -48933,6 +49537,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49014,6 +49619,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49095,6 +49701,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49176,6 +49783,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49257,6 +49865,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49338,6 +49947,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49419,6 +50029,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49500,6 +50111,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49581,6 +50193,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49662,6 +50275,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49743,6 +50357,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49824,6 +50439,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49905,6 +50521,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -49986,6 +50603,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50067,6 +50685,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50148,6 +50767,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50229,6 +50849,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50310,6 +50931,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50391,6 +51013,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50472,6 +51095,7 @@
    "is_forged": true,
    "family": "text_edit",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50553,6 +51177,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50634,6 +51259,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50715,6 +51341,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50796,6 +51423,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50877,6 +51505,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -50958,6 +51587,7 @@
    "is_forged": true,
    "family": "inpaint",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51039,6 +51669,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51120,6 +51751,7 @@
    "is_forged": true,
    "family": "copy_move",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51201,6 +51833,7 @@
    "is_forged": true,
    "family": "splice",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51282,6 +51915,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51363,6 +51997,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51444,6 +52079,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51525,6 +52161,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51606,6 +52243,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51687,6 +52325,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51768,6 +52407,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51849,6 +52489,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -51930,6 +52571,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52011,6 +52653,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52092,6 +52735,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52173,6 +52817,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52254,6 +52899,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52335,6 +52981,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52416,6 +53063,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52497,6 +53145,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52578,6 +53227,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52659,6 +53309,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52740,6 +53391,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52821,6 +53473,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52902,6 +53555,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -52983,6 +53637,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53064,6 +53719,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53145,6 +53801,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53226,6 +53883,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53307,6 +53965,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53388,6 +54047,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53469,6 +54129,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53550,6 +54211,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53631,6 +54293,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53712,6 +54375,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53793,6 +54457,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53874,6 +54539,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -53955,6 +54621,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54036,6 +54703,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54117,6 +54785,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54198,6 +54867,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54279,6 +54949,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54360,6 +55031,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54441,6 +55113,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54522,6 +55195,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54603,6 +55277,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54684,6 +55359,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",
@@ -54765,6 +55441,7 @@
    "is_forged": false,
    "family": "authentic",
    "source": "photo",
+   "source_class": "jpeg_camera",
    "modules": [
     {
      "module": "jpeg.ela",

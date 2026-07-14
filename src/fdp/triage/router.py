@@ -33,6 +33,7 @@ from fdp.schemas.methods import (
     FLAG_EXTENSION_MISMATCH,
     FLAG_OWNER_LOCKED_PDF,
     FLAG_POLYGLOT,
+    FLAG_SCANNED_STRUCTURAL_BYPASS,
 )
 from fdp.schemas.results import Evidence, ModuleResult, RejectionReason
 from fdp.schemas.triage import RouteEntry, RoutingPlan, TriageOutcome
@@ -73,12 +74,13 @@ def _metadata_flag(
     pipeline: str,
     metadata: dict,
     sub_score: float,
+    page_index: int | None = None,
 ) -> ModuleResult:
     return ModuleResult(
         module=module,
         forgery_method=forgery_method,
         pipeline=pipeline,  # type: ignore[arg-type]
-        page_index=None,
+        page_index=page_index,
         sub_score=sub_score,
         confidence=0.9,
         deterministic=True,
@@ -264,6 +266,22 @@ def _triage_pdf(
                 target_pipeline=page.codec or "png",
                 queue="gpu",
                 payload_uri=payload_uri,
+            ))
+            # ROADMAP A3: this page bypassed PDF structural forensics entirely
+            # (the scanned-PDF loophole — a flat image wrapper, no object tree
+            # to analyze). Fusion must see that explicitly rather than infer
+            # "structure was clean" from the mere absence of PDF modules.
+            flags.append(_metadata_flag(
+                "triage.router", FLAG_SCANNED_STRUCTURAL_BYPASS, "pdf",
+                {
+                    "field": "structural_analysis",
+                    "claimed": "PDF structural forensics available",
+                    "observed": "page routed via the scanned-PDF loophole — "
+                                 "flat image wrapper, no object tree to analyze",
+                    "coherent": False,
+                },
+                sub_score=0.15,
+                page_index=page.page_index,
             ))
 
     plan = RoutingPlan(job_id=job_id, entries=entries, notes=notes)
