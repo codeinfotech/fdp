@@ -74,6 +74,32 @@ Python 3.11+ · FastAPI + Uvicorn · Pydantic v2 · Celery + Redis · PostgreSQL
 opencv/imagehash/pyexiftool/pngcheck · PaddleOCR (Tesseract fallback).
 Local dev: `docker-compose up` → api, worker-cpu, worker-gpu, redis, postgres, minio.
 
+## Git protocol (process rules, not spec content)
+Added after a real incident: a commit reported as pushed was silently
+amended, a review branch was left mixing three unrelated pieces of work, and
+a rebuild-in-flight PR was separately merged mid-review before the rebuild
+landed. All three are process failures, not spec violations — the rules
+below exist to make them structurally hard to repeat.
+1. **A commit hash reported as pushed is immutable.** Once a hash has been
+   communicated (to the user, in a PR, in a commit message referencing it) —
+   never `git commit --amend` or force-push over it. Follow-up changes are
+   new commits, always. If something needs to change on that branch, it gets
+   a new commit with its own message; the old hash stays resolvable forever.
+2. **Every PR description carries its own diff-stat.** Before opening a PR,
+   run `git diff <base>...HEAD --stat` and paste the full file list into the
+   description. A reviewer (human or agent) should never have to guess what
+   changed by title alone.
+3. **One concern per branch.** The moment work belongs to a different
+   roadmap item than the branch's stated purpose, it moves to its own branch
+   immediately — not "folded in" to the current one, not left for later
+   cleanup. A branch's diff should be explainable in one sentence.
+4. **A base branch changes only via the PR that targets it.** Don't merge,
+   push, or rebase a shared base branch (e.g. `phase6-7-completion`) except
+   through the reviewed PR process — including when a rebuild or cleanup of
+   an already-open PR is in flight. If a PR targeting that base gets merged
+   out from under an in-progress rebuild, stop and reconcile before doing
+   anything else; don't keep building on stale assumptions about the base.
+
 ## Definition of done (per phase)
 Each phase ends **runnable in stub mode** and is demonstrated against a real
 `.pdf`/`.jpeg`/`.png`. Acceptance bar (§0): POST a real file → poll → receive the
