@@ -58,6 +58,16 @@ recall@5%FPR 0.0.
 ~0.45" met), overall recall@5%FPR still 0.0 (unchanged — needs the DocTamper
 work below, B8/B9 were never expected to move this one).
 
+**Canonical reference anchor for all future work (2026-07-14,
+`results_post_merge_baseline.json`):** measured on `phase6-7-completion`
+post-merge (commit `2e71ef5`, PR #3's B8/B9 + disclosed B10 content landed).
+Metrics fingerprint (`9e920f8d276c94ef`) is byte-identical to
+`results_after_b8_b9.json` across all 21 strata — B10 adds only signature
+validation, which fires exclusively on signed-PDF fixtures not present in
+this corpus, so the numbers carry forward unchanged. **This file, not
+`results_after_b8_b9.json`, is the baseline all C-tier/future work A/Bs
+against going forward.**
+
 | Metric | Target | Stretch | Current |
 |---|---|---|---|
 | PNG AUC | ≥ 0.60 | 0.70 | 0.447 (post-B8/B9) — DocTamper still needed |
