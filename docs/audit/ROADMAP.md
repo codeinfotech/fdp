@@ -279,3 +279,67 @@ recorded rather than worked around silently:
   meaningless, but B2's masks are genuine GT. Wiring predicted-mask-vs-GT
   IoU/F1 for the b2_synthetic_claims stratum (real backend only) is real,
   scoped, follow-on work, not attempted here to avoid further scope growth.
+
+---
+
+### Forced-review volume: 63.5% → 2.1%, stub-noise root cause fixed (2026-07-15)
+
+SPRINT.md's "forced-review volume ≤ ~25%" target was unmeasured going into
+this. Measured on `results_post_merge_baseline.json`: **63.5%** (715/1126) —
+elevated near-uniformly across almost every stratum, including authentics,
+with no single dominant stratum. Root cause, isolated via a full attribution
+pass (`forced_review_reason` per doc, sampled 282/1126): **168/170 forced
+firings carried only the reason "AI-inpainting suspected"** — the §10.5
+`aigc_hit` trigger.
+
+The mechanism is arithmetic, not content-dependent: the stub SDiFL's
+`sub_score` is a content-hash-seeded placeholder uniform over
+`[0.30, 0.85]` (`models/stub.py` `_SCORE_LO`/`_SCORE_HI`), while
+`aigc_trigger = 0.50`. A uniform draw over that range exceeds 0.50 with
+probability `(0.85-0.50)/(0.85-0.30) = 0.636` — matching the measured rate
+almost exactly, and independent of whether the document is genuinely
+inpainted. The existing safeguard (stub confidence capped at 0.15-0.35,
+`models/stub.py` comment: "so stub modules self-downweight in the
+confidence-weighted soft aggregate") never applied here — `aigc_hit` only
+checked `signal >= aigc_trigger`, never confidence.
+
+**Fix:** `aigc_trigger_conf: 0.40` (new `ForcedReview` field,
+`weights.yaml`), gating both `aigc_hit` conditions in
+`synthesis/__init__.py::_forced_review` — mirrors the existing
+`text_tamper_trigger_conf` pattern for DocTamper's uniform-fire problem.
+SDiFL's own confidence is now threaded through
+(`mllm_rationale.run()`/`run_jpeg_neural`/`run_png_neural`/`worker/tasks.py`
+all gained a third return value) rather than reusing ForgerySleuth's or the
+document aggregate's confidence, since the gate needs to know specifically
+whether *this* signal is stub noise.
+
+**Result (`results_aigc_confidence_gate.json`):** forced-review rate
+**63.5% → 2.13%**. `metrics_fingerprint` is **byte-identical** to the
+pre-fix run (`1ec120c4a08ccbfc`, matching `results_b3_photo_scan_
+additivity.json`) — proof the fix touches only the `forced_review` flag/
+reason, not `risk_score`/`risk_band`/AUC (forced_review and risk_score are
+computed independently by design; this is the expected, verified outcome,
+not a coincidence).
+
+**Caveat for whoever reads this next:** 2.13% is a stub-backend number. The
+`inpainting_unavailable_policy=no_sensor_class` path (the other §10.5
+AIGC-related trigger, ~18% on `mps` per `weights.yaml`'s comment) does not
+fire under `stub` because the stub backend never reports SDiFL
+`unavailable=True` — only a real backend with a genuinely-missing 7B-class
+model hits that path. Expect the real number to rise once `mps`/
+`forensichub` are exercised; that rise is intentional coverage, not a
+regression. C2 (the interim diffusion classifier) is what eventually
+replaces the stub SDiFL with a real signal here, at which point
+`aigc_trigger_conf` should be revisited against real confidence values
+rather than assumed.
+
+A pre-existing, unrelated flaky test was found and fixed along the way:
+`test_recompressed_jpeg_pushed_to_review` used PIL's `Image.effect_noise`
+(no seed parameter, non-deterministic per call) and asserted a document-level
+band outcome that depended on exactly which random content hash the stub
+models happened to see — it was passing roughly 64% of the time specifically
+*because of* the same aigc-trigger bug this entry fixes, not because of the
+behavior it claimed to test. Seeded the fixture and rewrote the assertion to
+check the actual §9.2(b) guarantee (CAT-Net confidence measurably downweighted
+under detected recompression), matching the module-confidence assertion style
+already used by the adjacent screenshot/no-sensor test in the same file.

@@ -126,6 +126,72 @@ def test_non_clear_band_unavailable_still_routes():
     assert "band already elevated" in reason
 
 
+# ── aigc_trigger confidence gate (2026-07-15 forced-review-volume finding) ──
+# The stub SDiFL's sub_score is a content-hash-seeded placeholder in
+# [0.30, 0.85] with confidence capped at 0.35 (models/stub.py) — against
+# aigc_trigger=0.50 that fires on ~64% of ALL documents regardless of content
+# (uniform-draw math). aigc_trigger_conf (0.40) gates the signal so stub noise
+# in that range can no longer force review on its own; a real detection
+# (confidence >= 0.40) still does.
+
+def test_aigc_high_signal_low_confidence_does_not_force():
+    """Stub-range confidence (<0.40) on a high SDiFL signal must NOT trigger
+    the AI-inpainting-suspected path — this is the exact stub-noise scenario
+    the confidence gate exists to suppress."""
+    forced, reason = _forced_review(
+        module_results=[],
+        aigc_signals=[{"pipeline": "jpeg", "signal": 0.80, "confidence": 0.35,
+                       "available": True, "no_sensor_class": False}],
+        aggregate_confidence=0.6, risk_band="clear")
+    assert forced is False
+    assert reason is None
+
+
+def test_aigc_high_signal_high_confidence_still_forces():
+    """A genuinely confident detection (>= aigc_trigger_conf) must still force
+    review — the §10.5 mandate is preserved for real signal, only stub noise
+    in the same numeric range is suppressed."""
+    forced, reason = _forced_review(
+        module_results=[],
+        aigc_signals=[{"pipeline": "jpeg", "signal": 0.80, "confidence": 0.75,
+                       "available": True, "no_sensor_class": False}],
+        aggregate_confidence=0.6, risk_band="clear")
+    assert forced is True
+    assert "AI-inpainting suspected" in reason
+
+
+def test_aigc_missing_confidence_key_treated_as_zero():
+    """A signal dict with no confidence key at all (legacy/incomplete data)
+    must not force review via aigc_hit -- absence is not evidence of a real
+    detection."""
+    forced, reason = _forced_review(
+        module_results=[],
+        aigc_signals=[{"pipeline": "jpeg", "signal": 0.80,
+                       "available": True, "no_sensor_class": False}],
+        aggregate_confidence=0.6, risk_band="clear")
+    assert forced is False
+
+
+def test_ai_inpainting_module_result_also_confidence_gated():
+    """The second aigc_hit path (module_results carrying the AI_INPAINTING
+    forgery_method directly) is gated the same way."""
+    low_conf_module = {
+        "module": "jpeg.mllm_rationale", "forgery_method": ForgeryMethod.AI_INPAINTING,
+        "confidence": 0.30, "sub_score": 0.8,
+    }
+    forced, reason = _forced_review(
+        module_results=[low_conf_module], aigc_signals=[],
+        aggregate_confidence=0.6, risk_band="clear")
+    assert forced is False
+
+    high_conf_module = {**low_conf_module, "confidence": 0.75}
+    forced, reason = _forced_review(
+        module_results=[high_conf_module], aigc_signals=[],
+        aggregate_confidence=0.6, risk_band="clear")
+    assert forced is True
+    assert "AI-inpainting suspected" in reason
+
+
 # ── end-to-end envelope marker via synthesize() ─────────────────────────────
 
 def _clean_module() -> dict:

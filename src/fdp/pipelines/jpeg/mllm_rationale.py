@@ -31,13 +31,19 @@ MLLM_MODEL = "ForgerySleuth"   # shared MLLM instance — see §9.4
 SDIFL_MODEL = "SDiFL"
 
 
-def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float | None]:
-    """Returns (module result, raw SDiFL diffusion signal for synthesis).
+def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float | None, float | None]:
+    """Returns (module result, raw SDiFL diffusion signal, SDiFL confidence).
 
     SDiFL and ForgerySleuth are isolated: a ForgerySleuth failure never loses
     the SDiFL signal (which synthesis needs for the forced-review decision).
     The returned signal is None when SDiFL is UNAVAILABLE on this backend (e.g.
     mps — it does not fit 16 GB), so synthesis does not read its absence as clean.
+
+    The confidence is SDiFL's own (not ForgerySleuth's): under the stub backend
+    it is capped at 0.35 (models/stub.py `_CONF_HI`), which the forced_review
+    aigc_trigger_conf gate uses to distinguish stub noise from a real model's
+    detection (§10.5 mandate is about trusting a REAL diffusion signal, not a
+    content-hash-seeded placeholder in the same numeric range as the trigger).
     """
     from fdp.pipelines.common.neural import errored_neural
 
@@ -46,16 +52,20 @@ def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float | None]:
     # SDiFL runs first and independently. sdifl_score (local, for the rationale/
     # method choice) stays 0.0 on failure OR unavailability; sdifl_signal (returned
     # to synthesis) is None ONLY when the detector was unavailable — distinct from
-    # a 0.0 "ran, no diffusion signal".
+    # a 0.0 "ran, no diffusion signal". sdifl_confidence mirrors the same None-on-
+    # unavailable / 0.0-on-error-or-ran semantics.
     sdifl_score: float = 0.0
     sdifl_signal: float | None = 0.0
+    sdifl_confidence: float | None = 0.0
     try:
         sdifl = infer_model(SDIFL_MODEL, data, ctx, "jpeg")
         if sdifl.unavailable:
             sdifl_signal = None
+            sdifl_confidence = None
         else:
             sdifl_score = sdifl.sub_score
             sdifl_signal = sdifl.sub_score
+            sdifl_confidence = sdifl.confidence
     except Exception:
         pass
 
@@ -89,4 +99,4 @@ def run(data: bytes, ctx: PipelineContext) -> tuple[ModuleResult, float | None]:
     if diffusion_driven and result.error is None:
         result.sub_score = max(result.sub_score, sdifl_score)
 
-    return result, sdifl_signal
+    return result, sdifl_signal, sdifl_confidence
