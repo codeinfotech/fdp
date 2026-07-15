@@ -21,3 +21,5 @@ eval_results/*
 !eval_results/fitpool_noise_residual.json
 # B7 fit-pool raw JPEG module scores (reusable B3 input)
 !eval_results/fitpool_jpeg_modules.json
+# doctamper-v1 integration go/no-go evidence (docs/audit/ROADMAP.md)
+!eval_results/doctamper_v1_fitpool_diagnostic.json

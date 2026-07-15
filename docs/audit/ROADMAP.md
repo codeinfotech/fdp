@@ -353,3 +353,84 @@ fusion weight.
 and the full locked-benchmark A/B (governance rule 2) — tracking the
 119-doc `text_edit|png|born_digital` dead stratum as its own number. No
 weight is un-zeroed until that A/B runs.
+
+---
+
+## doctamper-v1 integration, part 2 — fit-pool diagnostic: NO-GO on v1 (2026-07-15)
+
+New `scripts/diagnose_doctamper_v1.py` (fit-pool only, disjointness verified
+via `benchmark_guard.assert_fit_pool_disjoint()`, bounded sample biased
+toward the smallest files first — same convention as `diagnose_models.py` —
+because the adapter's long-edge cap is now off by default per part 1's fix,
+and several real fit-pool photos are 4000px+). Ran doctamper-v1 (parity-fixed
+adapter, real inference, CPU-only) against 20 forged (`text_edit`, its own
+validated family) + 20 authentic per format:
+
+| Format | AUC | TPR@10%FPR | forged mean | authentic mean |
+|---|---|---|---|---|
+| JPEG | **0.077** | 0.000 | 0.00001 | 0.203 |
+| PNG | 0.585 | 0.050 | 0.166 | 0.150 |
+
+**JPEG: not weak, actively inverted.** Every one of the 20 `text_edit` JPEG
+forgeries scored ~0.0000, while several authentic JPEGs — specifically the
+`resave_q90` benign-recompression fixtures — scored ~1.0000 with high
+confidence. AUC 0.077 means the raw score is *anti-correlated* with ground
+truth on this sample; naively wiring this in with any positive weight would
+actively hurt, not help. Consistent with his own `val_metrics.json`, which
+explicitly reports zero JPEG validation coverage
+(`"by_format": {"jpeg": {"n_forged": 0}}`) — this checkpoint has, as far as
+the disclosed metrics show, never been checked against a single JPEG.
+
+**PNG (his one validated family): weak, not the 0.884 he reported.** Forged
+and authentic mean scores are nearly indistinguishable (0.166 vs 0.150);
+TPR@10%FPR of 0.05 means at a reasonable operating threshold it catches
+essentially none of the forged sample. A second, independent diagnostic
+signal points the same direction: `sub_score` and `confidence` are
+numerically identical on almost every document (see `_mask_to_neural_output`
+in `models/mps.py` — confidence is `separation` between the mask's 99th
+percentile and its median, so `sub_score == confidence` exactly when that
+separation is ~0, i.e. the pixel mask is essentially flat with no localized
+hot region at all). The model isn't finding *anything* spatially localized
+on these documents, on either class — not a threshold/calibration problem,
+a localization problem. This lines up with his disclosed training config:
+**1 epoch, 500 steps, effective batch size 16** — a very fast first pass,
+not a converged model, and his own known-limitations list says as much.
+
+**Decision: NO-GO for v1, per SPRINT.md's own governance rule 2 process**
+("a model earns nonzero fusion weight only if a locked-benchmark A/B shows
+a stratum improvement with no recall regression" / "anything failing stays
+weight-0 and is formally dropped in the report"). The full, multi-hour
+locked-benchmark A/B (running all 5 real mps-capable models across all 1126
+docs, CPU-only) is **not run** — this fit-pool evidence is unambiguous
+enough on its own (inverted JPEG signal, near-null PNG separation, a
+literally flat mask) that spending hours of compute to confirm the same
+conclusion at the full-benchmark scale is not justified before a materially
+different checkpoint exists. `synthesis/weights.yaml` stays unchanged;
+`jpeg.doctamper`/`png.doctamper_textsleuth` remain weight-0 (or whatever
+non-real value they currently hold from the stub-backend era) exactly as
+before this integration attempt.
+
+**Feedback for the partner's v2 (due ~Jul 21 per SPRINT.md):** this
+diagnostic (20/class per format, `eval_results/doctamper_v1_fitpool_diagnostic.json`)
+is concrete, actionable signal for the next training run — worth relaying
+verbatim: (1) JPEG needs to be in the training/val loop at all, not just
+PNG; (2) the flat-mask pattern suggests the 500-step run may be too short
+for the segmentation head to learn localized activations on this domain,
+independent of the missing doc-level BCE head already flagged in his
+spec.json's own known-limitations; (3) the specific `resave_q90` JPEG
+false-positive pattern is worth a look on his end — a checkpoint that fires
+high-confidence on a benign recompression artifact is a distinct failure
+mode from "no signal."
+
+**Not done, explicitly out of scope for this diagnostic:** `fit_module_calibration.py`
+`--by-source` calibration fitting — the standard `collect_jpeg_fitpool.py`/
+`collect_png_fitpool.py` → `fit_module_calibration.py` pipeline is wired for
+the **stub** backend (`os.environ.setdefault("FDP_MODEL_BACKEND", "stub")`
+in both collectors) since until this integration attempt no real neural
+model had ever been scored against the fit pool at scale; fitting a
+calibration curve for a checkpoint that just failed its own go/no-go gate
+would be wasted effort. If a future checkpoint clears this diagnostic bar,
+the collector scripts need a real-backend mode added first (scoped,
+separate follow-on work) before `fit_module_calibration.py` can consume
+real doctamper scores the way it already consumes stub-backend CPU-module
+scores.

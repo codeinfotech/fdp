@@ -590,12 +590,20 @@ class DocTamperAdapter:
         models_dir = Path(repo) / "models"
         pths_dir = models_dir / "pths"
 
-        # Accept dtd_doctamper.pth or dtd.pth
-        ckpt = next(
-            (pths_dir / n for n in ("dtd_doctamper.pth", "dtd.pth")
-             if (pths_dir / n).is_file()),
-            None,
-        )
+        # Checkpoint filename selectable via env (e.g. FDP_DOCTAMPER_CHECKPOINT=
+        # doctamper_v1_best.pth to run the training partner's fine-tune instead
+        # of the base dtd_doctamper.pth) -- falls back to the existing search.
+        _ckpt_override = os.environ.get("FDP_DOCTAMPER_CHECKPOINT")
+        if _ckpt_override:
+            ckpt = pths_dir / _ckpt_override
+            if not ckpt.is_file():
+                ckpt = None
+        else:
+            ckpt = next(
+                (pths_dir / n for n in ("dtd_doctamper.pth", "dtd.pth")
+                 if (pths_dir / n).is_file()),
+                None,
+            )
         backbone_ok = (pths_dir / "vph_imagenet.pt").is_file() and \
                       (pths_dir / "swin_imagenet.pt").is_file()
 
