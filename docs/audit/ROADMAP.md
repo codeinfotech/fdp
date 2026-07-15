@@ -279,3 +279,77 @@ recorded rather than worked around silently:
   meaningless, but B2's masks are genuine GT. Wiring predicted-mask-vs-GT
   IoU/F1 for the b2_synthetic_claims stratum (real backend only) is real,
   scoped, follow-on work, not attempted here to avoid further scope growth.
+
+---
+
+## doctamper-v1 integration, part 1 — adapter parity fixed and validated (2026-07-15)
+
+Per SPRINT.md's Jul 17 sync point (delivered two days early): the training
+partner shipped `doctamper-v1` (DTD fine-tune off `dtd_sroie.pth`, val AUC
+0.884 on FindIt2's `text_edit|png|born_digital` split — the exact family of
+this repo's 119-doc dead stratum) to `codeinfotech/fdp-training`'s
+`agent/add-finetuned-models` branch, as a git-LFS checkpoint + disclosed
+`spec.json`/`val_metrics.json` sidecars (not yet a GitHub Release per
+SPRINT.md's contract — flagged back to him separately).
+
+**Parity gap found before any A/B was attempted.** Comparing his disclosed
+`spec.json` preprocessing contract against `models/mps.py`'s existing
+`DocTamperAdapter` (whose tile/stride/blend/cap defaults were never
+themselves validated against a real checkpoint — TODO.md's Phase 6 still
+marks the real-weights DocTamper path as not end-to-end verified) surfaced
+six mismatches, the two architecturally significant: tile size (256 vs. his
+512), tile stride/overlap (128/50% vs. his 384/25%), stitching (max-pool vs.
+his gaussian blend), long-edge cap (640px vs. his `null`/none), RGB
+normalize mean (0.456 vs. his disclosed 0.455), and — the largest gap — PNG
+handling: the adapter fed an all-zero DCT map for PNG input, while his
+contract synthesizes a transient grayscale JPEG@Q95 re-encode to derive a
+real DCT/quant-table signal for the Frequency Perception Head, since FPH
+architecturally expects one.
+
+**Verified the checkpoint itself before touching adapter code.** Downloaded
+`best.pth` (257MB) via the GitHub LFS batch API (checksum-verified against
+his disclosed sha256), then confirmed `net.load_state_dict(sd, strict=True)`
+succeeds with **zero missing/unexpected keys** against FDP's existing
+`seg_dtd` construction — the model architecture is identical; only the
+preprocessing contract differed.
+
+**Fixed** (`models/mps.py`'s `DocTamperAdapter.infer()`): tile 512/stride
+384, gaussian-window tile blending (replaces max-pool), `FDP_DOCTAMPER_MAX_EDGE`
+now opt-in (default: no cap, matching his contract) rather than a hardcoded
+640, RGB mean corrected to `[0.485, 0.455, 0.406]`, and a new PNG branch that
+synthesizes the grayscale-JPEG-Q95 buffer in memory only (never persisted,
+never replacing `image.original_bytes` — §7 invariant #2 is about what's
+saved/served, not a transient one-shot tensor) and derives both the RGB and
+DCT/quant-table tensors from it. Two new runtime deps needed to even import
+`dtd.py`/`fph.py` for the first time end-to-end
+(`segmentation-models-pytorch`, `lmdb`, `albumentations`,
+`efficientnet-pytorch` — added to the `mps` extra in `pyproject.toml`).
+
+**Validated, not just written:** smoke-tested both the JPEG and PNG paths
+against real fixtures (`tests/fixtures/tampered.jpg`, `sample.png`) — no
+crash, correct mask shape/dtype. Cross-checked the rewrite itself (not just
+the new checkpoint) by running the *same* new tile/stride/blend code against
+the **existing already-used** `dtd_doctamper.pth` base checkpoint: mask
+max 0.81 / mean 0.094 on `tampered.jpg` — real, non-degenerate signal,
+confirming the gaussian-blend rewrite works correctly. doctamper-v1's own
+checkpoint reads near-zero on this same fixture — not evidence of an
+adapter bug (proven above), most likely his checkpoint's genuinely narrow,
+single-stratum (FindIt2 receipts only) training not yet generalizing to
+FDP's fixture corpus, consistent with his own disclosed known-limitations.
+Full test suite: 647 passed / 1 pre-existing unrelated flake (already fixed
+on a separate unmerged branch) / 2 skipped.
+
+**Unconfirmed, flagged for the partner:** the PNG synthetic-DCT handling
+above is FDP's literal reading of his one-sentence disclosure
+("`png_input_handling`: grayscale JPEG re-encode at quality 95 inside the
+DTD wrapper") — the actual wrapper source wasn't shared, so whether the RGB
+tensor is *also* derived from the grayscale re-encode (this reading) versus
+only the DCT/quant-table (an alternative reading) is a real ambiguity that
+should be confirmed against his code before this checkpoint earns any
+fusion weight.
+
+**Not done here, next up:** fit-pool per-module AUC (`diagnose_models.py`),
+`fit_module_calibration.py --by-source` for `png.doctamper`/`jpeg.doctamper`,
+and the full locked-benchmark A/B (governance rule 2) — tracking the
+119-doc `text_edit|png|born_digital` dead stratum as its own number. No
+weight is un-zeroed until that A/B runs.

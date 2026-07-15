@@ -718,13 +718,31 @@ class DocTamperAdapter:
 
     @staticmethod
     def _run_tile(handle, rgb_tile, dct_tile, qt_tile, device):
-        """Run DocTamper on a single 256×256 tile; return prob map [0,1] at 256×256."""
+        """Run DocTamper on a single tile; return prob map [0,1] at tile resolution."""
         import torch
         with torch.no_grad():
-            out = handle(rgb_tile, dct_tile, qt_tile)   # 1×2×256×256
+            out = handle(rgb_tile, dct_tile, qt_tile)   # 1×2×TILE×TILE
             if out.shape[1] == 2:
                 out = torch.softmax(out, dim=1)[:, 1:2]
-            return out.squeeze().float().cpu().numpy()   # 256×256
+            return out.squeeze().float().cpu().numpy()   # TILE×TILE
+
+    @staticmethod
+    def _gaussian_window(size: int, sigma_frac: float = 0.25):
+        """2D Gaussian weight window, peak 1.0 at center, for blended tile stitching.
+
+        doctamper-v1's disclosed contract (training/CLAUDE.md-style spec.json
+        sidecar) uses gaussian tile blending, not max-pooling — replaces the prior
+        arbitrary max-pool stitching (never validated against a real checkpoint;
+        see ROADMAP.md's doctamper-v1 integration note) with the actual deployed
+        recipe for this checkpoint.
+        """
+        import numpy as np
+
+        ax = np.arange(size, dtype=np.float32) - (size - 1) / 2.0
+        sigma = size * sigma_frac
+        g1d = np.exp(-(ax ** 2) / (2 * sigma ** 2))
+        window = np.outer(g1d, g1d)
+        return (window / window.max()).astype(np.float32)
 
     def infer(self, handle: Any, image: ImageInput, ctx: InferContext,
               device: str) -> NeuralOutput:
@@ -733,51 +751,65 @@ class DocTamperAdapter:
         from PIL import Image as PILImage
         import torchvision.transforms as _T
 
-        # DocTamper's Swin backbone requires exactly 256×256 input; the segmentation
-        # head (SegmentationHead with upsampling=2) outputs 256×256 — same spatial
-        # size as the input (NOT a 32×32 stride-8 downscale as a Swin backbone alone
-        # would produce). A single global downscale destroys small text edits on
-        # high-res receipts. Instead, tile the image at native resolution with 50%
-        # overlap, run the model on each tile, and stitch with max pooling.
-        # Tiles smaller than 256 in either dimension are zero-padded.
-        _TILE = 256
-        _OUT  = _TILE  # model output is same spatial size as input (256×256)
-        _STRIDE = 128  # 50% overlap → smooth stitching without boundary artefacts
-        _normalize = _T.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225))
+        # doctamper-v1 (2026-07-15 partner delivery, spec.json) discloses the
+        # producer pipeline's deployed DTD contract: 512 tiles, stride 384
+        # (25% overlap), gaussian tile blending, no long-edge cap, and a PNG
+        # input synthesized via a transient grayscale JPEG@Q95 re-encode so FPH
+        # (which needs a DCT signal) sees something distributionally consistent
+        # with what it was trained on rather than an all-zero DCT map. This
+        # replaces the prior 256/128/max-pool/640px-cap defaults, which were
+        # never validated against a real checkpoint (TODO.md Phase 6 marks the
+        # real-weights DocTamper path as not-yet-end-to-end-verified) — this is
+        # the first concretely-specified, checkpoint-matched contract we have.
+        _TILE = 512
+        _OUT  = _TILE  # model output is same spatial size as input
+        _STRIDE = 384  # 25% overlap, matches the checkpoint's disclosed contract
+        _gauss_window = self._gaussian_window(_TILE)
+        # rgb_normalize_mean per spec.json: [0.485, 0.455, 0.406] (not the
+        # ImageNet-standard 0.456 — an intentional, disclosed delta).
+        _normalize = _T.Normalize(mean=(0.485, 0.455, 0.406), std=(0.229, 0.224, 0.225))
         _to_tensor = _T.ToTensor()
 
         # ── Decode source image and (for JPEG) DCT map ─────────────────────────
         have_dct = False
         dct_full = None
         qt_np = np.zeros((8, 8), dtype=np.int64)
-        # Cap long edge to limit tile count on large images (63+ tiles for 960×1280).
-        # Resizing the decoded float arrays is NOT re-encoding (invariant #2 is about
-        # saving new JPEG bytes; this just scales the decoded representation).
-        max_edge = int(os.environ.get("FDP_DOCTAMPER_MAX_EDGE", "640"))
+        # spec.json: "max_long_edge": null -- no cap for this checkpoint's
+        # contract. FDP_DOCTAMPER_MAX_EDGE remains available as an explicit
+        # opt-in override (e.g. for a future checkpoint or a runtime memory
+        # budget), but the default is now "no resize" to match doctamper-v1.
+        # Resizing the decoded float arrays (when the override IS set) is NOT
+        # re-encoding (invariant #2 is about saving new JPEG bytes; this just
+        # scales the decoded representation).
+        _max_edge_env = os.environ.get("FDP_DOCTAMPER_MAX_EDGE")
+        max_edge = int(_max_edge_env) if _max_edge_env else None
+
+        def _maybe_resize(pil_img, dct_arr):
+            w, h = pil_img.size
+            if max_edge is None or max(h, w) <= max_edge:
+                return pil_img, dct_arr, w, h
+            scale = max_edge / max(h, w)
+            new_w = max(256, round(w * scale) // 8 * 8)
+            new_h = max(256, round(h * scale) // 8 * 8)
+            pil_img = pil_img.resize((new_w, new_h), PILImage.BILINEAR)
+            if dct_arr is not None:
+                dct_arr = np.array(
+                    PILImage.fromarray(dct_arr, mode="F").resize(
+                        (new_w, new_h), PILImage.NEAREST),
+                    dtype=np.float32)
+            return pil_img, dct_arr, new_w, new_h
 
         if ctx.is_compression_history_model and image.original_bytes:
             try:
                 from fdp.models._jpegio_subprocess import read_jpeg_dct
                 jpg = read_jpeg_dct(image.original_bytes)
                 pil_src = PILImage.open(io.BytesIO(image.original_bytes)).convert("RGB")
-                W, H = pil_src.size
                 # DCT full-resolution map in pixel-space: abs → clip [0,20].
                 # coef_arrays[0] is already (H, W) in pixel coordinates.
                 dct_block = np.clip(np.abs(jpg["coef_arrays"][0]), 0, 20).astype(np.float32)
-                dct_full = dct_block  # same shape as image (H×W)
                 qt_np = np.clip(jpg["quant_tables"][0], 0, 63).astype(np.int64)
                 have_dct = True
-                # Resize both pil_src and dct_full together if over max_edge
-                if max(H, W) > max_edge:
-                    scale = max_edge / max(H, W)
-                    new_w = max(256, round(W * scale) // 8 * 8)
-                    new_h = max(256, round(H * scale) // 8 * 8)
-                    pil_src = pil_src.resize((new_w, new_h), PILImage.BILINEAR)
-                    dct_full = np.array(
-                        PILImage.fromarray(dct_block, mode="F").resize(
-                            (new_w, new_h), PILImage.NEAREST),
-                        dtype=np.float32)
-                    W, H = new_w, new_h
+                pil_src, dct_full, W, H = _maybe_resize(pil_src, dct_block)
             except Exception as _dct_err:
                 _log.warning(
                     "DocTamper: read_jpeg_dct failed (have_dct=False, "
@@ -786,23 +818,48 @@ class DocTamperAdapter:
                     type(_dct_err).__name__, _dct_err,
                 )
                 pil_src = PILImage.open(io.BytesIO(image.original_bytes)).convert("RGB")
-                W, H = pil_src.size
-                if max(H, W) > max_edge:
-                    scale = max_edge / max(H, W)
-                    new_w = max(256, round(W * scale) // 8 * 8)
-                    new_h = max(256, round(H * scale) // 8 * 8)
-                    pil_src = pil_src.resize((new_w, new_h), PILImage.BILINEAR)
-                    W, H = new_w, new_h
+                pil_src, _, W, H = _maybe_resize(pil_src, None)
         else:
+            # PNG (no native compression history / DCT signal). doctamper-v1's
+            # disclosed contract ("png_input_handling", spec.json): synthesize a
+            # TRANSIENT grayscale JPEG@Q95 re-encode purely in memory, and derive
+            # BOTH the RGB tensor and the DCT/quant-table input from that decoded
+            # synthetic buffer — not the original PNG pixels directly — so FPH
+            # (which reads compression-history statistics) sees a distribution
+            # consistent with what it was trained on, instead of an all-zero DCT
+            # map paired with real un-recompressed RGB (architecturally
+            # out-of-distribution for this checkpoint). This is our literal
+            # reading of the disclosed contract text; flagged for confirmation
+            # against his actual wrapper code (see docs/audit's doctamper-v1
+            # integration note) since only the English description was
+            # disclosed, not the wrapper source.
+            #
+            # This synthetic buffer is NEVER persisted or logged and never
+            # replaces image.original_bytes / the stored blob — invariant #2
+            # (§7) is about what's saved/served, not a transient in-memory
+            # tensor built for one forward pass.
             arr = image.normalized
-            pil_src = PILImage.fromarray((arr * 255).astype(np.uint8))
-            W, H = pil_src.size
-            if max(H, W) > max_edge:
-                scale = max_edge / max(H, W)
-                new_w = max(256, round(W * scale) // 8 * 8)
-                new_h = max(256, round(H * scale) // 8 * 8)
-                pil_src = pil_src.resize((new_w, new_h), PILImage.BILINEAR)
-                W, H = new_w, new_h
+            pil_rgb = PILImage.fromarray((arr * 255).astype(np.uint8))
+            gray = pil_rgb.convert("L")
+            buf = io.BytesIO()
+            gray.save(buf, format="JPEG", quality=95)
+            synth_bytes = buf.getvalue()
+            try:
+                from fdp.models._jpegio_subprocess import read_jpeg_dct
+                jpg = read_jpeg_dct(synth_bytes)
+                dct_block = np.clip(np.abs(jpg["coef_arrays"][0]), 0, 20).astype(np.float32)
+                qt_np = np.clip(jpg["quant_tables"][0], 0, 63).astype(np.int64)
+                have_dct = True
+                pil_src = PILImage.open(io.BytesIO(synth_bytes)).convert("RGB")
+                pil_src, dct_full, W, H = _maybe_resize(pil_src, dct_block)
+            except Exception as _dct_err:
+                _log.warning(
+                    "DocTamper: PNG synthetic-DCT re-encode failed (have_dct=False, "
+                    "model will receive zero DCT map — sub_score will be ~0.5). "
+                    "Error: %s: %s",
+                    type(_dct_err).__name__, _dct_err,
+                )
+                pil_src, _, W, H = _maybe_resize(pil_rgb, None)
 
         # ── Build tile grid ─────────────────────────────────────────────────────
         xs = list(range(0, max(1, W - _TILE), _STRIDE)) + [max(0, W - _TILE)]
@@ -838,19 +895,24 @@ class DocTamperAdapter:
                     dct_t = torch.zeros(1, _TILE, _TILE, dtype=torch.long, device=device)
 
                 tile_prob = self._run_tile(handle, rgb_t, dct_t, qtable, device)
-                # tile_prob is _OUT×_OUT (= 256×256); place into accumulator at
-                # the tile's pixel-space coordinates. Crop to the valid image
-                # extent (non-padded region) before max-pooling.
+                # tile_prob is _OUT×_OUT; place into accumulator at the tile's
+                # pixel-space coordinates, weighted by a gaussian window peaked
+                # at the tile center (doctamper-v1's disclosed "tile_blend:
+                # gaussian" contract) — smooths seams between overlapping tiles
+                # instead of the prior hard max-pool.
                 oy0, ox0 = y0, x0
                 oy1 = min(oy0 + _OUT, out_H)
                 ox1 = min(ox0 + _OUT, out_W)
                 ph, pw = oy1 - oy0, ox1 - ox0
-                prob_acc[oy0:oy1, ox0:ox1] = np.maximum(
-                    prob_acc[oy0:oy1, ox0:ox1], tile_prob[:ph, :pw])
-                count_acc[oy0:oy1, ox0:ox1] += 1.0
+                w_tile = _gauss_window[:ph, :pw]
+                prob_acc[oy0:oy1, ox0:ox1] += tile_prob[:ph, :pw] * w_tile
+                count_acc[oy0:oy1, ox0:ox1] += w_tile
 
-        # Normalise accumulator (max-pool already applied; count just for safety)
-        mask = prob_acc  # max-pool over tiles; no averaging needed
+        # Weighted-average normalise (gaussian blend); guard div-by-zero for any
+        # pixel no tile window covered (shouldn't happen given the stride/tile
+        # grid construction, but the image border rounding makes it cheap to guard).
+        mask = np.divide(prob_acc, count_acc, out=np.zeros_like(prob_acc),
+                          where=count_acc > 0)
         return _mask_to_neural_output(mask)
 
 
