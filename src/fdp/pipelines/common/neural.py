@@ -81,7 +81,17 @@ def infer_model(model_name: str, data: bytes, ctx: PipelineContext,
     """Run one logical model on the page's ORIGINAL bytes."""
     model = get_model(model_name)
     image = ImageInput(original_bytes=data, true_format=pipeline)
-    if not model.reads_compression_history:
+    # reads_compression_history is a per-model property, but compression
+    # history only EXISTS when the input actually is a JPEG. DocTamper has
+    # the property set and also runs on PNG: flagging its PNG calls as
+    # compression-history sent raw PNG bytes down the adapter's
+    # read-DCT-from-JPEG-bitstream path (jpegio parse failure → zero DCT map)
+    # and, because normalize() was skipped, left image.normalized unset for
+    # the adapter's PNG synthetic-re-encode branch — which therefore never ran
+    # in production, only under the diagnostic script's hand-built
+    # InferContext (see ROADMAP 2026-07-16 "adjacent finding").
+    compression_history_input = model.reads_compression_history and pipeline == "jpeg"
+    if not compression_history_input:
         # Separate normalized tensor for RGB/size needs; original_bytes is the
         # same object before and after (identity — see image_normalize.py).
         image = normalize(image)
@@ -90,7 +100,7 @@ def infer_model(model_name: str, data: bytes, ctx: PipelineContext,
         model_name=model_name,
         page_index=ctx.page_index,
         pipeline=pipeline,
-        is_compression_history_model=model.reads_compression_history,
+        is_compression_history_model=compression_history_input,
     )
     return _infer_with_timeout(model, image, infer_ctx)
 
