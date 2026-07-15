@@ -343,3 +343,63 @@ behavior it claimed to test. Seeded the fixture and rewrote the assertion to
 check the actual §9.2(b) guarantee (CAT-Net confidence measurably downweighted
 under detected recompression), matching the module-confidence assertion style
 already used by the adjacent screenshot/no-sensor test in the same file.
+
+---
+
+### C2 — interim diffusion-inpainting classifier: trained, real signal on JPEG, near-chance on PNG (2026-07-15)
+
+Per the C2 decision above: trained a lean (~1.1M param) from-scratch CNN
+(`models/c2_net.py`) on B2's classical `inpaint` family
+(`cv2.INPAINT_TELEA`) — the interim proxy explicitly scoped in that decision,
+not real diffusion output. Training data: fit-pool only (87 forged, 347
+authentic — `scripts/train_c2_inpaint_classifier.py`), verified disjoint
+from the locked benchmark via `benchmark_guard.assert_fit_pool_disjoint()`
+(the same governance rule 1 this repo holds the training partner to, applied
+to this checkpoint too). 80/20 stratified train/val split, early-stopped on
+val AUC (patience 8) — **best fit-pool val AUC 0.8148 at epoch 12**.
+
+**Locked-benchmark check** (`scripts/eval_c2_inpaint_classifier.py` —
+lightweight: scores documents with only this classifier, not the full
+6-model pipeline, since a real `--backend mps` pass on CPU would take hours;
+see the script's docstring). This is the classifier's first and only touch
+of the locked benchmark — pure evaluation, no fitting, no model-selection
+decision made from these numbers (that already happened against the
+fit-pool val split above):
+
+| | AUC | n |
+|---|---|---|
+| Overall (jpeg+png pooled) | 0.6412 | 98F/566A |
+| **JPEG** | **0.8772** | 46F/233A |
+| **PNG** | **0.4636** | 52F/333A |
+
+**Honest reading: real, usable signal on JPEG; near-chance on PNG.** The
+classifier does not generalize evenly across formats — plausible mechanism
+(untested): TELEA inpainting leaves a blur/smear inconsistency that JPEG's
+block-grid compression makes more locally detectable, while PNG's lossless
+encoding gives the CNN nothing analogous to lean on, so it may be picking up
+JPEG-specific cues despite training on both formats jointly. Per-stratum
+mean scores (`results_c2_inpaint_classifier.json`) confirm this isn't a
+labeling/eval bug: `inpaint|png|photo` (n=14, mean 0.333) actually scores
+*below* several authentic PNG strata.
+
+**Wired but NOT weighted.** `models/mps.py`'s `C2InpaintAdapter` + registry's
+`SDiFL.mps_capable=True` make this a real inference path on the `mps`
+backend (replacing the stock-SDiFL-shaped stub only for this logical-model
+slot; the 7B-class MLLMs are untouched). `synthesis/weights.yaml` is
+**deliberately left at weight 0 / current defaults** — assigning nonzero
+fusion weight requires the full locked-benchmark A/B on the WHOLE pipeline
+(governance rule 2), which is a separate, much more expensive step (loading
+and running five other real neural nets per document on CPU, since MPS
+itself is unavailable on this machine — macOS < 14) that TODO.md's own Phase
+6 checklist already flags as not yet done for the other five real-weight
+adapters either. Given the JPEG/PNG split above, the honest next step is
+likely a **JPEG-only weight** via `forgery_method`-scoped weighting (mirrors
+how other per-source calibration already works in this repo) rather than a
+single pooled weight that would dilute the real JPEG signal with PNG noise —
+flagged for whoever picks this up, not decided here.
+
+**Known limitation carried forward unchanged from the decision above:**
+trained on classical inpainting, not real diffusion output. The planned
+follow-on (real-diffusion training data from the partner's 4060, shipped as
+a data-only GitHub Release asset) replaces the training corpus without
+touching this script, `c2_net.py`, or the adapter.
