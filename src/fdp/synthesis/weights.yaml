@@ -160,6 +160,17 @@ bands:
 # Forced human review (§10.5) — mandatory, regardless of point estimate.
 forced_review:
   aigc_trigger: 0.50              # SDiFL low trigger → AIForge-Doc collapse zone
+  aigc_trigger_conf: 0.40         # confidence gate for aigc_trigger: the stub
+                                  # SDiFL's sub_score is a content-hash-seeded
+                                  # placeholder in [0.30, 0.85] with confidence
+                                  # capped at 0.35 (models/stub.py _CONF_HI) — against
+                                  # a 0.50 trigger that fires on ~64% of ALL documents
+                                  # regardless of content (uniform-draw math: (0.85-0.50)
+                                  # /(0.85-0.30) = 0.636, matching the measured 60-63.5%
+                                  # forced-review rate). Only trust the collapse-zone
+                                  # routing when confidence is also >= 0.40 (above the
+                                  # stub's ceiling) — mirrors text_tamper_trigger_conf's
+                                  # existing stub-vs-real distinction for DocTamper.
   low_confidence_threshold: 0.28  # weighted aggregate confidence below this
                                   # (lowered from 0.40: classical modules like ADQ/BAG
                                   # have inherent conf≈0.2–0.5; aggregate naturally

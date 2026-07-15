@@ -784,9 +784,10 @@ def test_trufor_returns_pixel_mask_result(tampered_jpeg, ctx):
 # ---------------------------------------------------------------------------
 
 def test_mllm_rationale_returns_tuple_and_sdifl_float(tampered_jpeg, ctx):
-    result, sdifl_score = _mllm_rationale.run(tampered_jpeg, ctx)
+    result, sdifl_score, sdifl_confidence = _mllm_rationale.run(tampered_jpeg, ctx)
     assert isinstance(sdifl_score, float)
     assert 0.0 <= sdifl_score <= 1.0
+    assert sdifl_confidence is not None and 0.0 <= sdifl_confidence <= 1.0
     assert result.module == "jpeg.mllm_rationale"
     assert result.evidence.tag == "MASK_RATIONALE"
     assert result.evidence.rationale  # non-empty written explanation
@@ -794,7 +795,7 @@ def test_mllm_rationale_returns_tuple_and_sdifl_float(tampered_jpeg, ctx):
 
 def test_mllm_rationale_method_is_valid_frozen_name(tampered_jpeg, ctx):
     # Stub seeding determines whether SDiFL crosses the trigger; either path is valid.
-    result, _ = _mllm_rationale.run(tampered_jpeg, ctx)
+    result, _, _ = _mllm_rationale.run(tampered_jpeg, ctx)
     valid = {ForgeryMethod.AI_INPAINTING, ForgeryMethod.EXPLAINABLE_DETECTION}
     assert result.forgery_method in valid
     assert result.forgery_method in ALL_FORGERY_METHODS
@@ -829,7 +830,7 @@ def test_catnet_confidence_downscaled_on_laundered_jpeg(ctx):
 def test_trufor_confidence_unaffected_by_laundering(laundered_jpeg, ctx):
     # On a laundered JPEG, CAT-Net gets scale 0.4 applied; TruFor does not.
     # CAT-Net confidence ∈ [0.22, 0.38]; TruFor ∈ [0.55, 0.95] — ranges never overlap.
-    results, _ = run_jpeg_neural(laundered_jpeg, ctx)
+    results, _, _ = run_jpeg_neural(laundered_jpeg, ctx)
     catnet_r = next(r for r in results if r.module == "jpeg.catnet")
     trufor_r = next(r for r in results if r.module == "jpeg.trufor")
     assert catnet_r.confidence < trufor_r.confidence
@@ -852,13 +853,14 @@ def test_run_jpeg_cpu_returns_deterministic_modules(tampered_jpeg, ctx):
 
 
 def test_run_jpeg_neural_returns_five_results_and_float(tampered_jpeg, ctx):
-    results, sdifl = run_jpeg_neural(tampered_jpeg, ctx)
+    results, sdifl, sdifl_confidence = run_jpeg_neural(tampered_jpeg, ctx)
     assert len(results) == 5
     assert {r.module for r in results} == {
         "jpeg.catnet", "jpeg.doctamper", "jpeg.mantranet",
         "jpeg.trufor", "jpeg.mllm_rationale",
     }
     assert sdifl is None or isinstance(sdifl, float)
+    assert sdifl_confidence is None or isinstance(sdifl_confidence, float)
 
 
 def test_run_jpeg_cpu_isolates_module_error(ctx, monkeypatch):
@@ -875,7 +877,7 @@ def test_run_jpeg_cpu_isolates_module_error(ctx, monkeypatch):
 def test_run_jpeg_neural_isolates_module_error(ctx, monkeypatch):
     # Invariant #7: a crashed CAT-Net must not lose the other four neural results.
     monkeypatch.setattr(_catnet, "run", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sim")))
-    results, _ = run_jpeg_neural(build_clean_jpeg(), ctx)
+    results, _, _ = run_jpeg_neural(build_clean_jpeg(), ctx)
     assert len(results) == 5
     catnet_r = next(r for r in results if r.module == "jpeg.catnet")
     others = [r for r in results if r.module != "jpeg.catnet"]

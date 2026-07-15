@@ -112,11 +112,14 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
     return results
 
 
-def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float]:
+def run_png_neural(
+    data: bytes, ctx: PipelineContext
+) -> tuple[list[ModuleResult], float, float | None]:
     """Neural half of the PNG pipeline (gpu queue, §7 adapter).
 
-    Returns (module results, raw SDiFL diffusion signal for synthesis).
-    Invariant #7 throughout: a failed model becomes an errored ModuleResult.
+    Returns (module results, raw SDiFL diffusion signal, SDiFL confidence) for
+    synthesis. Invariant #7 throughout: a failed model becomes an errored
+    ModuleResult.
     """
     results: list[ModuleResult] = []
     # §9.3 guard: no sensor → PRNU/CFA marked confidence≈0 (N/A), not skipped —
@@ -150,9 +153,11 @@ def run_png_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult
     # UNAVAILABLE on this backend (e.g. mps — does not fit 16 GB), so synthesis
     # knows the diffusion detector never ran and must not read its absence as clean.
     aigc_signal: float | None = 0.0
+    aigc_confidence: float | None = 0.0
     try:
         out = infer_model("SDiFL", data, ctx, "png")
         aigc_signal = None if out.unavailable else out.sub_score
+        aigc_confidence = None if out.unavailable else out.confidence
     except Exception:
         pass
-    return results, aigc_signal
+    return results, aigc_signal, aigc_confidence

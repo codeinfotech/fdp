@@ -321,7 +321,7 @@ def test_hung_model_marks_module_errored_pipeline_continues(monkeypatch):
 
     monkeypatch.setattr(neural, "get_model", hang_catnet_only)
     ctx = PipelineContext(job_id="hang2", page_index=0, source_kind="native_image")
-    results, _ = run_jpeg_neural(_unique_jpeg("hang pipeline probe"), ctx)
+    results, _, _ = run_jpeg_neural(_unique_jpeg("hang pipeline probe"), ctx)
 
     by_module = {r.module: r for r in results}
     assert "TimeoutError" in (by_module["jpeg.catnet"].error or "")

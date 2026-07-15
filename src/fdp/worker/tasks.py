@@ -312,13 +312,16 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
     # Neural detectors via the §7 adapter — this task already runs on the gpu
     # queue (§2 split), so warm in-process inference is the right place.
     neural_runner = run_jpeg_neural if pipeline == "jpeg" else run_png_neural
-    neural_results, aigc_signal = neural_runner(data, ctx)
+    neural_results, aigc_signal, aigc_confidence = neural_runner(data, ctx)
     _persist_results(job_id, pipeline, neural_results)
     # SDiFL region signal for the synthesis-time fully-synthetic decision
     # (§10.2 / §13: signal collected here, decision made at synthesis). Always
     # record the entry — signal=None / available=False means SDiFL was
     # UNAVAILABLE on this backend (e.g. mps), which synthesis must surface
     # rather than letting the absence read as a clean document.
+    # confidence: SDiFL's own confidence (§10.5 aigc_trigger_conf gate) — under
+    # the stub backend this is capped at 0.35, letting synthesis tell a stub
+    # placeholder apart from a real model's detection at the same score range.
     # no_sensor_class (screenshot / born-digital: no camera sensor) is the
     # runtime signal the §10.5 inpainting-coverage policy keys on — recorded
     # here (format-agnostic flat-block heuristic) so synthesis need not re-read
@@ -333,6 +336,7 @@ def _run_image_page(pipeline: str, job_id: str, entry: dict) -> None:
         "page_index": entry["page_index"],
         "pipeline": pipeline,
         "signal": aigc_signal,
+        "confidence": aigc_confidence,
         "available": aigc_signal is not None,
         "no_sensor_class": is_no_sensor_class(data),
         "source_class": source_class_for(data, pipeline),

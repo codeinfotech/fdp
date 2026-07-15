@@ -152,12 +152,15 @@ def _laundering_confidence_scale(data: bytes) -> float:
     return 0.4  # laundered territory — fusion will lean on Noiseprint++
 
 
-def run_jpeg_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResult], float]:
+def run_jpeg_neural(
+    data: bytes, ctx: PipelineContext
+) -> tuple[list[ModuleResult], float, float | None]:
     """Neural half of the JPEG pipeline (gpu queue, §7 adapter).
 
-    Returns (module results, raw SDiFL diffusion signal for the synthesis-time
-    fully-synthetic decision). mllm_rationale.run() never raises — SDiFL and
-    ForgerySleuth failures are isolated there (see mllm_rationale.py).
+    Returns (module results, raw SDiFL diffusion signal, SDiFL confidence) for
+    the synthesis-time fully-synthetic / forced-review decisions.
+    mllm_rationale.run() never raises — SDiFL and ForgerySleuth failures are
+    isolated there (see mllm_rationale.py).
     Invariant #7 throughout: a failed model becomes an errored ModuleResult.
     """
     results: list[ModuleResult] = []
@@ -184,6 +187,6 @@ def run_jpeg_neural(data: bytes, ctx: PipelineContext) -> tuple[list[ModuleResul
         except Exception as exc:
             results.append(errored_neural(module, method, "PIXEL_MASK", "jpeg", ctx, exc))
 
-    mllm_result, aigc_signal = mllm_rationale.run(data, ctx)
+    mllm_result, aigc_signal, aigc_confidence = mllm_rationale.run(data, ctx)
     results.append(mllm_result)
-    return results, aigc_signal
+    return results, aigc_signal, aigc_confidence

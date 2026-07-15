@@ -39,6 +39,17 @@ class Bands(BaseModel):
 
 class ForcedReview(BaseModel):
     aigc_trigger: float = 0.50
+    aigc_trigger_conf: float = 0.40    # confidence gate for aigc_trigger — the
+                                        # stub SDiFL's sub_score is a content-hash-
+                                        # seeded placeholder in [0.30, 0.85] with
+                                        # confidence capped at 0.35 (models/stub.py);
+                                        # against a 0.50 trigger that fires on ~64%
+                                        # of documents regardless of content. Only
+                                        # trust the AIForge-Doc collapse-zone routing
+                                        # when confidence is also >= 0.40 (above the
+                                        # stub's ceiling), matching the same
+                                        # stub-vs-real distinction text_tamper_trigger_conf
+                                        # already makes for DocTamper.
     low_confidence_threshold: float = 0.28
     text_tamper_trigger: float = 0.85    # DocTamper/DTD high fire → route to human (§10.5)
     text_tamper_trigger_conf: float = 0.85  # confidence gate for high-fire trigger —

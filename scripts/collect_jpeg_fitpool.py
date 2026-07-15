@@ -60,7 +60,7 @@ def main() -> int:
         except Exception as exc:  # pragma: no cover — isolate, keep going
             print(f"  cpu fail {e['path']}: {type(exc).__name__}: {exc}", file=sys.stderr)
         try:
-            neural, _ = run_jpeg_neural(data, ctx)
+            neural, _, _ = run_jpeg_neural(data, ctx)
             mods.extend(neural)
         except Exception as exc:  # pragma: no cover
             print(f"  neural fail {e['path']}: {type(exc).__name__}: {exc}", file=sys.stderr)

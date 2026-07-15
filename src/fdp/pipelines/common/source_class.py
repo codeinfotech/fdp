@@ -23,14 +23,21 @@ it into aigc_signals) so there is no train/serve skew:
       scan-heavy (→ sensor), so pooling one curve across both inverts the AUC
       (docs/audit/PNG_BELOW_CHANCE_DIAGNOSIS.md).
 
-  * JPEG → "jpeg_editor" | "jpeg_camera"
-      the luma quantization-table encoder class (qtable_fingerprints.classify_source
-      via build_compression_context): non-standard (image-editor) tables vs
-      standard libjpeg/IJG (camera/scanner/standard encoder). This is the axis
-      the jpeg_ghost case turns on — ghost fires on benign standard-encoder
-      re-saves (more common among the camera-class authentics than the
-      forgeries), so "ghost fires → authentic" is a per-source relationship a
-      global non-negative head cannot express (docs/audit/ROADMAP.md B3/B7).
+  * JPEG → "jpeg_photo" | "jpeg_scan"
+      radial-vignetting classification (pipelines.common.photo_scan_source):
+      a camera photo has real lens vignetting (dark corners); a scan or
+      born-digital render has uniform illumination. This REPLACES the earlier
+      qtable-encoder-class axis ("jpeg_editor"/"jpeg_camera" via
+      qtable_fingerprints.classify_source), which had ZERO variance on this
+      corpus (677/677 fit-pool JPEGs are "standard_ijg" — confirmed twice, see
+      docs/audit/B3_SOURCE_AWARE_CALIBRATION.md and
+      docs/audit/ELA_HAIRTRIGGER_SOURCE_DIAGNOSTIC.md) and so could never
+      unblock B7's parked jpeg_ghost/jpeg.bag curves. The vignetting axis is
+      the one that actually has runtime variance and reproduces the photo/scan
+      split B7 needs: ghost fires on benign standard-encoder re-saves, which
+      are photo-class-correlated, so "ghost fires → authentic" is a per-source
+      relationship a global non-negative head cannot express
+      (docs/audit/ROADMAP.md B3/B7, docs/audit/PHOTO_SCAN_CLASSIFIER_FINDINGS.md).
 
   * anything else / undecodable → None → the lookup falls back to the global
     per-module curve (byte-identical to pre-B3 behaviour).
@@ -56,15 +63,15 @@ def source_class_for(data: bytes, pipeline_or_format: str | None) -> str | None:
             return None
     if "jpeg" in fmt or "jpg" in fmt:
         try:
-            from fdp.pipelines.common.compression_context import (
-                build_compression_context,
+            from fdp.pipelines.common.photo_scan_source import (
+                classify_photo_or_scan,
             )
-            ctx = build_compression_context(data, "jpeg")
-            if ctx.source_class == "non_standard":
-                return "jpeg_editor"
-            if ctx.source_class == "standard_ijg":
-                return "jpeg_camera"
-            return None  # qtable unreadable → global-curve fallback
+            cls = classify_photo_or_scan(data)
+            if cls == "photo":
+                return "jpeg_photo"
+            if cls == "scan":
+                return "jpeg_scan"
+            return None  # indeterminate (too small / undecodable) → global fallback
         except Exception:
             return None
     return None

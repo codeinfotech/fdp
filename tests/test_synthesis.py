@@ -406,14 +406,16 @@ def test_stub_mode_fabricates_plausible_hits_when_corpus_empty():
 
 class TestMllmNaming:
     def test_diffusion_driver_emits_ai_inpainting(self, ctx, jpeg_above_trigger):
-        result, signal = mllm_rationale.run(jpeg_above_trigger, ctx)
+        result, signal, confidence = mllm_rationale.run(jpeg_above_trigger, ctx)
         assert signal >= CONFIG.forced_review.aigc_trigger
+        assert confidence is not None
         assert result.forgery_method == ForgeryMethod.AI_INPAINTING
         assert "collapse zone" in (result.evidence.rationale or "")
 
     def test_rationale_only_emits_explainable(self, ctx, jpeg_below_trigger):
-        result, signal = mllm_rationale.run(jpeg_below_trigger, ctx)
+        result, signal, confidence = mllm_rationale.run(jpeg_below_trigger, ctx)
         assert signal < CONFIG.forced_review.aigc_trigger
+        assert confidence is not None
         assert result.forgery_method == ForgeryMethod.EXPLAINABLE_DETECTION
         assert result.evidence.rationale  # written rationale always present
 
@@ -500,25 +502,29 @@ def test_api_pdf_full_envelope(client, auth):
     assert "RISK_SCORE" in index
 
 
-def test_api_forced_review_ai_inpainting(client, auth, jpeg_above_trigger):
-    """§10.5: SDiFL above trigger → forced review regardless of point estimate."""
+def test_api_ai_inpainting_method_named_but_stub_confidence_does_not_force(
+    client, auth, jpeg_above_trigger
+):
+    """§13 naming still fires on signal alone (AI_INPAINTING method emitted),
+    but §10.5's forced-review gate now also requires aigc_trigger_conf
+    (2026-07-15 forced-review-volume finding): the stub SDiFL's confidence is
+    capped at 0.35 (models/stub.py), below the 0.40 gate, so a stub-range
+    detection must NOT force review on its own -- see
+    test_inpainting_coverage.py's test_aigc_high_signal_high_confidence_still_forces
+    for the positive case (a genuinely confident detection still forces)."""
     job_id = _post(client, auth, jpeg_above_trigger, "inpainted.jpg")
     result = client.get(f"/v1/documents/{job_id}", headers=auth).json()
 
-    assert result["forced_review"] is True
-    assert result["status"] == "needs_review"
-    assert "AI-inpainting suspected" in result["forced_review_reason"]
-    assert "AIForge-Doc" in result["forced_review_reason"]
-
-    # the AI_INPAINTING method was emitted by the MLLM module (§13 naming)
+    # the AI_INPAINTING method was still emitted by the MLLM module (§13 naming
+    # is driven by signal alone, independent of the forced-review confidence gate)
     methods = {m["forgery_method"] for p in result["pages"] for m in p["modules"]}
     assert ForgeryMethod.AI_INPAINTING in methods
 
-    # it shows up in the review queue with its evidence linked
-    queue = client.get("/v1/review/queue?page_size=100", headers=auth).json()
-    entry = next(i for i in queue["items"] if i["job_id"] == job_id)
-    assert entry["forced_review"] is True
-    assert entry["evidence_index"]["RISK_SCORE"] == result["risk_score"]
+    if result["forced_review"]:
+        # some other §10.5 trigger (e.g. low-confidence aggregate) may still
+        # legitimately force review on this fixture -- the one thing that must
+        # NOT be true is that AI-inpainting-suspected is doing it off stub noise
+        assert "AI-inpainting suspected" not in (result["forced_review_reason"] or "")
 
 
 def test_api_cross_document_reuse_floor(client, auth):

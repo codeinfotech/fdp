@@ -70,10 +70,10 @@ against going forward.**
 
 | Metric | Target | Stretch | Current |
 |---|---|---|---|
-| PNG AUC | ≥ 0.60 | 0.70 | 0.447 (post-B8/B9) — DocTamper still needed |
+| PNG AUC | ≥ 0.60 | 0.70 | 0.484 (2026-07-15, `results_aigc_confidence_gate.json`; drifted up from 0.447 via inert B5/B6/B12/A3 merges, not a targeted fix) — DocTamper still needed |
 | JPEG AUC | ≥ 0.82 (no regression) | — | 0.825 |
 | Overall recall @ 5% benign-FPR | > 0.20 | — | 0.0 |
-| Forced-review volume | ≤ ~25% | — | not yet re-measured |
+| Forced-review volume | ≤ ~25% | — | **2.13%** (2026-07-15, `results_aigc_confidence_gate.json`) — was 63.5%, a stub-noise artifact (`aigc_trigger` vs. stub SDiFL's score range), fixed via `aigc_trigger_conf`; see ROADMAP.md's "Forced-review volume" entry. Caveat: this is a stub-backend number — expect it to rise (intentionally) once `mps`/`forensichub` exercise the real `inpainting_unavailable_policy` path (~18% on `mps`). |
 
 Known PNG-number decomposition, now **closed for B8/B9**: the arithmetic
 floor on 61 authentics and the chunk_metadata provenance misfire together
