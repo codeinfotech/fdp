@@ -198,13 +198,14 @@ class TestRegistry:
 # run in the default torch-free suite. Actual inference is verified host-native.
 # ---------------------------------------------------------------------------
 
-# The 5 light CNN/ViT detectors run for real on mps. SDiFL (SD3-based, ~10 GB)
-# and the 3 7B-class MLLMs do not fit a 16 GB M1 budget → served by the stub.
+# The 5 light CNN/ViT detectors + SDiFL (ROADMAP C2, 2026-07-15: the C2
+# interim classifier — an FDP-trained lean CNN, NOT the stock SD3-based
+# SDiFL — now occupies this logical-model slot on mps) run for real. The 3
+# 7B-class MLLMs do not fit a 16 GB M1 budget → served by the stub.
 _MPS_LIGHT = {"CAT-Net", "TruFor/Noiseprint++", "ManTraNet",
-              "IML-ViT", "DocTamper/DTD"}
+              "IML-ViT", "DocTamper/DTD", "SDiFL"}
 _MPS_MLLM = {"ForgerySleuth", "FakeShield", "TextSleuth"}
-_MPS_STUB_HEAVY = {"SDiFL"}  # real model exists but too large for mps → stub
-_MPS_STUB_SERVED = _MPS_MLLM | _MPS_STUB_HEAVY
+_MPS_STUB_SERVED = _MPS_MLLM
 
 
 class TestMpsBackendRouting:

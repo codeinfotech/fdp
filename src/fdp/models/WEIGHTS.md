@@ -88,9 +88,12 @@ no-op, so the flag is harmless.
 ## Apple Silicon (M1/M2/M3) — `FDP_MODEL_BACKEND=mps`
 
 A lean direct-PyTorch backend (`src/fdp/models/mps.py`) runs **five real
-CNN/ViT detectors** on Apple Silicon. SDiFL (SD3-based, ~10 GB) and the three
-7B-class MLLM rationale models (ForgerySleuth, FakeShield, TextSleuth) do not
-fit a 16 GB unified-memory budget — the registry serves them via the stub.
+CNN/ViT detectors plus the C2 interim inpainting classifier** (ROADMAP C2,
+2026-07-15 — an FDP-trained lean CNN in the SDiFL logical-model slot, NOT the
+stock SD3-based SDiFL, which still does not fit 16 GB — see below) on Apple
+Silicon. The three 7B-class MLLM rationale models (ForgerySleuth, FakeShield,
+TextSleuth) do not fit a 16 GB unified-memory budget — the registry serves
+them via the stub.
 
 **MPS availability note:** torch 2.2.2 reports `MPS available: True` on macOS
 13.6.7 (Ventura). The GPU path works. Older docs saying "macOS 14 required" were
@@ -243,10 +246,40 @@ Override clone path: `export FDP_DOCTAMPER_REPO=/path/to/DocTamper`
 
 ---
 
-#### SDiFL (`sdifl`) — not supported on 16 GB M1
-SDiFL is built on Stable Diffusion V3 (~2.5 B parameters, ~10 GB at fp16).
-It does not fit a 16 GB unified-memory budget. `mps_capable=False` in the
-registry; the stub is served automatically.
+#### SDiFL (`sdifl`) — served by the C2 interim classifier, not the stock model
+The stock SDiFL is built on Stable Diffusion V3 (~2.5 B parameters, ~10 GB at
+fp16) and still does **not** fit a 16 GB unified-memory budget — it is never
+run in this environment, full stop.
+
+What runs instead, in this logical-model slot, is **the C2 interim
+diffusion-inpainting classifier** (ROADMAP C2, `docs/audit/ROADMAP.md`'s
+"Forced-review volume" entry / C2 decision note) — a small (~1.1M param)
+FDP-trained CNN (`models/c2_net.py`), not a third-party checkpoint, so there
+is nothing to download here. Train it:
+
+```bash
+.venv/bin/python scripts/train_c2_inpaint_classifier.py
+# writes src/fdp/models/weights/c2_inpaint/checkpoint.pth + a .spec.json sidecar
+```
+
+**Known limitation:** trained on B2's classical `cv2.INPAINT_TELEA` inpaint
+family, not real diffusion output (Photoshop Generative Fill / Gemini /
+Stable Diffusion) — an interim proxy per the C2 decision, not the final
+signal. A follow-on real-diffusion training-data request to the training
+partner (generated on their unconstrained 4060, shipped as a GitHub Release
+asset, never a diffusion model hosted on the M1) is the planned path to
+close this gap; re-run the training script unchanged once that data lands.
+
+Evaluate against the locked benchmark (lightweight — scores documents with
+only this classifier, not the full 6-model pipeline, since a full
+`--backend mps` pass on CPU would take hours; see the script's docstring):
+
+```bash
+.venv/bin/python scripts/eval_c2_inpaint_classifier.py
+```
+
+`mps_capable=True` in the registry as of 2026-07-15 (was `False` — that flag
+now describes this classifier's capability, not the stock SDiFL's).
 
 ---
 
@@ -270,13 +303,15 @@ for name in ["ManTraNet", "TruFor/Noiseprint++", "IML-ViT", "DocTamper/DTD", "CA
 EOF
 ```
 
-Expected output (with all weights in place — all five verified on MPS):
+Expected output (with all weights in place — all five verified on MPS, plus
+the C2 interim classifier trained per its section above):
 ```
   OK  ManTraNet          device=mps
   OK  TruFor/Noiseprint++ device=mps
   OK  IML-ViT             device=mps
   OK  DocTamper/DTD       device=mps
   OK  CAT-Net             device=mps
+  OK  SDiFL               device=mps   (C2 interim classifier, not stock SDiFL)
 ```
 (A model whose weights are still absent prints `--` and the job continues.)
 
