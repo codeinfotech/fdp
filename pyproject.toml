@@ -80,6 +80,21 @@ mps = [
     # Config reader required by the vendored CAT-Net sources under
     # models/weights/catnet/ (pure-python, MIT).
     "yacs>=0.1.8",
+    # DocTamper/DTD's decoder is built on SMP; mps.py's DocTamperAdapter.load()
+    # monkey-patches Conv2dReLU to bridge the SMP 0.2.1 API the checkpoint was
+    # trained against, so any modern SMP release works. Never previously
+    # declared here -- the real-weights DocTamper path had not been exercised
+    # end-to-end before (see doctamper-v1 integration, docs/audit/ROADMAP.md).
+    "segmentation-models-pytorch>=0.3",
+    # dtd.py imports lmdb unconditionally at module scope even though DocTamper's
+    # inference path (seg_dtd) never touches it -- only its training dataloader
+    # (cvtlmdb.py/dataloader.py) does. Needed just to import the module.
+    "lmdb>=1.2.1",
+    # dtd.py itself imports albumentations at module scope (training augmentation
+    # pipeline); fph.py's FPH (the Frequency Perception Head, part of inference)
+    # imports efficientnet_pytorch. Both needed just to import dtd.py/fph.py.
+    "albumentations>=1.3.0",
+    "efficientnet-pytorch>=0.7.1",
 ]
 # PDF page rasterization for the review UI (display-only — no forensic analysis).
 # `pip install -e '.[viewer]'` or just `pip install pymupdf`.

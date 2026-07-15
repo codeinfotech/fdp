@@ -1,0 +1,597 @@
+{
+  "checkpoint": "doctamper_v1_best.pth",
+  "n_per_class": 20,
+  "stratum": "text_edit vs authentic (doctamper-v1's own validated family)",
+  "results": [
+    {
+      "format": "jpeg",
+      "n_forged": 20,
+      "n_authentic": 20,
+      "n_errors": 0,
+      "errors": [],
+      "auc": 0.0775,
+      "tpr_at_fpr10": 0.0,
+      "mean_score_forged": 9.689487762898353e-06,
+      "mean_score_authentic": 0.20280915824938575,
+      "mean_confidence": 0.1002678592038869,
+      "latency_p50_s": 1.644036054611206,
+      "per_doc": [
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00465.jpg",
+          "label": 1,
+          "score": 9.977390618587378e-06,
+          "confidence": 9.653918425556185e-06,
+          "latency_s": 1.632491111755371
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00757.jpg",
+          "label": 1,
+          "score": 9.300430065195542e-06,
+          "confidence": 8.97173495673087e-06,
+          "latency_s": 1.62385892868042
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01727.jpg",
+          "label": 1,
+          "score": 1.1536354577401653e-05,
+          "confidence": 1.1193202169579308e-05,
+          "latency_s": 1.6177239418029785
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00727.jpg",
+          "label": 1,
+          "score": 4.419532615429489e-06,
+          "confidence": 4.125049201775255e-06,
+          "latency_s": 1.5953152179718018
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00149.jpg",
+          "label": 1,
+          "score": 4.942210125591373e-06,
+          "confidence": 4.625289136583888e-06,
+          "latency_s": 1.610395908355713
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00501.jpg",
+          "label": 1,
+          "score": 4.3238992475380655e-06,
+          "confidence": 4.010270686194417e-06,
+          "latency_s": 1.601140022277832
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01410.jpg",
+          "label": 1,
+          "score": 1.0439552170282695e-05,
+          "confidence": 1.0087846135320433e-05,
+          "latency_s": 1.6167171001434326
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01108.jpg",
+          "label": 1,
+          "score": 4.561875812214566e-06,
+          "confidence": 4.233162059108508e-06,
+          "latency_s": 1.617110013961792
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01006.jpg",
+          "label": 1,
+          "score": 5.6036162277450785e-05,
+          "confidence": 5.513345513463719e-05,
+          "latency_s": 1.611461877822876
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00958.jpg",
+          "label": 1,
+          "score": 4.969126621290343e-06,
+          "confidence": 4.603009642778488e-06,
+          "latency_s": 1.6200499534606934
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00126.jpg",
+          "label": 1,
+          "score": 1.112807967729168e-05,
+          "confidence": 1.0779891169931943e-05,
+          "latency_s": 1.671872854232788
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00992.jpg",
+          "label": 1,
+          "score": 5.693664661521325e-06,
+          "confidence": 5.322535400864581e-06,
+          "latency_s": 1.9006471633911133
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01848.jpg",
+          "label": 1,
+          "score": 3.6791582260775613e-06,
+          "confidence": 3.388684376659512e-06,
+          "latency_s": 1.9227697849273682
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00552.jpg",
+          "label": 1,
+          "score": 1.1460132554930169e-05,
+          "confidence": 1.1081291262371451e-05,
+          "latency_s": 1.6631929874420166
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00786.jpg",
+          "label": 1,
+          "score": 4.022992925456492e-06,
+          "confidence": 3.734327322035824e-06,
+          "latency_s": 1.644036054611206
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01088.jpg",
+          "label": 1,
+          "score": 5.585228336713044e-06,
+          "confidence": 5.204878362974341e-06,
+          "latency_s": 1.6519238948822021
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00372.jpg",
+          "label": 1,
+          "score": 5.141307156009134e-06,
+          "confidence": 4.8263999019582116e-06,
+          "latency_s": 1.736692190170288
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01373.jpg",
+          "label": 1,
+          "score": 8.806312507658731e-06,
+          "confidence": 8.427096929608524e-06,
+          "latency_s": 1.9912669658660889
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/00490.jpg",
+          "label": 1,
+          "score": 5.213001713855192e-06,
+          "confidence": 4.840284134388639e-06,
+          "latency_s": 1.6624939441680908
+        },
+        {
+          "path": "doctamper_extracted/DocTamper FCD/images/01291.jpg",
+          "label": 1,
+          "score": 1.2553343367471825e-05,
+          "confidence": 1.2122654652557685e-05,
+          "latency_s": 1.6612930297851562
+        },
+        {
+          "path": "benign_set/0075__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.0058435723185539246,
+          "confidence": 0.005842401121071816,
+          "latency_s": 1.6292409896850586
+        },
+        {
+          "path": "benign_set/0040__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 6.142363417893648e-05,
+          "confidence": 6.11940388637322e-05,
+          "latency_s": 1.61458420753479
+        },
+        {
+          "path": "benign_set/0080__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.0001754246186465025,
+          "confidence": 0.00017338002180622425,
+          "latency_s": 1.6169588565826416
+        },
+        {
+          "path": "benign_set/0091__resave_q75_q85.jpg",
+          "label": 0,
+          "score": 2.2580443328479305e-05,
+          "confidence": 2.228922932090427e-05,
+          "latency_s": 1.6069459915161133
+        },
+        {
+          "path": "benign_set/0024__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.0008036852814257145,
+          "confidence": 0.0008030229278119805,
+          "latency_s": 1.642758846282959
+        },
+        {
+          "path": "benign_set/0037__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.0008023739792406559,
+          "confidence": 0.0008019536901429092,
+          "latency_s": 1.6853580474853516
+        },
+        {
+          "path": "cord_images/0091.jpg",
+          "label": 0,
+          "score": 1.0,
+          "confidence": 0.9770749807357788,
+          "latency_s": 1.6382489204406738
+        },
+        {
+          "path": "benign_set/0091__resave_q90.jpg",
+          "label": 0,
+          "score": 1.0,
+          "confidence": 0.977282302454114,
+          "latency_s": 1.617537021636963
+        },
+        {
+          "path": "benign_set/0011__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.00016392685938626528,
+          "confidence": 0.00016334912169213567,
+          "latency_s": 1.6461529731750488
+        },
+        {
+          "path": "benign_set/0086__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.0002428591687930748,
+          "confidence": 0.0002417382836483739,
+          "latency_s": 1.6406469345092773
+        },
+        {
+          "path": "benign_set/0071__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.017115872353315353,
+          "confidence": 0.017114900954879886,
+          "latency_s": 1.6301047801971436
+        },
+        {
+          "path": "benign_set/0010__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.0013810551026836038,
+          "confidence": 0.001380255358355953,
+          "latency_s": 1.6543769836425781
+        },
+        {
+          "path": "benign_set/0018__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 6.974714051466435e-05,
+          "confidence": 6.915328367540496e-05,
+          "latency_s": 1.6355211734771729
+        },
+        {
+          "path": "benign_set/0092__mobile_downscale_q70.jpg",
+          "label": 0,
+          "score": 0.0010271929204463959,
+          "confidence": 0.0010262848850857154,
+          "latency_s": 1.6457159519195557
+        },
+        {
+          "path": "benign_set/0040__resave_q90.jpg",
+          "label": 0,
+          "score": 0.999849796295166,
+          "confidence": 0.9998490916281071,
+          "latency_s": 3.1428840160369873
+        },
+        {
+          "path": "benign_set/0034__photo_capture_q80.jpg",
+          "label": 0,
+          "score": 0.028605705127120018,
+          "confidence": 0.028605346406351373,
+          "latency_s": 3.0807769298553467
+        },
+        {
+          "path": "benign_set/0040__photo_capture_q80.jpg",
+          "label": 0,
+          "score": 5.993044851493323e-06,
+          "confidence": 5.897052261616409e-06,
+          "latency_s": 3.1204159259796143
+        },
+        {
+          "path": "benign_set/0034__resave_q90.jpg",
+          "label": 0,
+          "score": 0.9999881386756897,
+          "confidence": 0.9999869556835392,
+          "latency_s": 3.099382162094116
+        },
+        {
+          "path": "benign_set/0075__resave_q75_q85.jpg",
+          "label": 0,
+          "score": 1.684823246250744e-06,
+          "confidence": 1.5667832258259295e-06,
+          "latency_s": 3.112942934036255
+        },
+        {
+          "path": "benign_set/0080__resave_q75_q85.jpg",
+          "label": 0,
+          "score": 2.213320112787187e-05,
+          "confidence": 2.1939514681434957e-05,
+          "latency_s": 3.1173810958862305
+        }
+      ]
+    },
+    {
+      "format": "png",
+      "n_forged": 20,
+      "n_authentic": 20,
+      "n_errors": 0,
+      "errors": [],
+      "auc": 0.585,
+      "tpr_at_fpr10": 0.05,
+      "mean_score_forged": 0.16619586627930402,
+      "mean_score_authentic": 0.15009313086047768,
+      "mean_confidence": 0.15814436497502324,
+      "latency_p50_s": 8.888844013214111,
+      "per_doc": [
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0027_born_digital_png.png",
+          "label": 1,
+          "score": 0.01862436532974243,
+          "confidence": 0.018624268573148584,
+          "latency_s": 9.16504979133606
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0023_born_digital_png.png",
+          "label": 1,
+          "score": 0.23138274252414703,
+          "confidence": 0.23138262123953268,
+          "latency_s": 9.107198238372803
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0072_born_digital_png.png",
+          "label": 1,
+          "score": 0.23001806437969208,
+          "confidence": 0.23001791563147833,
+          "latency_s": 8.992440223693848
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0046_born_digital_png.png",
+          "label": 1,
+          "score": 0.11016054451465607,
+          "confidence": 0.11016042145288907,
+          "latency_s": 8.93225908279419
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0071_born_digital_png.png",
+          "label": 1,
+          "score": 0.23334187269210815,
+          "confidence": 0.2333417498763879,
+          "latency_s": 8.925848007202148
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0078_born_digital_png.png",
+          "label": 1,
+          "score": 0.06153843179345131,
+          "confidence": 0.06153829959460211,
+          "latency_s": 8.890353918075562
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0057_born_digital_png.png",
+          "label": 1,
+          "score": 0.0657525584101677,
+          "confidence": 0.06575243646909712,
+          "latency_s": 8.889387845993042
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0065_born_digital_png.png",
+          "label": 1,
+          "score": 0.14429274201393127,
+          "confidence": 0.14429261217038913,
+          "latency_s": 8.888844013214111
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0064_born_digital_png.png",
+          "label": 1,
+          "score": 0.08392030000686646,
+          "confidence": 0.08392018939244394,
+          "latency_s": 8.889774084091187
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0070_born_digital_png.png",
+          "label": 1,
+          "score": 0.34544241428375244,
+          "confidence": 0.34544226113332854,
+          "latency_s": 8.797054052352905
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0014_born_digital_png.png",
+          "label": 1,
+          "score": 0.07223240286111832,
+          "confidence": 0.07223228465493037,
+          "latency_s": 8.809579133987427
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0010_born_digital_png.png",
+          "label": 1,
+          "score": 0.28144827485084534,
+          "confidence": 0.28144814706190857,
+          "latency_s": 5.981713056564331
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0003_born_digital_png.png",
+          "label": 1,
+          "score": 0.12084922939538956,
+          "confidence": 0.12084908716251164,
+          "latency_s": 8.813905954360962
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0054_born_digital_png.png",
+          "label": 1,
+          "score": 0.13089601695537567,
+          "confidence": 0.1308959016073885,
+          "latency_s": 9.874412059783936
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0038_born_digital_png.png",
+          "label": 1,
+          "score": 0.1050168052315712,
+          "confidence": 0.10501663762556745,
+          "latency_s": 7.169865846633911
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0069_born_digital_png.png",
+          "label": 1,
+          "score": 0.1929103434085846,
+          "confidence": 0.19291022128690827,
+          "latency_s": 10.621684789657593
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0008_born_digital_png.png",
+          "label": 1,
+          "score": 0.1213400661945343,
+          "confidence": 0.1213399178612633,
+          "latency_s": 9.444544792175293
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0029_born_digital_png.png",
+          "label": 1,
+          "score": 0.09565914422273636,
+          "confidence": 0.09565900204199806,
+          "latency_s": 8.850420236587524
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0051_born_digital_png.png",
+          "label": 1,
+          "score": 0.3952031433582306,
+          "confidence": 0.3952029937230179,
+          "latency_s": 5.968501091003418
+        },
+        {
+          "path": "b2_synthetic_claims/Positive/text_edit_0026_born_digital_png.png",
+          "label": 1,
+          "score": 0.2838878631591797,
+          "confidence": 0.2838877059367064,
+          "latency_s": 8.866261005401611
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0061_born_digital_png.png",
+          "label": 0,
+          "score": 0.28677254915237427,
+          "confidence": 0.28677239796594733,
+          "latency_s": 8.821910858154297
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0072_born_digital_png.png",
+          "label": 0,
+          "score": 0.22288426756858826,
+          "confidence": 0.2228841188012609,
+          "latency_s": 8.840952157974243
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0016_born_digital_png.png",
+          "label": 0,
+          "score": 0.02075784280896187,
+          "confidence": 0.02075769329871946,
+          "latency_s": 5.986161231994629
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0073_born_digital_png.png",
+          "label": 0,
+          "score": 0.045881450176239014,
+          "confidence": 0.04588134851596237,
+          "latency_s": 8.909299373626709
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0071_born_digital_png.png",
+          "label": 0,
+          "score": 0.22967879474163055,
+          "confidence": 0.22967866833462836,
+          "latency_s": 8.901235103607178
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0001_born_digital_png.png",
+          "label": 0,
+          "score": 0.10267166048288345,
+          "confidence": 0.10267152882022401,
+          "latency_s": 8.873969078063965
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0046_born_digital_png.png",
+          "label": 0,
+          "score": 0.10879115760326385,
+          "confidence": 0.1087910341926488,
+          "latency_s": 8.845953941345215
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0000_born_digital_png.png",
+          "label": 0,
+          "score": 0.0417022742331028,
+          "confidence": 0.04170214127967142,
+          "latency_s": 8.934692859649658
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0043_born_digital_png.png",
+          "label": 0,
+          "score": 0.03930588439106941,
+          "confidence": 0.03930573314396213,
+          "latency_s": 8.875371932983398
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0065_born_digital_png.png",
+          "label": 0,
+          "score": 0.14318928122520447,
+          "confidence": 0.14318915090659345,
+          "latency_s": 8.876650094985962
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0064_born_digital_png.png",
+          "label": 0,
+          "score": 0.07016939669847488,
+          "confidence": 0.07016928605995076,
+          "latency_s": 8.820207834243774
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0034_born_digital_png.png",
+          "label": 0,
+          "score": 0.15064898133277893,
+          "confidence": 0.1506488488374771,
+          "latency_s": 8.874075889587402
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0052_born_digital_png.png",
+          "label": 0,
+          "score": 0.06887009739875793,
+          "confidence": 0.06887000006053512,
+          "latency_s": 9.150635004043579
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0057_born_digital_png.png",
+          "label": 0,
+          "score": 0.060087598860263824,
+          "confidence": 0.06008747825583782,
+          "latency_s": 9.036423206329346
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0044_born_digital_png.png",
+          "label": 0,
+          "score": 0.025945251807570457,
+          "confidence": 0.02594508945990981,
+          "latency_s": 6.137138843536377
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0070_born_digital_png.png",
+          "label": 0,
+          "score": 0.3390420377254486,
+          "confidence": 0.33904188341668373,
+          "latency_s": 9.088337898254395
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0033_born_digital_png.png",
+          "label": 0,
+          "score": 0.3797905743122101,
+          "confidence": 0.379790438506447,
+          "latency_s": 8.901822328567505
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0051_born_digital_png.png",
+          "label": 0,
+          "score": 0.4029133915901184,
+          "confidence": 0.4029132422633097,
+          "latency_s": 5.915652275085449
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0029_born_digital_png.png",
+          "label": 0,
+          "score": 0.09327536076307297,
+          "confidence": 0.09327521941023065,
+          "latency_s": 8.777789831161499
+        },
+        {
+          "path": "b2_synthetic_claims/Negative/authentic_0056_born_digital_png.png",
+          "label": 0,
+          "score": 0.16948476433753967,
+          "confidence": 0.16948462297543188,
+          "latency_s": 8.895807027816772
+        }
+      ]
+    }
+  ]
+}
