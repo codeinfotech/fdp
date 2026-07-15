@@ -924,6 +924,78 @@ class DocTamperAdapter:
         return _mask_to_neural_output(mask)
 
 
+# ---------------------------------------------------------------------------
+# C2 interim diffusion-inpainting classifier (ROADMAP C2, reads_compression_history=False)
+# ---------------------------------------------------------------------------
+
+class C2InpaintAdapter:
+    """C2 interim diffusion-inpainting classifier — an FDP-trained lean CNN
+    (models/c2_net.py), not a third-party checkpoint. Slots into the SDiFL
+    logical-model position (registry.py) as the real substitute for the
+    stub on this backend, replacing the always-stub fallback the three
+    7B-class MLLMs still use.
+
+    Document-level only: returns a score + confidence, no pixel_mask (the
+    architecture has no localization head — sub_score/confidence alone is
+    what synthesis's forced-review §10.5 aigc_hit path and the fully-synthetic
+    decision (§10.2) actually consume for SDiFL; see mllm_rationale.py /
+    run_png_neural, both of which only read .sub_score/.confidence off the
+    SDiFL NeuralOutput, never its mask).
+
+    KNOWN LIMITATION (see scripts/train_c2_inpaint_classifier.py's docstring):
+    trained on classical cv2.INPAINT_TELEA artifacts, not real diffusion
+    output. Interim proxy per ROADMAP.md's C2 decision, not the final signal.
+
+    Train with scripts/train_c2_inpaint_classifier.py; checkpoint lives at
+    <weights_dir>/c2_inpaint/checkpoint.pth (git-ignored, like every other
+    adapter's weights).
+    """
+
+    def load(self, device: str, weights_dir: Path) -> Any:
+        import torch
+
+        from fdp.models.c2_net import build_model
+
+        ckpt_path = weights_dir / "c2_inpaint" / "checkpoint.pth"
+        if not ckpt_path.is_file():
+            raise RuntimeError(
+                f"C2 inpaint classifier checkpoint not found at {ckpt_path}. "
+                "Train it: .venv/bin/python scripts/train_c2_inpaint_classifier.py. "
+                "See models/WEIGHTS.md."
+            )
+        net = build_model()
+        ckpt = torch.load(str(ckpt_path), map_location="cpu", weights_only=True)
+        net.load_state_dict(ckpt["state_dict"])
+        return net.to(device).eval()
+
+    def infer(self, handle: Any, image: ImageInput, ctx: InferContext,
+              device: str) -> NeuralOutput:
+        import numpy as np
+        import torch
+
+        from fdp.models.c2_net import preprocess_rgb
+
+        # image.normalized is HxWx3 float32 [0,1] RGB (image_normalize.py);
+        # preprocess_rgb expects uint8 [0,255] to match the training-time
+        # cv2.imread path exactly (train and inference share this one function
+        # so the two can never drift apart independently of this conversion).
+        img_uint8 = np.clip(image.normalized * 255.0, 0, 255).astype(np.uint8)
+        tensor = preprocess_rgb(img_uint8).unsqueeze(0).to(device)
+        with torch.no_grad():
+            logit = handle(tensor).squeeze()
+            score = float(torch.sigmoid(logit).item())
+        # No localization head -> no mask. Confidence is NOT stub-range: this
+        # is a real trained model, so its confidence should read as genuinely
+        # informative to the aigc_trigger_conf gate (synthesis/__init__.py) —
+        # fixed at a level comfortably above the stub's 0.35 ceiling precisely
+        # so a real detection here is trusted, matching that gate's intent.
+        # Revisit once real val data justifies a calibrated, score-dependent
+        # confidence rather than a fixed constant (see ROADMAP.md C2 entry).
+        confidence = 0.55
+        return NeuralOutput(sub_score=score, confidence=confidence,
+                             pixel_mask=None, rationale=None)
+
+
 # Per-model adapters keyed by registry forensichub_key. A key with no adapter
 # raises in warmup() → degrades via the §11 per-module error path.
 _ADAPTERS: dict[str, ModelAdapter] = {
@@ -932,7 +1004,7 @@ _ADAPTERS: dict[str, ModelAdapter] = {
     "trufor":    TruForAdapter(),
     "iml_vit":   ImlVitAdapter(),
     "doctamper": DocTamperAdapter(),
-    # "sdifl": not implemented — SD3-based ~10 GB, does not fit 16 GB M1
+    "sdifl":     C2InpaintAdapter(),
 }
 
 

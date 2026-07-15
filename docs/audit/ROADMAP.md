@@ -22,9 +22,11 @@ Populate `LineItemRow` rows from OCR word boxes for image inputs, not just pdfpl
 Emit a low `METADATA_FLAG` ModuleResult when a page is routed via the scanned loophole (structural analysis skipped), so fusion sees "structure was bypassed" instead of inferring it.
 *Files:* `triage/router.py` (per-page `scanned_structural_bypass` flag on the loophole path, weight 0.3 in `synthesis/weights.yaml`; also fires correctly on the mixed-media split's image page only, not the native-text page). *Acceptance met:* `evidence_index["METADATA_FLAG"]` carries `field: "structural_analysis"` for a scanned-PDF-wrapped image; 4 new tests in `test_triage.py` (loophole flag + page_index, mixed-media page-scoping, native-PDF non-firing, full-envelope evidence_index check).
 
-**A4. Fix the dead PNG text-tamper forced-review path.** *Gap #9.*
+**A4. Fix the dead PNG text-tamper forced-review path.** *Gap #9. **CLOSED 2026-07-07 — resolved differently than originally scoped; stale text above kept for history, see RESULT.***
 The PNG DocTamper forced-review trigger can never fire because it requires `weight_for>0` and the weight is 0 (`synthesis/__init__.py:207`, `weights.yaml:96`). Decouple the forced-review trigger from the soft-aggregate weight (a zero *risk* weight should not disable *routing to a human*).
 *Files:* `synthesis/__init__.py:200-239` (drop the `weight_for>0` gate for the forced-review path, or use a separate `review_eligible` flag). *Acceptance:* a PNG with a high-confidence localized DocTamper mask routes to `needs_review` even at weight 0; new test.
+
+> **RESULT (2026-07-07) — the literal fix was tried FIRST, in a prior commit, and reverted; the real gap was different and is now closed.** Diagnostic finding that changed the plan: `synthesis/__init__.py`'s `weight_for(...) > 0` gate was not a coupling bug — commit `7fb0876` (2026-07-01) added that exact gate deliberately, because removing it previously made `forced_review=True` for 100% of live PNG documents. `png.doctamper_textsleuth` is a REAL, running detector (not a stub) that was measured non-discriminative (+0.012 separation) on this corpus; a weight-0-because-measured-non-discriminative module must not be allowed to demand human review off its raw score, or the review queue is just "every PNG." Reported to the user before implementing (`a75639a`); per their direction the gate stays, with a comment explaining why. The fix instead targeted the actual gap this item was chasing: the AI-inpainting/MLLM detector class is a stub on every backend this machine runs, and the old forced-review safety net only fired when the risk band was already non-`clear` — a **clean-looking inpainted document passed silently**. Closed additively: `ModuleResult.unavailable` + `DocumentResult.coverage` mark degraded detector coverage, and a new `forced_review.inpainting_unavailable_policy` config knob (user chose `no_sensor_class` after being shown the review-volume tradeoff across 5 policy options — 0%/1%/18%/41%/68% of the locked v2 corpus) routes clean-band docs with degraded coverage to review independently of the weight-gated specialist path. 19 new tests (`tests/test_inpainting_coverage.py`); `metrics_fingerprint` verified identical to the v2 baseline (routing-only change). See `git log` commits `7fb0876` (the reverted literal fix) and `a75639a` (the actual closure) for full detail — this ROADMAP entry was not updated at the time, hence the stale text above.
 
 **A5. Investigate the negative `jpeg_ghost` learned coefficient.** *Gap in trust, not coverage.* **PROMOTED TO TIER B (B7) 2026-07-07 — not fixable as an A-tier item.**
 The head gives ghost −1.27 (firing lowers risk) — originally suspected as overfit to 15 docs. Investigated 2026-07-07 with the locked v2 fit pool (677 disjoint JPEG docs): confirmed genuinely anti-discriminative (`jpeg.jpeg_ghost` solo AUC 0.347, reproduces beyond the original small-sample estimate) — but root-caused to the calibration layer, not the head fit. `module_calibration.yaml`'s curves for `jpeg.jpeg_ghost` and `jpeg.bag` are degenerate hair-triggers (duplicate `x=0` control points collapse the abstention region to a single point; any raw score above exactly 0.0 snaps to the plateau), so both detectors fire near-maximally on almost every JPEG, forged or not. The negative head coefficient was compensating for that false-activation, not modeling real forgery evidence. Two same-session fix attempts (clamp negative coefficients to 0 at load; a non-negativity-constrained refit on the disjoint fit pool) were built and benchmarked against the full locked v2 corpus — both failed identically: JPEG AUC 0.827→0.71, `text_edit|jpeg|scan` AUC 0.90→0.61–0.70, and (the decisive evidence) authentic `jpeg|scan`/`jpeg|born_digital` forced-review FPR jumps to 100% under BOTH candidates despite different head coefficients, proving the regression is calibration-driven and cannot be fixed by touching `fusion_head.yaml` alone. Reverted, not shipped; full diff + benchmark tables preserved at `docs/audit/item2_clamp_attempt.patch` / `docs/audit/ITEM2_CLAMP_ATTEMPT_FINDINGS.md`.
@@ -279,6 +281,130 @@ recorded rather than worked around silently:
   meaningless, but B2's masks are genuine GT. Wiring predicted-mask-vs-GT
   IoU/F1 for the b2_synthetic_claims stratum (real backend only) is real,
   scoped, follow-on work, not attempted here to avoid further scope growth.
+
+---
+
+### Forced-review volume: 63.5% → 2.1%, stub-noise root cause fixed (2026-07-15)
+
+SPRINT.md's "forced-review volume ≤ ~25%" target was unmeasured going into
+this. Measured on `results_post_merge_baseline.json`: **63.5%** (715/1126) —
+elevated near-uniformly across almost every stratum, including authentics,
+with no single dominant stratum. Root cause, isolated via a full attribution
+pass (`forced_review_reason` per doc, sampled 282/1126): **168/170 forced
+firings carried only the reason "AI-inpainting suspected"** — the §10.5
+`aigc_hit` trigger.
+
+The mechanism is arithmetic, not content-dependent: the stub SDiFL's
+`sub_score` is a content-hash-seeded placeholder uniform over
+`[0.30, 0.85]` (`models/stub.py` `_SCORE_LO`/`_SCORE_HI`), while
+`aigc_trigger = 0.50`. A uniform draw over that range exceeds 0.50 with
+probability `(0.85-0.50)/(0.85-0.30) = 0.636` — matching the measured rate
+almost exactly, and independent of whether the document is genuinely
+inpainted. The existing safeguard (stub confidence capped at 0.15-0.35,
+`models/stub.py` comment: "so stub modules self-downweight in the
+confidence-weighted soft aggregate") never applied here — `aigc_hit` only
+checked `signal >= aigc_trigger`, never confidence.
+
+**Fix:** `aigc_trigger_conf: 0.40` (new `ForcedReview` field,
+`weights.yaml`), gating both `aigc_hit` conditions in
+`synthesis/__init__.py::_forced_review` — mirrors the existing
+`text_tamper_trigger_conf` pattern for DocTamper's uniform-fire problem.
+SDiFL's own confidence is now threaded through
+(`mllm_rationale.run()`/`run_jpeg_neural`/`run_png_neural`/`worker/tasks.py`
+all gained a third return value) rather than reusing ForgerySleuth's or the
+document aggregate's confidence, since the gate needs to know specifically
+whether *this* signal is stub noise.
+
+**Result (`results_aigc_confidence_gate.json`):** forced-review rate
+**63.5% → 2.13%**. `metrics_fingerprint` is **byte-identical** to the
+pre-fix run (`1ec120c4a08ccbfc`, matching `results_b3_photo_scan_
+additivity.json`) — proof the fix touches only the `forced_review` flag/
+reason, not `risk_score`/`risk_band`/AUC (forced_review and risk_score are
+computed independently by design; this is the expected, verified outcome,
+not a coincidence).
+
+**Caveat for whoever reads this next:** 2.13% is a stub-backend number. The
+`inpainting_unavailable_policy=no_sensor_class` path (the other §10.5
+AIGC-related trigger, ~18% on `mps` per `weights.yaml`'s comment) does not
+fire under `stub` because the stub backend never reports SDiFL
+`unavailable=True` — only a real backend with a genuinely-missing 7B-class
+model hits that path. Expect the real number to rise once `mps`/
+`forensichub` are exercised; that rise is intentional coverage, not a
+regression. C2 (the interim diffusion classifier) is what eventually
+replaces the stub SDiFL with a real signal here, at which point
+`aigc_trigger_conf` should be revisited against real confidence values
+rather than assumed.
+
+A pre-existing, unrelated flaky test was found and fixed along the way:
+`test_recompressed_jpeg_pushed_to_review` used PIL's `Image.effect_noise`
+(no seed parameter, non-deterministic per call) and asserted a document-level
+band outcome that depended on exactly which random content hash the stub
+models happened to see — it was passing roughly 64% of the time specifically
+*because of* the same aigc-trigger bug this entry fixes, not because of the
+behavior it claimed to test. Seeded the fixture and rewrote the assertion to
+check the actual §9.2(b) guarantee (CAT-Net confidence measurably downweighted
+under detected recompression), matching the module-confidence assertion style
+already used by the adjacent screenshot/no-sensor test in the same file.
+
+---
+
+### C2 — interim diffusion-inpainting classifier: trained, real signal on JPEG, near-chance on PNG (2026-07-15)
+
+Per the C2 decision above: trained a lean (~1.1M param) from-scratch CNN
+(`models/c2_net.py`) on B2's classical `inpaint` family
+(`cv2.INPAINT_TELEA`) — the interim proxy explicitly scoped in that decision,
+not real diffusion output. Training data: fit-pool only (87 forged, 347
+authentic — `scripts/train_c2_inpaint_classifier.py`), verified disjoint
+from the locked benchmark via `benchmark_guard.assert_fit_pool_disjoint()`
+(the same governance rule 1 this repo holds the training partner to, applied
+to this checkpoint too). 80/20 stratified train/val split, early-stopped on
+val AUC (patience 8) — **best fit-pool val AUC 0.8148 at epoch 12**.
+
+**Locked-benchmark check** (`scripts/eval_c2_inpaint_classifier.py` —
+lightweight: scores documents with only this classifier, not the full
+6-model pipeline, since a real `--backend mps` pass on CPU would take hours;
+see the script's docstring). This is the classifier's first and only touch
+of the locked benchmark — pure evaluation, no fitting, no model-selection
+decision made from these numbers (that already happened against the
+fit-pool val split above):
+
+| | AUC | n |
+|---|---|---|
+| Overall (jpeg+png pooled) | 0.6412 | 98F/566A |
+| **JPEG** | **0.8772** | 46F/233A |
+| **PNG** | **0.4636** | 52F/333A |
+
+**Honest reading: real, usable signal on JPEG; near-chance on PNG.** The
+classifier does not generalize evenly across formats — plausible mechanism
+(untested): TELEA inpainting leaves a blur/smear inconsistency that JPEG's
+block-grid compression makes more locally detectable, while PNG's lossless
+encoding gives the CNN nothing analogous to lean on, so it may be picking up
+JPEG-specific cues despite training on both formats jointly. Per-stratum
+mean scores (`results_c2_inpaint_classifier.json`) confirm this isn't a
+labeling/eval bug: `inpaint|png|photo` (n=14, mean 0.333) actually scores
+*below* several authentic PNG strata.
+
+**Wired but NOT weighted.** `models/mps.py`'s `C2InpaintAdapter` + registry's
+`SDiFL.mps_capable=True` make this a real inference path on the `mps`
+backend (replacing the stock-SDiFL-shaped stub only for this logical-model
+slot; the 7B-class MLLMs are untouched). `synthesis/weights.yaml` is
+**deliberately left at weight 0 / current defaults** — assigning nonzero
+fusion weight requires the full locked-benchmark A/B on the WHOLE pipeline
+(governance rule 2), which is a separate, much more expensive step (loading
+and running five other real neural nets per document on CPU, since MPS
+itself is unavailable on this machine — macOS < 14) that TODO.md's own Phase
+6 checklist already flags as not yet done for the other five real-weight
+adapters either. Given the JPEG/PNG split above, the honest next step is
+likely a **JPEG-only weight** via `forgery_method`-scoped weighting (mirrors
+how other per-source calibration already works in this repo) rather than a
+single pooled weight that would dilute the real JPEG signal with PNG noise —
+flagged for whoever picks this up, not decided here.
+
+**Known limitation carried forward unchanged from the decision above:**
+trained on classical inpainting, not real diffusion output. The planned
+follow-on (real-diffusion training data from the partner's 4060, shipped as
+a data-only GitHub Release asset) replaces the training corpus without
+touching this script, `c2_net.py`, or the adapter.
 
 ---
 

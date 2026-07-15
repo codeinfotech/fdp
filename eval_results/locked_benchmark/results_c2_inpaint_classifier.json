@@ -1,0 +1,5325 @@
+{
+ "checkpoint": "/Users/aryanchopra747/Desktop/fdp/src/fdp/models/weights/c2_inpaint/checkpoint.pth",
+ "checkpoint_fit_pool_val_auc": 0.8148148148148148,
+ "locked_benchmark_overall_auc": 0.6412,
+ "locked_benchmark_per_format_auc": {
+  "jpeg": 0.8772,
+  "png": 0.4636
+ },
+ "n_forged": 98,
+ "n_authentic": 566,
+ "per_document": [
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0001.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3874
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0003.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3108
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0004.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2954
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0005.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.5304
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0008.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3219
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0009.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.338
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0010.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2878
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0013.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3639
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0014.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2681
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0016.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2689
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0017.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4647
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0018.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2753
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0019.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2519
+  },
+  {
+   "path": "synthetic_png_forgeries/Positive/inpaint_0022.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2932
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0000.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3432
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0005.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.298
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0007.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3998
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0010.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2524
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0011.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.273
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0013.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3506
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0015.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3646
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0017.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2455
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0018.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.487
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0020.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2919
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0024.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3195
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0025.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2686
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0026.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2385
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0027.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2434
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0028.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3572
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0029.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2511
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0030.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3023
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0033.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4997
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0034.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3046
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0035.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3115
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0036.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2772
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0037.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.567
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0040.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3598
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0043.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4682
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0049.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.255
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0050.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3425
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0051.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2897
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0052.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.5048
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0053.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.356
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0054.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4594
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0055.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3171
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0056.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2631
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0057.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3871
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0059.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.6053
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0061.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.269
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0068.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3658
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0069.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2921
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0071.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2555
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0072.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2208
+  },
+  {
+   "path": "synthetic_png_forgeries/Negative/authentic_0074.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3872
+  },
+  {
+   "path": "benign_set/0000__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3684
+  },
+  {
+   "path": "benign_set/0000__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3695
+  },
+  {
+   "path": "benign_set/0000__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3697
+  },
+  {
+   "path": "benign_set/0000__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3696
+  },
+  {
+   "path": "benign_set/0000__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3696
+  },
+  {
+   "path": "benign_set/0007__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2682
+  },
+  {
+   "path": "benign_set/0009__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.311
+  },
+  {
+   "path": "benign_set/0009__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.31
+  },
+  {
+   "path": "benign_set/0009__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3103
+  },
+  {
+   "path": "benign_set/0009__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3103
+  },
+  {
+   "path": "benign_set/0010__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4017
+  },
+  {
+   "path": "benign_set/0010__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4016
+  },
+  {
+   "path": "benign_set/0011__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2742
+  },
+  {
+   "path": "benign_set/0011__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2735
+  },
+  {
+   "path": "benign_set/0011__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.2744
+  },
+  {
+   "path": "benign_set/0012__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3245
+  },
+  {
+   "path": "benign_set/0012__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3242
+  },
+  {
+   "path": "benign_set/0015__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3214
+  },
+  {
+   "path": "benign_set/0015__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3209
+  },
+  {
+   "path": "benign_set/0015__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3209
+  },
+  {
+   "path": "benign_set/0018__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4562
+  },
+  {
+   "path": "benign_set/0018__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4566
+  },
+  {
+   "path": "benign_set/0019__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3601
+  },
+  {
+   "path": "benign_set/0019__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3601
+  },
+  {
+   "path": "benign_set/0019__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3604
+  },
+  {
+   "path": "benign_set/0019__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.36
+  },
+  {
+   "path": "benign_set/0024__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3111
+  },
+  {
+   "path": "benign_set/0024__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3112
+  },
+  {
+   "path": "benign_set/0033__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2475
+  },
+  {
+   "path": "benign_set/0033__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2468
+  },
+  {
+   "path": "benign_set/0033__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.247
+  },
+  {
+   "path": "benign_set/0034__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3193
+  },
+  {
+   "path": "benign_set/0034__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3194
+  },
+  {
+   "path": "benign_set/0034__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3195
+  },
+  {
+   "path": "benign_set/0037__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2515
+  },
+  {
+   "path": "benign_set/0037__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2511
+  },
+  {
+   "path": "benign_set/0040__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.486
+  },
+  {
+   "path": "benign_set/0049__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3442
+  },
+  {
+   "path": "benign_set/0049__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3433
+  },
+  {
+   "path": "benign_set/0049__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3434
+  },
+  {
+   "path": "benign_set/0049__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3434
+  },
+  {
+   "path": "benign_set/0057__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3208
+  },
+  {
+   "path": "benign_set/0057__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3206
+  },
+  {
+   "path": "benign_set/0061__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3109
+  },
+  {
+   "path": "benign_set/0061__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3119
+  },
+  {
+   "path": "benign_set/0061__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3122
+  },
+  {
+   "path": "benign_set/0061__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3122
+  },
+  {
+   "path": "benign_set/0067__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.239
+  },
+  {
+   "path": "benign_set/0067__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2384
+  },
+  {
+   "path": "benign_set/0067__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2384
+  },
+  {
+   "path": "benign_set/0067__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2384
+  },
+  {
+   "path": "benign_set/0067__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.2384
+  },
+  {
+   "path": "benign_set/0068__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2489
+  },
+  {
+   "path": "benign_set/0068__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2485
+  },
+  {
+   "path": "benign_set/0068__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.2484
+  },
+  {
+   "path": "benign_set/0071__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5049
+  },
+  {
+   "path": "benign_set/0071__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5048
+  },
+  {
+   "path": "benign_set/0079__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3088
+  },
+  {
+   "path": "benign_set/0079__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3084
+  },
+  {
+   "path": "benign_set/0079__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.3085
+  },
+  {
+   "path": "benign_set/0080__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2439
+  },
+  {
+   "path": "benign_set/0086__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2595
+  },
+  {
+   "path": "benign_set/0086__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2604
+  },
+  {
+   "path": "benign_set/0086__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.2604
+  },
+  {
+   "path": "benign_set/0091__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2777
+  },
+  {
+   "path": "benign_set/0091__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2766
+  },
+  {
+   "path": "benign_set/0092__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.4607
+  },
+  {
+   "path": "benign_set/0097__mobile_downscale_q70.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5971
+  },
+  {
+   "path": "benign_set/0097__photo_capture_q80.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.6046
+  },
+  {
+   "path": "benign_set/0097__resave_q75_q85.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.6052
+  },
+  {
+   "path": "benign_set/0097__resave_q90.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.6053
+  },
+  {
+   "path": "benign_set/0097__screenshot_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "screenshot",
+   "score": 0.6053
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0000_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5369
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0000_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.533
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0000_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5725
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0001_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5381
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0001_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5734
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0002_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5382
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0002_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5336
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0002_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5745
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0003_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5381
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0003_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5344
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0004_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5341
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0004_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5315
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0005_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5405
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0005_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.541
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0005_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.536
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0007_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5387
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0007_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5826
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0008_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5447
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0008_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5395
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0008_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5804
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0009_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5293
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0010_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5351
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0010_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5357
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0010_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5312
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0010_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5738
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0011_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5467
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0011_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5407
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0011_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5797
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0012_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5441
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0012_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5446
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0013_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5489
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0013_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5496
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0013_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5824
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0014_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5434
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0014_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.579
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0015_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5374
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0015_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5378
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0015_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5337
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0015_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5723
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0016_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5446
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0016_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5806
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0017_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5413
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0017_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.542
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0017_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5783
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0018_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5415
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0018_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5422
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0019_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5448
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0019_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5454
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0019_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.539
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0021_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5375
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0022_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5351
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0022_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5725
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0023_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5395
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0023_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5402
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0024_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5362
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0024_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5326
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0024_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5725
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0025_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5458
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0025_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5395
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0025_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.582
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0026_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.542
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0026_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5789
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0027_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.538
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0027_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5746
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0028_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5342
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0028_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5346
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0028_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5307
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0028_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5712
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0029_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5813
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0030_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5808
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0031_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5442
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0032_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5336
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0032_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5303
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0032_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5715
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0033_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5383
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0033_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5339
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0034_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5415
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0034_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.536
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0035_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.537
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0036_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5374
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0037_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5352
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0037_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5318
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0037_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5713
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0038_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5373
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0038_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.533
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0039_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5406
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0039_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5848
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0040_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5394
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0040_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5758
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0041_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5474
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0041_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.548
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0042_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5413
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0042_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5362
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0043_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5306
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0044_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5381
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0045_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5362
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0046_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5358
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0046_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5762
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0047_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5375
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0047_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5381
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0048_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5386
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0048_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5727
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0049_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.54
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0049_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5757
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0050_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5449
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0050_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5387
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0050_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5819
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0051_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.541
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0052_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5736
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0053_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5328
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0053_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5332
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0053_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5301
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0053_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5689
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0054_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5376
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0054_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5747
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0055_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5414
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0055_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5422
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0057_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5787
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0058_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5362
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0058_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5369
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0058_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5323
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0058_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5703
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0060_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5482
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0060_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5829
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0062_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5401
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0062_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5793
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0063_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5382
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0063_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5339
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0064_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5343
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0064_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5766
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0065_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5477
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0065_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.582
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0066_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5412
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0066_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5368
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0067_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5319
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0067_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5295
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0067_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5685
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0068_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5475
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0068_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.583
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0069_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.544
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0069_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5447
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0069_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5392
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0069_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5791
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0070_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5391
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0070_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5337
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0070_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5729
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0071_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5408
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0072_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5442
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0072_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5381
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0073_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5757
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0074_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.538
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0074_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5336
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0075_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5427
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0075_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5374
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0075_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5799
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0076_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.5353
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0076_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5716
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0077_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5818
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0078_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5366
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0078_born_digital_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "born_digital",
+   "score": 0.537
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0078_scan_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "scan",
+   "score": 0.5323
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0079_born_digital_png.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5411
+  },
+  {
+   "path": "b2_synthetic_claims/Negative/authentic_0079_photo_jpeg.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5773
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0000_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5719
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0002_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5739
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0003_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5745
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0004_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5679
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0005_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5399
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0006_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5414
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0008_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5444
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0008_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5799
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0009_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5315
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0010_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5343
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0011_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5454
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0011_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5785
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0012_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.544
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0012_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5786
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0013_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5818
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0014_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5786
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0015_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5371
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0018_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5412
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0020_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5678
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0021_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5805
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0023_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5737
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0024_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.536
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0025_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5813
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0026_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5781
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0029_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5809
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0030_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5799
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0031_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.544
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0031_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5791
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0032_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5332
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0033_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5374
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0034_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5406
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0035_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5368
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0035_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5727
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0036_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5364
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0037_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5352
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0037_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5708
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0038_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5368
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0038_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5723
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0040_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5748
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0042_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5782
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0044_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5789
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0046_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5399
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0047_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5756
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0048_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5386
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0048_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5727
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0049_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5398
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0049_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5754
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0050_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5442
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0050_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5814
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0051_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.546
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0051_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5818
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0052_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.537
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0052_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5729
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0053_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5326
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0054_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5373
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0055_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5404
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0055_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5761
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0056_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5816
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0057_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5775
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0058_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5356
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0058_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5694
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0059_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5845
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0060_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5824
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0061_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5809
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0062_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5789
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0063_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5377
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0063_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5763
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0065_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5468
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0067_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5682
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0069_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5436
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0069_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5785
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0070_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5382
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0070_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5722
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0071_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5467
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0072_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5431
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0072_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.579
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0073_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5384
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0073_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5753
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0074_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5377
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0075_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5796
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0077_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.5421
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0078_born_digital_png.png",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "png",
+   "source": "born_digital",
+   "score": 0.536
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0078_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5725
+  },
+  {
+   "path": "b2_synthetic_claims/Positive/inpaint_0079_photo_jpeg.jpg",
+   "label": "forged",
+   "family": "inpaint",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5767
+  },
+  {
+   "path": "cord_images/0001.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.342
+  },
+  {
+   "path": "cord_images/0003.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2206
+  },
+  {
+   "path": "cord_images/0005.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2771
+  },
+  {
+   "path": "cord_images/0006.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.567
+  },
+  {
+   "path": "cord_images/0007.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2675
+  },
+  {
+   "path": "cord_images/0008.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.298
+  },
+  {
+   "path": "cord_images/0009.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3103
+  },
+  {
+   "path": "cord_images/0011.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2744
+  },
+  {
+   "path": "cord_images/0014.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3349
+  },
+  {
+   "path": "cord_images/0015.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3209
+  },
+  {
+   "path": "cord_images/0019.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.36
+  },
+  {
+   "path": "cord_images/0020.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2515
+  },
+  {
+   "path": "cord_images/0021.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2798
+  },
+  {
+   "path": "cord_images/0022.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4997
+  },
+  {
+   "path": "cord_images/0023.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3194
+  },
+  {
+   "path": "cord_images/0026.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3055
+  },
+  {
+   "path": "cord_images/0029.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.263
+  },
+  {
+   "path": "cord_images/0030.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.25
+  },
+  {
+   "path": "cord_images/0031.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2921
+  },
+  {
+   "path": "cord_images/0032.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2882
+  },
+  {
+   "path": "cord_images/0034.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3195
+  },
+  {
+   "path": "cord_images/0035.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.311
+  },
+  {
+   "path": "cord_images/0037.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2515
+  },
+  {
+   "path": "cord_images/0038.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3023
+  },
+  {
+   "path": "cord_images/0039.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2452
+  },
+  {
+   "path": "cord_images/0040.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.487
+  },
+  {
+   "path": "cord_images/0045.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2308
+  },
+  {
+   "path": "cord_images/0046.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2384
+  },
+  {
+   "path": "cord_images/0049.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3434
+  },
+  {
+   "path": "cord_images/0051.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3571
+  },
+  {
+   "path": "cord_images/0053.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.255
+  },
+  {
+   "path": "cord_images/0054.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.269
+  },
+  {
+   "path": "cord_images/0056.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3625
+  },
+  {
+   "path": "cord_images/0058.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3297
+  },
+  {
+   "path": "cord_images/0059.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3999
+  },
+  {
+   "path": "cord_images/0062.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3045
+  },
+  {
+   "path": "cord_images/0066.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2919
+  },
+  {
+   "path": "cord_images/0067.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2384
+  },
+  {
+   "path": "cord_images/0070.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3051
+  },
+  {
+   "path": "cord_images/0071.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.5048
+  },
+  {
+   "path": "cord_images/0075.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2979
+  },
+  {
+   "path": "cord_images/0076.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2749
+  },
+  {
+   "path": "cord_images/0077.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4594
+  },
+  {
+   "path": "cord_images/0079.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3085
+  },
+  {
+   "path": "cord_images/0080.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2438
+  },
+  {
+   "path": "cord_images/0084.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3558
+  },
+  {
+   "path": "cord_images/0085.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3506
+  },
+  {
+   "path": "cord_images/0086.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2604
+  },
+  {
+   "path": "cord_images/0089.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.3425
+  },
+  {
+   "path": "cord_images/0090.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4683
+  },
+  {
+   "path": "cord_images/0092.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4607
+  },
+  {
+   "path": "cord_images/0093.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.249
+  },
+  {
+   "path": "cord_images/0094.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2555
+  },
+  {
+   "path": "cord_images/0095.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.4006
+  },
+  {
+   "path": "cord_images/0097.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.6053
+  },
+  {
+   "path": "cord_images/0099.jpg",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "jpeg",
+   "source": "photo",
+   "score": 0.2687
+  },
+  {
+   "path": "cord_images_png/0002.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2434
+  },
+  {
+   "path": "cord_images_png/0003.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2208
+  },
+  {
+   "path": "cord_images_png/0005.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2772
+  },
+  {
+   "path": "cord_images_png/0006.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.567
+  },
+  {
+   "path": "cord_images_png/0008.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.298
+  },
+  {
+   "path": "cord_images_png/0010.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4014
+  },
+  {
+   "path": "cord_images_png/0016.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2511
+  },
+  {
+   "path": "cord_images_png/0019.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3598
+  },
+  {
+   "path": "cord_images_png/0022.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4997
+  },
+  {
+   "path": "cord_images_png/0024.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3115
+  },
+  {
+   "path": "cord_images_png/0025.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2897
+  },
+  {
+   "path": "cord_images_png/0027.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3871
+  },
+  {
+   "path": "cord_images_png/0028.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3658
+  },
+  {
+   "path": "cord_images_png/0029.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2631
+  },
+  {
+   "path": "cord_images_png/0030.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2499
+  },
+  {
+   "path": "cord_images_png/0031.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2921
+  },
+  {
+   "path": "cord_images_png/0034.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3195
+  },
+  {
+   "path": "cord_images_png/0036.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3646
+  },
+  {
+   "path": "cord_images_png/0038.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3023
+  },
+  {
+   "path": "cord_images_png/0039.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2455
+  },
+  {
+   "path": "cord_images_png/0040.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.487
+  },
+  {
+   "path": "cord_images_png/0042.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3286
+  },
+  {
+   "path": "cord_images_png/0044.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2524
+  },
+  {
+   "path": "cord_images_png/0046.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2385
+  },
+  {
+   "path": "cord_images_png/0048.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2691
+  },
+  {
+   "path": "cord_images_png/0049.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3432
+  },
+  {
+   "path": "cord_images_png/0050.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.5312
+  },
+  {
+   "path": "cord_images_png/0051.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3572
+  },
+  {
+   "path": "cord_images_png/0053.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.255
+  },
+  {
+   "path": "cord_images_png/0054.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.269
+  },
+  {
+   "path": "cord_images_png/0055.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.536
+  },
+  {
+   "path": "cord_images_png/0056.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3625
+  },
+  {
+   "path": "cord_images_png/0059.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3998
+  },
+  {
+   "path": "cord_images_png/0062.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3046
+  },
+  {
+   "path": "cord_images_png/0064.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3171
+  },
+  {
+   "path": "cord_images_png/0065.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2963
+  },
+  {
+   "path": "cord_images_png/0066.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2919
+  },
+  {
+   "path": "cord_images_png/0070.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3052
+  },
+  {
+   "path": "cord_images_png/0071.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.5048
+  },
+  {
+   "path": "cord_images_png/0072.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2672
+  },
+  {
+   "path": "cord_images_png/0076.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2748
+  },
+  {
+   "path": "cord_images_png/0077.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4594
+  },
+  {
+   "path": "cord_images_png/0081.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3872
+  },
+  {
+   "path": "cord_images_png/0084.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.356
+  },
+  {
+   "path": "cord_images_png/0085.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3506
+  },
+  {
+   "path": "cord_images_png/0089.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.3425
+  },
+  {
+   "path": "cord_images_png/0090.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.4682
+  },
+  {
+   "path": "cord_images_png/0091.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2763
+  },
+  {
+   "path": "cord_images_png/0094.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2555
+  },
+  {
+   "path": "cord_images_png/0097.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.6053
+  },
+  {
+   "path": "cord_images_png/0098.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.273
+  },
+  {
+   "path": "cord_images_png/0099.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "photo",
+   "score": 0.2686
+  },
+  {
+   "path": "finditagain/findit2/test/X00016469619.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5153
+  },
+  {
+   "path": "finditagain/findit2/test/X00016469620.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5663
+  },
+  {
+   "path": "finditagain/findit2/test/X00016469669.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6007
+  },
+  {
+   "path": "finditagain/findit2/test/X00016469676.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5689
+  },
+  {
+   "path": "finditagain/findit2/test/X51005230657.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6474
+  },
+  {
+   "path": "finditagain/findit2/test/X51005268275.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6221
+  },
+  {
+   "path": "finditagain/findit2/test/X51005268408.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6461
+  },
+  {
+   "path": "finditagain/findit2/test/X51005288570.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5914
+  },
+  {
+   "path": "finditagain/findit2/test/X51005337872.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5353
+  },
+  {
+   "path": "finditagain/findit2/test/X51005337877.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5547
+  },
+  {
+   "path": "finditagain/findit2/test/X51005361883.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6142
+  },
+  {
+   "path": "finditagain/findit2/test/X51005361898.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5365
+  },
+  {
+   "path": "finditagain/findit2/test/X51005433514.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5259
+  },
+  {
+   "path": "finditagain/findit2/test/X51005433533.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5339
+  },
+  {
+   "path": "finditagain/findit2/test/X51005433543.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5257
+  },
+  {
+   "path": "finditagain/findit2/test/X51005433552.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5179
+  },
+  {
+   "path": "finditagain/findit2/test/X51005442366.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5224
+  },
+  {
+   "path": "finditagain/findit2/test/X51005442382.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.529
+  },
+  {
+   "path": "finditagain/findit2/test/X51005442397.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5193
+  },
+  {
+   "path": "finditagain/findit2/test/X51005447839.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5681
+  },
+  {
+   "path": "finditagain/findit2/test/X51005447842.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6237
+  },
+  {
+   "path": "finditagain/findit2/test/X51005447848.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5263
+  },
+  {
+   "path": "finditagain/findit2/test/X51005447860.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.548
+  },
+  {
+   "path": "finditagain/findit2/test/X51005453729.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5374
+  },
+  {
+   "path": "finditagain/findit2/test/X51005568829.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5995
+  },
+  {
+   "path": "finditagain/findit2/test/X51005568884.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5822
+  },
+  {
+   "path": "finditagain/findit2/test/X51005568911.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5311
+  },
+  {
+   "path": "finditagain/findit2/test/X51005568914.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5734
+  },
+  {
+   "path": "finditagain/findit2/test/X51005577191.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5451
+  },
+  {
+   "path": "finditagain/findit2/test/X51005577192.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.562
+  },
+  {
+   "path": "finditagain/findit2/test/X51005587267.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5715
+  },
+  {
+   "path": "finditagain/findit2/test/X51005605286.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6568
+  },
+  {
+   "path": "finditagain/findit2/test/X51005621482.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5836
+  },
+  {
+   "path": "finditagain/findit2/test/X51005663277.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5498
+  },
+  {
+   "path": "finditagain/findit2/test/X51005675095.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6134
+  },
+  {
+   "path": "finditagain/findit2/test/X51005675099.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5308
+  },
+  {
+   "path": "finditagain/findit2/test/X51005676534.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5816
+  },
+  {
+   "path": "finditagain/findit2/test/X51005676537.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5673
+  },
+  {
+   "path": "finditagain/findit2/test/X51005676544.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5973
+  },
+  {
+   "path": "finditagain/findit2/test/X51005676545.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5453
+  },
+  {
+   "path": "finditagain/findit2/test/X51005677331.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5601
+  },
+  {
+   "path": "finditagain/findit2/test/X51005677337.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5623
+  },
+  {
+   "path": "finditagain/findit2/test/X510056849111.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5237
+  },
+  {
+   "path": "finditagain/findit2/test/X51005685355.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5356
+  },
+  {
+   "path": "finditagain/findit2/test/X51005705727.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5942
+  },
+  {
+   "path": "finditagain/findit2/test/X51005711453.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5478
+  },
+  {
+   "path": "finditagain/findit2/test/X51005712017.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6182
+  },
+  {
+   "path": "finditagain/findit2/test/X51005719864.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.527
+  },
+  {
+   "path": "finditagain/findit2/test/X51005719905.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6261
+  },
+  {
+   "path": "finditagain/findit2/test/X51005719912.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5242
+  },
+  {
+   "path": "finditagain/findit2/test/X51005724554.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5918
+  },
+  {
+   "path": "finditagain/findit2/test/X51005724627.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6009
+  },
+  {
+   "path": "finditagain/findit2/test/X51005745190.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6399
+  },
+  {
+   "path": "finditagain/findit2/test/X51005745213.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6095
+  },
+  {
+   "path": "finditagain/findit2/test/X51005745298.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5376
+  },
+  {
+   "path": "finditagain/findit2/test/X51005746206.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6498
+  },
+  {
+   "path": "finditagain/findit2/test/X51005749895.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5261
+  },
+  {
+   "path": "finditagain/findit2/test/X51005757220.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6621
+  },
+  {
+   "path": "finditagain/findit2/test/X51005757233.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.599
+  },
+  {
+   "path": "finditagain/findit2/test/X51005757248.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6584
+  },
+  {
+   "path": "finditagain/findit2/test/X51005757324.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6724
+  },
+  {
+   "path": "finditagain/findit2/test/X51005764161.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6424
+  },
+  {
+   "path": "finditagain/findit2/test/X51005806685.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6757
+  },
+  {
+   "path": "finditagain/findit2/test/X51006008073.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6666
+  },
+  {
+   "path": "finditagain/findit2/test/X51006008082.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5731
+  },
+  {
+   "path": "finditagain/findit2/test/X51006008089.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5612
+  },
+  {
+   "path": "finditagain/findit2/test/X51006008105.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5319
+  },
+  {
+   "path": "finditagain/findit2/test/X51006327960.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6642
+  },
+  {
+   "path": "finditagain/findit2/test/X51006328919.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6213
+  },
+  {
+   "path": "finditagain/findit2/test/X51006329388.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6618
+  },
+  {
+   "path": "finditagain/findit2/test/X51006334741.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6548
+  },
+  {
+   "path": "finditagain/findit2/test/X51006335552.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5878
+  },
+  {
+   "path": "finditagain/findit2/test/X51006335818.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6717
+  },
+  {
+   "path": "finditagain/findit2/test/X51006349086.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6992
+  },
+  {
+   "path": "finditagain/findit2/test/X51006350737.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6089
+  },
+  {
+   "path": "finditagain/findit2/test/X51006387737.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6576
+  },
+  {
+   "path": "finditagain/findit2/test/X51006387932.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5793
+  },
+  {
+   "path": "finditagain/findit2/test/X51006388065.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5539
+  },
+  {
+   "path": "finditagain/findit2/test/X51006388069.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5318
+  },
+  {
+   "path": "finditagain/findit2/test/X51006389963.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.559
+  },
+  {
+   "path": "finditagain/findit2/test/X51006392122.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5235
+  },
+  {
+   "path": "finditagain/findit2/test/X51006401723.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5874
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414512.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5158
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414519.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5159
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414532.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5319
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414533.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5164
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414599.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5439
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414638.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5199
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414671.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5254
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414680.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5205
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414712.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5293
+  },
+  {
+   "path": "finditagain/findit2/test/X51006414720.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5213
+  },
+  {
+   "path": "finditagain/findit2/test/X51006438346.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5194
+  },
+  {
+   "path": "finditagain/findit2/test/X51006466062.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5194
+  },
+  {
+   "path": "finditagain/findit2/test/X51006502531.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6133
+  },
+  {
+   "path": "finditagain/findit2/test/X51006502540.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5954
+  },
+  {
+   "path": "finditagain/findit2/test/X51006555570.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5051
+  },
+  {
+   "path": "finditagain/findit2/test/X51006555784.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6195
+  },
+  {
+   "path": "finditagain/findit2/test/X51006555818.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5391
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556591.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.626
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556604.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6374
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556610.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.579
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556648.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6501
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556650.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6466
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556806.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5646
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556808.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5531
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556810.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5664
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556812.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6065
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556827.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6084
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556828.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6143
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556829.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6045
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556830.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.63
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556838.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5857
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556840.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5225
+  },
+  {
+   "path": "finditagain/findit2/test/X51006556841.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5867
+  },
+  {
+   "path": "finditagain/findit2/test/X51006557184.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.623
+  },
+  {
+   "path": "finditagain/findit2/test/X51006557188.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5966
+  },
+  {
+   "path": "finditagain/findit2/test/X51006557507.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5987
+  },
+  {
+   "path": "finditagain/findit2/test/X51006557508.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6383
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619342.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5394
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619345.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.4841
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619507.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5092
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619561.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5125
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619764.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5095
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619780.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5192
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619784.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5141
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619863.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.619
+  },
+  {
+   "path": "finditagain/findit2/test/X51006619869.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5252
+  },
+  {
+   "path": "finditagain/findit2/test/X51006620189.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5464
+  },
+  {
+   "path": "finditagain/findit2/test/X51006620190.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5743
+  },
+  {
+   "path": "finditagain/findit2/test/X51006620191.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5149
+  },
+  {
+   "path": "finditagain/findit2/test/X51006647933.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.628
+  },
+  {
+   "path": "finditagain/findit2/test/X51006713996.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.692
+  },
+  {
+   "path": "finditagain/findit2/test/X51006714065.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6766
+  },
+  {
+   "path": "finditagain/findit2/test/X51006828200.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5136
+  },
+  {
+   "path": "finditagain/findit2/test/X51006857126.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6289
+  },
+  {
+   "path": "finditagain/findit2/test/X51006913019.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.523
+  },
+  {
+   "path": "finditagain/findit2/test/X51006913031.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5253
+  },
+  {
+   "path": "finditagain/findit2/test/X51006913061.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5259
+  },
+  {
+   "path": "finditagain/findit2/test/X51006913074.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5191
+  },
+  {
+   "path": "finditagain/findit2/test/X51007103597.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6046
+  },
+  {
+   "path": "finditagain/findit2/test/X51007103702.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.61
+  },
+  {
+   "path": "finditagain/findit2/test/X51007231364.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5161
+  },
+  {
+   "path": "finditagain/findit2/test/X51007231370.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5202
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339098.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5797
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339116.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6395
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339118.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6478
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339125.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5317
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339127.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6476
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339132.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6396
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339161.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6557
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339165.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6532
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339638.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5688
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339639.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5713
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339642.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5477
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339648.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.585
+  },
+  {
+   "path": "finditagain/findit2/test/X51007339653.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5844
+  },
+  {
+   "path": "finditagain/findit2/test/X51007843145.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.52
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846270.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5198
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846282.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5209
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846326.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5243
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846366.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5325
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846371.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5314
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846393.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5244
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846398.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5318
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846403.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5199
+  },
+  {
+   "path": "finditagain/findit2/test/X51007846410.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.531
+  },
+  {
+   "path": "finditagain/findit2/test/X51008042791.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5156
+  },
+  {
+   "path": "finditagain/findit2/test/X51008099043.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5552
+  },
+  {
+   "path": "finditagain/findit2/test/X51008099046.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5231
+  },
+  {
+   "path": "finditagain/findit2/test/X51008099073.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5447
+  },
+  {
+   "path": "finditagain/findit2/test/X51008099088.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.534
+  },
+  {
+   "path": "finditagain/findit2/test/X51008114216.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5706
+  },
+  {
+   "path": "finditagain/findit2/test/X51008114217.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5569
+  },
+  {
+   "path": "finditagain/findit2/test/X51008114266.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6157
+  },
+  {
+   "path": "finditagain/findit2/test/X51008123450.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6492
+  },
+  {
+   "path": "finditagain/findit2/test/X51008142005.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5286
+  },
+  {
+   "path": "finditagain/findit2/test/X51008142058.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5536
+  },
+  {
+   "path": "finditagain/findit2/test/X51008142059.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5549
+  },
+  {
+   "path": "finditagain/findit2/test/X51008145504.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5559
+  },
+  {
+   "path": "finditagain/findit2/test/X51008145505.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5644
+  },
+  {
+   "path": "finditagain/findit2/test/X51008164991.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.5227
+  },
+  {
+   "path": "finditagain/findit2/test/X51009008091.png",
+   "label": "authentic",
+   "family": "authentic",
+   "format": "png",
+   "source": "scan",
+   "score": 0.6225
+  }
+ ]
+}

@@ -117,7 +117,14 @@ _MODEL_CONFIGS: dict[str, dict] = {
         "requires_gpu": True,
         "reads_compression_history": False,
         "forensichub_key": "sdifl",
-        "mps_capable": False,   # SD3-based (~2.5 B params, ~10 GB) — does not fit 16 GB M1
+        # ROADMAP C2 (2026-07-15): mps_capable now True. The stock SDiFL is
+        # SD3-based (~2.5B params, ~10GB) and does NOT fit 16GB — that model is
+        # still never run here. What runs instead on the mps backend is the C2
+        # interim classifier (models/c2_net.py + mps.py's C2InpaintAdapter), an
+        # FDP-trained lean CNN in the SDiFL logical-model slot, not the stock
+        # SDiFL checkpoint. See ROADMAP.md's C2 entry for the known-limitation
+        # disclosure (trained on classical inpainting, not real diffusion).
+        "mps_capable": True,
     },
     "ForgerySleuth": {
         "accepts": frozenset({"jpeg", "png"}),

@@ -73,11 +73,22 @@ def _interp(x: float, points: list) -> float:
 def load_eval_data(
     eval_jsons: list[str],
     module_cal: dict[str, list] | None,
+    source_curves: dict[str, dict[str, list]] | None = None,
 ) -> tuple[list[dict[str, float]], list[int], list[str]]:
     """Load and calibrate per-document module scores.
 
     Returns (X_dicts, y, all_modules) where X_dicts is a list of per-doc
     {module: calibrated_score} dicts and y is a list of int labels (1=forged).
+
+    `source_curves` (ROADMAP B3, {source_class: {module: curve}}) is applied
+    with the SAME precedence as synthesis.module_calibration.apply_module_
+    calibration: a doc's `source_class` field selects a source-conditioned
+    curve when one exists for (source_class, module); otherwise the global
+    `module_cal` curve applies; otherwise the raw score passes through. The
+    head must be fit on exactly what synthesis will feed it at inference
+    time -- fitting on the global-only curve while synthesis applies a source
+    curve at runtime is the B7 root cause (the head compensates for a
+    curve output it will never actually see again).
     """
     paths: list[str] = []
     for pat in eval_jsons:
@@ -96,11 +107,16 @@ def load_eval_data(
                                  context=f"fit_fusion_head({p})")
         for doc in data.get("per_document", []):
             label = 1 if doc.get("is_forged") else 0
+            src = doc.get("source_class")
             scores: dict[str, float] = {}
             for mod in doc.get("modules") or []:
                 name = mod.get("module", "")
                 raw = float(mod.get("sub_score") or 0.0)
-                curve = (module_cal or {}).get(name)
+                curve = None
+                if source_curves and src is not None:
+                    curve = source_curves.get(src, {}).get(name)
+                if curve is None:
+                    curve = (module_cal or {}).get(name)
                 cal = _interp(raw, curve) if curve else raw
                 scores[name] = cal
                 all_modules.add(name)
@@ -225,6 +241,12 @@ def main() -> None:
     ap.add_argument("--eval-json", nargs="+", required=True)
     ap.add_argument("--module-cal", type=Path, default=None,
                     help="module_calibration.yaml (apply before fitting the head)")
+    ap.add_argument("--by-source", action="store_true",
+                    help="ROADMAP B3: also apply module_cal's source_curves: "
+                         "block (per-doc source_class, same precedence as "
+                         "synthesis) -- required whenever module_cal has any "
+                         "source_curves entries, or the head is fit on scores "
+                         "it will never see at inference time")
     ap.add_argument("--C", type=float, default=1.0,
                     help="Inverse L2 regularisation strength (default 1.0; "
                          "lower → stronger regularisation)")
@@ -239,13 +261,19 @@ def main() -> None:
 
     # Load module calibration if provided.
     module_cal: dict[str, list] | None = None
+    source_curves: dict[str, dict[str, list]] | None = None
     if args.module_cal and args.module_cal.exists():
         with open(args.module_cal) as f:
             raw = yaml.safe_load(f) or {}
         module_cal = raw.get("module_curves")
         print(f"Loaded module calibration for {len(module_cal or {})} modules")
+        if args.by_source:
+            source_curves = raw.get("source_curves") or {}
+            n_src_curves = sum(len(v) for v in source_curves.values())
+            print(f"Loaded {n_src_curves} source-conditioned curves across "
+                  f"{len(source_curves)} source classes")
 
-    X, y, modules = load_eval_data(args.eval_json, module_cal)
+    X, y, modules = load_eval_data(args.eval_json, module_cal, source_curves)
     n_forged = sum(y)
     n_auth = len(y) - n_forged
     print(f"Loaded {len(y)} documents ({n_forged} forged, {n_auth} authentic), "

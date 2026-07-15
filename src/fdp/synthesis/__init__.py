@@ -250,10 +250,22 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
     config = _full_cfg.forced_review
     reasons: list[str] = []
 
+    # Confidence-gated (ROADMAP: forced-review volume finding, 2026-07-15): the
+    # stub SDiFL's sub_score is a content-hash-seeded placeholder in [0.30, 0.85]
+    # with confidence capped at 0.35 (models/stub.py) — against aigc_trigger=0.50
+    # that fires on ~64% of ALL documents by uniform-draw math alone, regardless
+    # of content. Gating on aigc_trigger_conf (0.40, above the stub's ceiling)
+    # mirrors the existing text_tamper_trigger_conf pattern below: only trust the
+    # AIForge-Doc collapse-zone routing when confidence indicates a real
+    # detection, not stub noise in the same numeric range as the trigger.
     aigc_hit = any(
-        (s.get("signal") or 0.0) >= config.aigc_trigger for s in aigc_signals
+        (s.get("signal") or 0.0) >= config.aigc_trigger
+        and (s.get("confidence") or 0.0) >= config.aigc_trigger_conf
+        for s in aigc_signals
     ) or any(
-        m.get("forgery_method") == ForgeryMethod.AI_INPAINTING for m in module_results
+        m.get("forgery_method") == ForgeryMethod.AI_INPAINTING
+        and float(m.get("confidence") or 0.0) >= config.aigc_trigger_conf
+        for m in module_results
     )
     if aigc_hit:
         reasons.append(

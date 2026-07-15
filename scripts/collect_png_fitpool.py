@@ -70,7 +70,7 @@ def main() -> int:
             print(f"  cpu fail {e['path']}: {type(exc).__name__}: {exc}", file=sys.stderr)
         if not args.cpu_only:
             try:
-                neural, _ = run_png_neural(data, ctx)
+                neural, _, _ = run_png_neural(data, ctx)
                 mods.extend(neural)
             except Exception as exc:  # pragma: no cover
                 print(f"  neural fail {e['path']}: {type(exc).__name__}: {exc}", file=sys.stderr)
