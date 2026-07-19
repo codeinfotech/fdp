@@ -314,9 +314,23 @@ class TestFullySynthetic:
     def test_aigc_plus_bad_arithmetic_drives_suspected_verdict(self):
         verdict = evaluate(
             [{"amounts": ["100.00", "60.00", "30.00"], "provider_ids": []}],
-            [{"page_index": 0, "signal": 0.9}],
+            [{"page_index": 0, "pipeline": "jpeg", "signal": 0.9}],
         )
         assert verdict["verdict"] == "fully_synthetic_suspected"
+
+    def test_aigc_untrusted_pipeline_excluded_from_score(self, monkeypatch):
+        """ROADMAP C2: a signal from a pipeline NOT in aigc_trusted_pipelines
+        must not drive the fully-synthetic verdict, even at a high score —
+        this is the PNG-noise-vs-JPEG-signal decoupling the C2 classifier's
+        near-chance PNG AUC (0.464) requires."""
+        cfg = load_weights()
+        monkeypatch.setattr(cfg.forced_review, "aigc_trusted_pipelines", ["jpeg"])
+        verdict = evaluate(
+            [{"amounts": ["100.00", "60.00", "30.00"], "provider_ids": []}],
+            [{"page_index": 0, "pipeline": "png", "signal": 0.9}],
+        )
+        assert verdict["aigc_score"] is None
+        assert verdict["verdict"] != "fully_synthetic_suspected"
 
     def test_all_unknown_is_indeterminate(self):
         assert evaluate([], [])["verdict"] == "indeterminate"
