@@ -78,6 +78,90 @@ fallback)". The unified env installs only the fallback engine as primary —
 flagged here per the "do not substitute without flagging" rule. Rationale:
 hermetic tests + first-run network downloads + this box's constraints.
 
+## SUPERSEDED (2026-07-17): PaddleOCR is now installed and primary
+
+User-authorized reversal of the decision above — Paddle should be the engine
+that actually processes uploads, restoring the spec's documented default.
+`pip install -e '.[ocr-paddle]'` (installs `paddlepaddle` + `paddleocr`; see
+`pyproject.toml`'s `ocr-paddle` extra). `content_extract.py`'s engine
+preference was already Paddle-first with zero code change required — this
+was purely an install gap.
+
+**Three problems hit during install, all resolved:**
+
+1. **`paddleocr` does not pull in `paddlepaddle`** (the actual inference
+   framework) as a dependency at all — `import paddleocr` succeeds but
+   inference fails without it. Pinned `paddlepaddle>=2.6.0` explicitly
+   alongside `paddleocr` in the `ocr-paddle` extra.
+2. **`paddleocr`'s unpinned latest (3.7.0) is a ground-up incompatible
+   rewrite.** 3.x replaced the monolithic package with a paddlex-based
+   pipeline architecture: a completely different `PaddleOCR()` constructor
+   (`show_log`/`use_angle_cls` don't exist anymore), and its own internal
+   `paddlex.utils.deps.require_extra()` gate that isn't satisfied by normal
+   pip installs even when every individual dependency is importable
+   (`DependencyError: OCR requires additional dependencies... paddlex[ocr]`).
+   Rewriting `_ocr_paddle` for the new API was judged higher-risk than
+   pinning down. **Fix: pin `paddleocr==2.10.0`** (latest 2.x) — matches the
+   existing code's constructor call and `.ocr()` legacy tuple output exactly,
+   verified against a real scanned document page (found real text, e.g.
+   `POLSCH_4236112104476575_V1.0`, matching what Tesseract found on the same
+   page).
+3. **opencv variant collision — hit twice, once per paddleocr line tried:**
+   - On 3.x: `paddlex[ocr-core]` unconditionally pins the **GUI-enabled**
+     `opencv-contrib-python` at an exact version.
+   - On 2.10.0 (after pinning down for problem 2): the package itself
+     unconditionally requires **both** plain `opencv-python` and
+     `opencv-contrib-python` (GUI, unpinned versions) directly in its own
+     `Requires-Dist` — a different flavor of the same conflict.
+   - In both cases: this project's core deps pinned `opencv-python-headless`
+     (no GUI/Qt deps, server-safe), and pip installs every opencv variant's
+     files into the *same* `site-packages/cv2/` directory, so whichever
+     installs last silently wins; the loser's `pip show` metadata becomes a
+     lie about what's actually on disk. Caught live both times via
+     `cv2.__version__` not matching any declared package.
+
+   **Fix:** the project's core opencv dependency is now
+   `opencv-contrib-python-headless` (not plain `opencv-python-headless`) —
+   a strict superset of the standard API, still headless. Since paddleocr
+   2.10.0 has no exact-version pin on opencv (unlike 3.x's paddlex extra),
+   any recent `opencv-contrib-python-headless` works — no exact version
+   coupling needed this time. Because paddleocr's own `Requires-Dist` directly
+   names the GUI packages, `pip install -e '.[ocr-paddle]'` alone **will**
+   reintroduce them — **install paddleocr itself with `--no-deps`** instead
+   (its other real dependencies — albucore, albumentations, beautifulsoup4,
+   cython, fire, fonttools, lmdb, numpy, Pillow, pyclipper, python-docx,
+   pyyaml, rapidfuzz, requests, scikit-image, shapely, tqdm — are all already
+   satisfied by the rest of the unified env) then restore headless opencv:
+   ```
+   pip install --no-deps paddleocr==2.10.0
+   pip uninstall -y opencv-python opencv-python-headless opencv-contrib-python
+   pip install --force-reinstall --no-deps "opencv-contrib-python-headless>=4.10.0.84"
+   ```
+   Verify: `python3 -c "import cv2, paddleocr; print(cv2.__file__)"` should
+   resolve into `opencv_contrib_python_headless-*`'s dist-info, and a real
+   `.ocr()` call on an actual document must succeed (not just import).
+   `pip check` afterward will still complain that `opencv-python`,
+   `opencv-python-headless`, and `opencv-contrib-python` are "not installed"
+   for `albumentations`/`albucore`/`paddleocr` — **expected, verified-harmless
+   false positives**: `pip check` only compares declared package *names*, not
+   whether an installed package's API actually satisfies the import (which it
+   does here — confirmed by `import albumentations, albucore` succeeding and
+   by paddleocr running real inference).
+
+**Orphaned packages from the abandoned 3.x attempt** (paddlex and its full
+transitive chain — aiohttp, aistudio-sdk, modelscope, modelscope-hub,
+bce-python-sdk, pandas, and ~15 smaller packages) were uninstalled once 2.10.0
+was confirmed working; `pip check` is clean apart from the four expected
+opencv name warnings above.
+
+**Consequence accepted, not silently dropped:** PaddleOCR downloads
+detection/recognition models over the network on first use — the exact
+hermeticity concern that kept it out originally. Stub-mode tests that
+exercise `content_extract` on image input are no longer guaranteed
+network-free in a *fresh* environment (a first-use model-cache warm is
+required); they do not assert on model weights so they still pass once
+warm. This is a deliberate, user-directed tradeoff, not an oversight.
+
 ## Known constraints
 
 - **No torch MPS on this box:** macOS 13.6.7 is below torch's macOS-14 floor

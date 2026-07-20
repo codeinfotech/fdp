@@ -165,6 +165,13 @@ def _ocr_paddle(
             result = future.result(timeout=_PADDLE_TIMEOUT_S)
         except concurrent.futures.TimeoutError:
             return None  # Tesseract fallback
+    # Coordinates come back in the (possibly downscaled) `arr` pixel space,
+    # but `img_w`/`img_h` above are the ORIGINAL dimensions — rescale every
+    # coordinate back up so callers' `x0/img_width`-style normalization isn't
+    # silently squeezed into a corner of the true image whenever a resize
+    # happened (bug found + fixed 2026-07-17 while porting this cap/timeout
+    # pattern to the Tesseract fallback).
+    inv_scale = img_w / arr.shape[1] if arr.shape[1] else 1.0
     lines: list[str] = []
     bboxes: list[dict] = []
     ocr_words: list[dict] = []
@@ -174,8 +181,8 @@ def _ocr_paddle(
             lines.append(text)
             # entry[0] is a clockwise quad: [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
             quad = entry[0]
-            xs = [p[0] for p in quad]
-            ys = [p[1] for p in quad]
+            xs = [p[0] * inv_scale for p in quad]
+            ys = [p[1] * inv_scale for p in quad]
             bboxes.append({"text": text, "x0": min(xs), "y0": min(ys),
                            "x1": max(xs), "y1": max(ys)})
             try:
@@ -188,6 +195,10 @@ def _ocr_paddle(
     return "\n".join(lines), bboxes, img_w, img_h, ocr_words
 
 
+_TESS_TIMEOUT_S = 60.0   # per-image hard ceiling, mirrors _PADDLE_TIMEOUT_S
+_TESS_MAX_EDGE = 1280    # downsample large images, mirrors _PADDLE_MAX_EDGE
+
+
 def _ocr_tesseract(
     data: bytes,
 ) -> tuple[str, list[dict], int | None, int | None, list[dict]] | None:
@@ -196,7 +207,17 @@ def _ocr_tesseract(
     `ocr_words` is the full word stream in row-assembly form (pdfplumber-style
     keys + per-word `conf` 0..1 + tesseract's native `line_id`), consumed only
     in-process by `_image_line_item_rows` — it is never persisted (PII rule:
-    only the assembled row cells and numeric bboxes leave this module)."""
+    only the assembled row cells and numeric bboxes leave this module).
+
+    Capped + timed out the same way `_ocr_paddle` already is (2026-07-17):
+    this is the fallback path (Paddle import failure, or Paddle's own 60s
+    timeout), and previously ran at full resolution with no ceiling —
+    `image_to_string`/`image_to_data` on an uncapped 300-dpi scan was one of
+    the uninterruptible costs behind a real 18-hour hang. Downscale for OCR
+    only; bboxes are rescaled back to the ORIGINAL image's pixel space before
+    returning, matching `_ocr_paddle`'s corrected behavior."""
+    import concurrent.futures
+
     try:
         import pytesseract
         from PIL import Image
@@ -205,18 +226,37 @@ def _ocr_tesseract(
     try:
         img = Image.open(io.BytesIO(data))
         img_w, img_h = img.width, img.height
-        text = pytesseract.image_to_string(img)
+        ocr_img = img
+        if max(img_w, img_h) > _TESS_MAX_EDGE:
+            scale = _TESS_MAX_EDGE / max(img_w, img_h)
+            ocr_img = img.resize(
+                (max(1, round(img_w * scale)), max(1, round(img_h * scale))),
+                Image.BILINEAR,
+            )
+        inv_scale = img_w / ocr_img.width if ocr_img.width else 1.0
+
+        def _run() -> tuple[str, dict]:
+            text = pytesseract.image_to_string(ocr_img)
+            data_dict = pytesseract.image_to_data(ocr_img, output_type=pytesseract.Output.DICT)
+            return text, data_dict
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(_run)
+            try:
+                text, data_dict = future.result(timeout=_TESS_TIMEOUT_S)
+            except concurrent.futures.TimeoutError:
+                return None  # engine="none" downstream — degrades, never crashes (§11)
+
         bboxes: list[dict] = []
         ocr_words: list[dict] = []
         try:
-            data_dict = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT)
             for i, word in enumerate(data_dict["text"]):
                 if not word.strip():
                     continue
-                x = data_dict["left"][i]
-                y = data_dict["top"][i]
-                w = data_dict["width"][i]
-                h = data_dict["height"][i]
+                x = data_dict["left"][i] * inv_scale
+                y = data_dict["top"][i] * inv_scale
+                w = data_dict["width"][i] * inv_scale
+                h = data_dict["height"][i] * inv_scale
                 bboxes.append({"text": word, "x0": x, "y0": y,
                                "x1": x + w, "y1": y + h})
                 conf = float(data_dict["conf"][i])

@@ -29,7 +29,17 @@ dependencies = [
     "psycopg2-binary>=2.9.0",
     # Deterministic pipelines (Phase 3) run on CPU workers and in API tests.
     # cv2 is used by StubForensicModel and ELA — needed at test time, not just forensic extras.
-    "opencv-python-headless>=4.9.0",
+    # NOTE: contrib-headless, not plain headless — paddlex (a hard paddleocr dep,
+    # see [ocr-paddle] below) pins the exact-version GUI-enabled
+    # `opencv-contrib-python`. Two different opencv wheels cannot coexist (they
+    # install into the same site-packages/cv2/ directory and silently clobber
+    # each other — hit this for real 2026-07-17, `cv2.__version__` came back as
+    # whichever installed last). `opencv-contrib-python-headless` is a strict
+    # superset of `opencv-python-headless`'s API (same core cv2 module, plus
+    # contrib extras) and stays headless (no Qt/GUI deps) — one package
+    # satisfies both fdp's own cv2 use and paddlex's pin. Do not add plain
+    # `opencv-python-headless` or `opencv-contrib-python` anywhere else.
+    "opencv-contrib-python-headless>=4.10.0.84",
     "numpy>=1.26.0",
     "imagehash>=4.3.0",
     # Synthesis (Phase 4): fusion weights/calibration config lives in YAML.
@@ -65,8 +75,39 @@ ocr = [
     "pytesseract>=0.3.10",
 ]
 ocr-paddle = [
-    "paddleocr>=2.7.0",
+    # Pinned to the 2.x line deliberately (2026-07-17): paddleocr>=3.0 is a
+    # ground-up pipeline rewrite (different PaddleOCR() constructor kwargs,
+    # paddlex-based, its own internal extras-gating) that content_extract.py's
+    # `_ocr_paddle` was never written against. 2.10.0 (latest 2.x) matches the
+    # existing `use_angle_cls`/`show_log` call and the `.ocr()` legacy tuple
+    # output format exactly — verified against a real scanned document.
+    # paddleocr does NOT declare the paddlepaddle inference framework as a
+    # dependency at all — pin it explicitly, CPU wheel (no CUDA on this box).
+    "paddlepaddle>=2.6.0",
+    "paddleocr==2.10.0",
 ]
+# ocr-paddle install gotcha (2026-07-17, see docs/audit/ENVIRONMENT.md):
+# paddleocr==2.10.0 unconditionally requires plain GUI `opencv-python` AND
+# `opencv-contrib-python` (unpinned versions) — a second, independent variant
+# of the same conflict as above (different packages install into the same
+# site-packages/cv2/ directory and clobber each other; pip has no notion of
+# "opencv-contrib-python-headless already satisfies this import"). A bare
+# `pip install -e '.[ocr-paddle]'` WILL reintroduce the GUI packages —
+# install paddleocr itself with `--no-deps` instead (its other real deps —
+# albucore, albumentations, beautifulsoup4, cython, fire, fonttools, lmdb,
+# numpy, Pillow, pyclipper, python-docx, pyyaml, rapidfuzz, requests,
+# scikit-image, shapely, tqdm — are all already satisfied by the rest of this
+# project's deps) then restore headless opencv:
+#   pip install --no-deps paddleocr==2.10.0
+#   pip uninstall -y opencv-python opencv-python-headless opencv-contrib-python
+#   pip install --force-reinstall --no-deps "opencv-contrib-python-headless>=4.10.0.84"
+# Verify: `python3 -c "import cv2, paddleocr; print(cv2.__file__)"` must
+# resolve into an `opencv_contrib_python_headless-*` dist-info, and a real
+# `.ocr()` call must succeed (see docs/audit/ENVIRONMENT.md for a worked
+# example). `pip check` will still complain about the exact opencv package
+# names being "missing" afterward — that's an expected, verified-harmless
+# false positive (it only checks declared names, not that the headless-contrib
+# superset actually provides the same `cv2` API; confirmed empirically).
 # Real-weights neural backend on Apple Silicon (FDP_MODEL_BACKEND=mps, §7 / Phase 6).
 # Kept optional so the default install + hermetic stub test-suite stay light and
 # torch-free. On an M1/M2/M3, `pip install -e '.[mps]'` pulls the MPS-enabled
