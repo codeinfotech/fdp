@@ -54,16 +54,39 @@ def regions_from_mask(
 
     import cv2
 
-    n_labels, labels = cv2.connectedComponents(hot, connectivity=8)
+    # WithStats gives area + bbox for every label in one pass (labeling is the
+    # expensive part either way). The naive per-label `np.where(labels ==
+    # label)` below used to re-scan the FULL H×W array once per component —
+    # fine for a handful of clean blobs, but a real 300-dpi scan's classical
+    # detector output is speckly: thousands of tiny noise components on an
+    # 8+ megapixel page turn that into tens of billions of element-scans
+    # (measured hang: 18h on a real file). Filtering by `stats`' area column
+    # first is free (no extra scan); only genuine survivors (typically ≤
+    # max_regions worth) do a local pixel gather, and that gather is bounded
+    # by the label's own small bbox, not the full frame.
+    n_labels, labels, stats, _centroids = cv2.connectedComponentsWithStats(
+        hot, connectivity=8
+    )
     min_area = max(1.0, min_area_frac * h * w)
     regions: list[dict] = []
     for label in range(1, n_labels):
-        ys, xs = np.where(labels == label)
-        if xs.size < min_area:
+        area = int(stats[label, cv2.CC_STAT_AREA])
+        if area < min_area:
             continue
-        x0, x1 = int(xs.min()), int(xs.max())
-        y0, y1 = int(ys.min()), int(ys.max())
-        score = float(m[ys, xs].mean())
+        bx = int(stats[label, cv2.CC_STAT_LEFT])
+        by = int(stats[label, cv2.CC_STAT_TOP])
+        bw = int(stats[label, cv2.CC_STAT_WIDTH])
+        bh = int(stats[label, cv2.CC_STAT_HEIGHT])
+        # `stats`' bbox is already the tight bounding box of this label's
+        # pixels (that's what CC_STAT_LEFT/TOP/WIDTH/HEIGHT mean) — no need
+        # to re-derive x0/x1/y0/y1 from a pixel scan, unlike before. Only the
+        # mean score needs the actual pixel set (a label's bbox can contain
+        # background or another label's pixels for a concave/adjacent blob),
+        # computed here over a small bbox-local slice, not the full frame.
+        x0, x1 = bx, bx + bw - 1
+        y0, y1 = by, by + bh - 1
+        local_hot = labels[by:by + bh, bx:bx + bw] == label
+        score = float(m[by:by + bh, bx:bx + bw][local_hot].mean())
         regions.append({
             "x0": x0 / w, "y0": y0 / h,
             "x1": (x1 + 1) / w, "y1": (y1 + 1) / h,
