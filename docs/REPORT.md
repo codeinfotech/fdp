@@ -2,9 +2,15 @@
 
 > **STATUS: DRAFT, reconciled through 2026-07-20.** §6 (mps A/B) already
 > reflects the 2026-07-20 correction (benchmark-number attribution withdrawn,
-> mechanism GO stands); §7 now carries the demo rehearsal record. Sections
-> still marked `TBD(...)` are genuinely pending — the release snapshot, the
-> clean C2 A/B re-run, and DocTamper v2 — and get filled once those land.
+> mechanism GO stands); §7 now carries the demo rehearsal record. §4 has been
+> reframed per the partner's direct report: fine-tuned **and** pretrained
+> DTD/TruFor were tested on production-representative documents and found
+> unreliable, independent of training iteration — see `SPRINT.md`'s "DL
+> workstream status" for the full writeup. **DocTamper v2 is no longer a
+> pending item; there is no v2 in flight**, and none is expected absent a
+> representative insurance-document forgery dataset the partner currently
+> cannot access. Sections still marked `TBD(...)` are genuinely pending — the
+> release snapshot and the clean C2 A/B re-run — not a forthcoming checkpoint.
 > Every number in this report is reproducible from a committed
 > `eval_results/locked_benchmark/results_*.json` snapshot; each table cites
 > its source file and `metrics_fingerprint`.
@@ -87,8 +93,12 @@ Against the SPRINT.md targets:
   structural chunk damage or an editor-Software match.
 - **Remaining +0.037 (0.447 → 0.484):** drift from inert-elsewhere merges
   (B5/B6/B12/A3), not a targeted fix.
-- TBD(DocTamper v2): the deliberate lever for the remaining gap to 0.60 —
-  see §4.
+- **Remaining gap to 0.60 target: dataset-blocked, not checkpoint-blocked** —
+  see §4. Fine-tuned DTD was independently tested on this exact stratum
+  (`text_edit|png|born_digital`) and found unreliable; a v2 fine-tune on the
+  same corpus would not be expected to close it. The near-term levers are
+  non-DL: broader arithmetic/registry coverage and the classical PNG modules
+  (`noise_residual`, `copy_move`, `inpainting`, `jpeg_provenance`).
 
 ### 3.2 Forced-review volume 63.5% → 2.13%
 
@@ -109,15 +119,44 @@ benign-FPR threshold is dominated by PNG — authentic PNGs score high enough
 (and forged PNGs low enough) that the pooled 5%-FPR threshold sits above
 every forgery's score. The single biggest cause is the **dead stratum**:
 forged born-digital PNGs where no detector fires at all — 119 docs at
-risk 0.0 at sprint start, 70 as of `results_aigc_confidence_gate.json`.
-This is exactly the stratum a document-trained DocTamper should catch (§4).
+risk 0.0 at sprint start, 70 as of `results_aigc_confidence_gate.json`. This
+is exactly the stratum a document-trained DL model would need to catch — and
+exactly the stratum where fine-tuned DTD was tested and found unreliable
+(§4); it remains unowned by any current detector, pending the dataset that
+would make another attempt viable.
 
 TBD(freeze): final decomposition + whether the >0.20 target was met, and by
 which change.
 
-## 4. DocTamper fine-tune (partner) — the v1 NO-GO and TBD(v2)
+## 4. DL workstream (DTD/TruFor) — evaluated and set aside; the dataset is the blocker
 
-**v1 (delivered 2026-07-15, two days early): NO-GO.** Full record: ROADMAP.md
+**Not "v1 failed, v2 pending."** The partner has personally tested both
+fine-tuned and pretrained DTD (DocTamper) and TruFor against
+production-representative documents (policy documents, claim forms,
+invoices, medical records, scanned + digitally-generated PDFs — not just the
+receipt-heavy corpus these models were fine-tuned or benchmarked on) and
+found **neither reliable enough for production**, independent of training
+iteration count. Full writeup: `SPRINT.md`'s "DL workstream status"
+(2026-07-20).
+
+- **Fine-tuned DTD/TruFor:** unreliable — domain mismatch between the
+  receipt-heavy fine-tuning corpus and the actual production distribution.
+- **Pretrained DTD/TruFor:** outperform the fine-tuned versions (the
+  fine-tune actively hurts) but still not strong or consistent enough to
+  justify production use.
+- **CAT-Net-class models:** face a structural mismatch, not just a training
+  gap — they read JPEG double-quantization artifacts, but ~99% of intake is
+  PDF. FDP's own pipeline already avoids the naive-rasterization failure mode
+  this implies (`triage/pdf_classify.py::_extract_image` preserves original
+  codec bytes; native-text PDF pages route to structural forensics, not
+  CAT-Net) — but the underlying point stands: the real JPEG-forensics surface
+  in a PDF-dominated intake is only the thin slice of scanned/photographed
+  pages, and any broader rasterize-then-infer approach would reintroduce
+  exactly the injected-compression-pattern problem that makes these models
+  unreliable here.
+
+**v1 (delivered 2026-07-15, two days early): NO-GO**, and consistent with
+(not superseded by) the broader finding above. Full record: ROADMAP.md
 "doctamper-v1 integration" parts 1–2.
 
 - **Adapter parity first:** six preprocessing mismatches between FDP's
@@ -134,13 +173,19 @@ which change.
   1-epoch/500-step config.
 - **Decision:** weight stays 0 per governance rule 2; the full multi-hour
   locked-benchmark A/B was not spent confirming an unambiguous fit-pool
-  result. Feedback relayed for v2 (JPEG in the train/val loop; longer
-  schedule for localized seg activations; the `resave_q90` false-positive
-  mode).
+  result.
 
-**v2:** TBD(v2 delivery ~Jul 21) — parity re-check, fit-pool diagnostic,
-and (if passed) calibration fit + locked-benchmark A/B with the
-`text_edit|png|born_digital` dead stratum tracked as its own number.
+**No v2 is in flight, and none is being presented as the fix.** A v2 fine-tune
+on the same underlying corpus would not be expected to resolve a domain-
+mismatch failure mode that the partner's own direct testing confirmed is
+present in both the fine-tuned *and* pretrained variants. The actual blocker
+is the absence of a sufficiently large, representative, correctly-labelled
+insurance-document forgery dataset — the partner considered building one but
+currently lacks access to enough genuine + forged insurance documents from
+the company to do so responsibly. This blocks any further DTD/TruFor
+attempt, a document-trained specialist for the dead stratum, and a real
+diffusion-inpainting specialist (§5) alike. It does not block the C2 interim
+classifier's narrow, already-scoped use (§5).
 
 ## 5. C2 interim diffusion-inpainting classifier (in-repo)
 
@@ -154,9 +199,13 @@ Because its signal is format-asymmetric, `forced_review.aigc_trusted_pipelines`
 (added 2026-07-16) scopes which pipelines' AIGC signals are trusted for the
 fully-synthetic score and the forced-review trigger — so the real JPEG signal
 can be used without PNG noise causing false forced-reviews. Known limitation:
-trained on classical (TELEA) inpainting, not real diffusion output; the
-partner's diffusion-generated dataset (TBD, data-only GitHub Release) replaces
-the training corpus without code changes.
+trained on classical (TELEA) inpainting, not real diffusion output. A
+partner-generated diffusion-inpainted dataset (data-only GitHub Release, not
+a checkpoint) would replace the training corpus without code changes if
+produced — this is data generation, not a training run, and doesn't require
+the missing insurance-document corpus (per §4); it would only improve this
+narrow classifier, not resolve the broader DTD/TruFor domain-mismatch finding
+in §4, which needs real insurance documents specifically.
 
 ## 6. Real-backend (`mps`) evaluation
 
@@ -215,7 +264,9 @@ Known caveat (found 2026-07-16, fix on branch `fix/doctamper-png-dct-routing`):
 DocTamper's PNG synthetic-DCT path is dead code on the production pipeline
 entry point (static `reads_compression_history` routing) — production and
 diagnostic paths did not exercise the same code. Does not affect any number
-above (DocTamper weight-0 throughout); must land before a v2 A/B.
+above (DocTamper weight-0 throughout); would need to land before any future
+DocTamper A/B, if the dataset gap (§4) is ever resolved and a new attempt is
+made — not currently blocking anything in flight.
 
 ## 7. Deliverables checklist (due Jul 30)
 
@@ -243,8 +294,12 @@ above (DocTamper weight-0 throughout); must land before a v2 A/B.
       unaffected. Land that branch before the release snapshot so `/readyz`
       is green for the actual demo.
 - [ ] This report with final numbers. TBD(freeze).
-- [ ] Trained checkpoints + training writeup (partner's methods section).
-      TBD(partner).
+- [ ] **Reframed:** a training-**evaluation** writeup, not a trained-checkpoint
+      deliverable — what was tried (fine-tuned + pretrained DTD/TruFor,
+      doctamper-v1), why each was rejected as unreliable, and the
+      insurance-document dataset gap as the documented blocker (§4). No
+      production checkpoint from this model family is expected. TBD(partner)
+      for the writeup text itself.
 - [ ] Final metric targets table (§2). TBD(freeze).
 
 ## Appendix A — snapshot index
