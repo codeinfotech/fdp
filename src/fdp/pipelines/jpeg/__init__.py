@@ -23,7 +23,7 @@ from PIL import Image
 
 from fdp.pipelines.common import recapture
 from fdp.pipelines.common.context import PipelineContext
-from fdp.pipelines.common.neural import errored_neural
+from fdp.pipelines.common.neural import errored_neural, run_classical_with_guard
 from fdp.pipelines.jpeg import (
     adq,
     bag,
@@ -70,13 +70,14 @@ def run_jpeg_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
         cc = None
 
     try:
-        results.append(ela.run(data, ctx))
+        results.append(run_classical_with_guard("jpeg.ela", lambda: ela.run(data, ctx)))
     except Exception as exc:
         results.append(_errored(
             "jpeg.ela", ForgeryMethod.DIRECT_PIXEL_EDIT_RESAVE, "PIXEL_MASK", ctx, exc,
         ))
     try:
-        results.append(exif_metadata.run(data, ctx))
+        results.append(run_classical_with_guard(
+            "jpeg.exif_metadata", lambda: exif_metadata.run(data, ctx)))
     except Exception as exc:
         results.append(_errored(
             "jpeg.exif_metadata", ForgeryMethod.EXIF_METADATA_FORGERY,
@@ -112,7 +113,7 @@ def run_jpeg_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
         (bag.MODULE, ForgeryMethod.SPLICING, lambda: bag.run(data, ctx)),
     ]:
         try:
-            r = runner()
+            r = run_classical_with_guard(module, runner)
             # Compression-context gating: under benign whole-image double
             # compression a global comb/ghost is EXPECTED, so raise the bar for the
             # recompression-sensitive detectors (only localized inconsistency, which
@@ -127,7 +128,8 @@ def run_jpeg_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
     # Recapture / moiré flag (also records ctx.recapture_likelihood for the neural
     # runner to downweight pixel/coefficient confidence).
     try:
-        results.append(recapture.run(data, ctx, "jpeg"))
+        results.append(run_classical_with_guard(
+            recapture.MODULE, lambda: recapture.run(data, ctx, "jpeg")))
     except Exception as exc:
         results.append(_errored(
             recapture.MODULE, ForgeryMethod.PRINT_AND_RESCAN_LAUNDERING,

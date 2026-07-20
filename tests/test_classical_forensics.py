@@ -11,15 +11,20 @@ datasets, not asserted here on hand-rolled fixtures.
 from __future__ import annotations
 
 import io
+import time
 from pathlib import Path
 
 import numpy as np
 import pytest
 from PIL import Image
 
+from fdp.pipelines.common import neural
 from fdp.pipelines.common.context import PipelineContext, regions_from_mask
+from fdp.pipelines.common.neural import run_classical_with_guard
 from fdp.pipelines.jpeg import _classical as jpeg_classical
+from fdp.pipelines.jpeg import run_jpeg_cpu
 from fdp.pipelines.png import _classical as png_classical
+from fdp.pipelines.png import run_png_cpu
 from fdp.synthesis import co_location
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -54,6 +59,100 @@ def test_regions_from_mask_two_separate_blobs():
     mask[70:85, 70:85] = 1.0
     regions = regions_from_mask(mask)
     assert len(regions) == 2
+
+
+def test_regions_from_mask_speckle_is_fast():
+    """Regression for a real 18-hour hang (2026-07-17): a real 300-dpi scan's
+    classical-detector output is speckly (thousands of tiny noise components,
+    not a handful of clean blobs) — measured 4,548 components on an actual
+    8.7-megapixel page. The old per-label `np.where` full-frame rescan turned
+    that into ~40 billion element-scans. A full-size (3508x2480) mask with a
+    few thousand scattered single/few-pixel specks must resolve in well under
+    a second, not hours."""
+    rng = np.random.default_rng(0)
+    mask = (rng.random((3508, 2480)) > 0.9995).astype(np.float32)  # ~4370 specks
+    t0 = time.time()
+    regions = regions_from_mask(mask)
+    dt = time.time() - t0
+    assert dt < 2.0, f"regions_from_mask took {dt:.2f}s on a speckled mask (want < 2s)"
+    assert len(regions) <= 6  # _REGION_MAX — specks below min-area are dropped
+
+
+def test_regions_from_mask_concave_and_adjacent_shapes_match_pixel_set():
+    """The bbox-local score computation must use exactly this label's pixels,
+    not every pixel inside its bounding rectangle — a concave (ring) shape's
+    bbox contains "background" pixels that must be excluded from the mean."""
+    ring = np.zeros((50, 50), dtype=np.float32)
+    ring[5:45, 5:45] = 1.0
+    ring[20:30, 20:30] = 0.0  # hole punched out — bbox != actual pixel set
+    regions = regions_from_mask(ring)
+    assert len(regions) == 1
+    # score is the mean over the ring's own pixels only; a bbox-mean (wrongly
+    # including the zero hole) would come out lower than the true ring mean.
+    assert regions[0]["score"] == pytest.approx(1.0, abs=1e-4)
+
+
+# --------------------------------------------------------------------------- #
+# classical-module guard: FDP_SKIP_MODULES + FDP_CPU_MODULE_TIMEOUT_S
+# (2026-07-17 — classical modules had NO timeout/skip path before this; see
+# the regions_from_mask fix above for the hang this closes the loop on)
+# --------------------------------------------------------------------------- #
+def test_run_classical_with_guard_honors_skip(monkeypatch):
+    monkeypatch.setattr(neural, "_SKIP_MODULES", frozenset({"fake.module"}))
+    with pytest.raises(RuntimeError, match="skipped: FDP_SKIP_MODULES"):
+        run_classical_with_guard("fake.module", lambda: "should never run")
+
+
+def test_run_classical_with_guard_honors_timeout(monkeypatch):
+    monkeypatch.setattr(neural, "_CPU_MODULE_TIMEOUT_S", 0.05)
+
+    def _slow():
+        time.sleep(0.5)
+        return "too late"
+
+    with pytest.raises(TimeoutError, match="per-module timeout"):
+        run_classical_with_guard("slow.module", _slow)
+
+
+def test_jpeg_pipeline_skip_produces_errored_result_others_unaffected(monkeypatch):
+    """§11 invariant: one skipped/failed classical module never sinks the
+    others — jpeg.bag is skipped, every other classical module still runs
+    and reports normally."""
+    monkeypatch.setattr(neural, "_SKIP_MODULES", frozenset({"jpeg.bag"}))
+    ctx = PipelineContext(job_id="skip-test", page_index=0, source_kind="native_image")
+    data = (FIXTURES / "tampered.jpg").read_bytes()
+    results = run_jpeg_cpu(data, ctx)
+    by_module = {r.module: r for r in results}
+    assert "skipped: FDP_SKIP_MODULES" in by_module["jpeg.bag"].error
+    assert by_module["jpeg.bag"].confidence == 0.0
+    # every other classical module still completed without error
+    others = [r for m, r in by_module.items() if m != "jpeg.bag"]
+    assert others  # sanity: the pipeline actually ran other modules
+    assert all(r.error is None for r in others)
+
+
+def test_jpeg_pipeline_timeout_produces_errored_results_no_hang(monkeypatch):
+    """A near-zero timeout must make every classical module report an errored
+    result quickly, not hang the pipeline — this is the actual behavior that
+    protects against a repeat of the 18-hour hang on a pathological input."""
+    monkeypatch.setattr(neural, "_CPU_MODULE_TIMEOUT_S", 0.01)
+    ctx = PipelineContext(job_id="timeout-test", page_index=0, source_kind="native_image")
+    data = (FIXTURES / "tampered.jpg").read_bytes()
+    t0 = time.time()
+    results = run_jpeg_cpu(data, ctx)
+    dt = time.time() - t0
+    assert dt < 10.0, f"pipeline took {dt:.2f}s with a 0.01s per-module cap (want < 10s)"
+    timed_out = [r for r in results if r.error and "timeout" in r.error.lower()]
+    assert len(timed_out) >= 4  # at least adq/nadq/jpeg_ghost/bag
+
+
+def test_png_pipeline_skip_produces_errored_result(monkeypatch):
+    monkeypatch.setattr(neural, "_SKIP_MODULES", frozenset({"png.chunk_metadata"}))
+    ctx = PipelineContext(job_id="png-skip-test", page_index=0, source_kind="native_image")
+    data = (FIXTURES / "sample.png").read_bytes()
+    results = run_png_cpu(data, ctx)
+    by_module = {r.module: r for r in results}
+    assert "skipped: FDP_SKIP_MODULES" in by_module["png.chunk_metadata"].error
 
 
 # --------------------------------------------------------------------------- #

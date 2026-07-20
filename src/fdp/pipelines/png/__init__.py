@@ -20,7 +20,11 @@ forces human review when it crosses the trigger.
 from __future__ import annotations
 
 from fdp.pipelines.common.context import PipelineContext
-from fdp.pipelines.common.neural import errored_neural, infer_model
+from fdp.pipelines.common.neural import (
+    errored_neural,
+    infer_model,
+    run_classical_with_guard,
+)
 from fdp.pipelines.png import (
     cfa_trufor,
     chunk_metadata,
@@ -64,7 +68,8 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
     except Exception:
         pass
     try:
-        results.append(chunk_metadata.run(data, ctx))
+        results.append(run_classical_with_guard(
+            "png.chunk_metadata", lambda: chunk_metadata.run(data, ctx)))
     except Exception as exc:
         results.append(_errored(
             "png.chunk_metadata", ForgeryMethod.PNG_CHUNK_TAMPERING,
@@ -76,7 +81,8 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
     # detector entirely (triage routes by true format). Whole-document
     # signal, no localization, hence METADATA_FLAG not PIXEL_MASK.
     try:
-        results.append(jpeg_provenance.run(data, ctx))
+        results.append(run_classical_with_guard(
+            "png.jpeg_provenance", lambda: jpeg_provenance.run(data, ctx)))
     except Exception as exc:
         results.append(_errored(
             "png.jpeg_provenance", ForgeryMethod.RECOMPRESSION_LAUNDERING,
@@ -96,14 +102,15 @@ def run_png_cpu(data: bytes, ctx: PipelineContext) -> list[ModuleResult]:
          lambda: inpainting.run(data, ctx)),
     ]:
         try:
-            results.append(runner())
+            results.append(run_classical_with_guard(module, runner))
         except Exception as exc:
             results.append(_errored(module, method, "PIXEL_MASK", ctx, exc))
 
     # Recapture / moiré flag (records ctx.recapture_likelihood for the neural runner).
     try:
         from fdp.pipelines.common import recapture
-        results.append(recapture.run(data, ctx, "png"))
+        results.append(run_classical_with_guard(
+            recapture.MODULE, lambda: recapture.run(data, ctx, "png")))
     except Exception as exc:
         results.append(_errored(
             "common.recapture", ForgeryMethod.PRINT_AND_RESCAN_LAUNDERING,
