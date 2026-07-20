@@ -30,11 +30,27 @@ export FDP_CELERY_EAGER=true        # run pipeline inline (no separate worker)
 export FDP_STORE_BACKEND=memory     # no postgres needed
 export FDP_BLOB_BACKEND=local       # no S3/MinIO needed
 export FDP_WARMUP_ON_BOOT=true      # load the 5 light models at startup (~60s)
-export FDP_MODEL_TIMEOUT_S=120      # per-module timeout
+export FDP_MODEL_TIMEOUT_S=120      # per-module (neural) timeout
+export FDP_CPU_MODULE_TIMEOUT_S=120 # per-module (classical) timeout, added 2026-07-17 —
+                                    # classical modules had NO ceiling before this; see
+                                    # docs/audit/ENVIRONMENT.md / the regions_from_mask fix.
 export FDP_TRUFOR_MAX_EDGE=512      # 512px balances quality vs speed on MPS (~20s vs 60s@768)
 export FDP_CATNET_MAX_EDGE=640      # cap CAT-Net input long edge; HRNet runs at 1/4 res
                                     # so 4K → 756×1008 HRNet tensor = OOM/timeout territory.
-export FDP_SKIP_MODULES=jpeg.mantranet,png.mantranet  # AUC 0.22, CPU-only, 40s/img wasted
+export FDP_DOCTAMPER_MAX_EDGE=1024  # DocTamper's tile grid is uncapped by default (matches
+                                    # its checkpoint's disclosed contract) — a 300-dpi scan
+                                    # runs 60+ tile-forwards/page on CPU otherwise; cap for
+                                    # demo latency. Governance/eval runs should override to
+                                    # unset (empty string) to match the disclosed contract.
+export FDP_SKIP_MODULES=jpeg.mantranet,png.mantranet,jpeg.jpeg_ghost,jpeg.bag
+                                    # mantranet: AUC 0.22, CPU-only, 40s/img wasted.
+                                    # jpeg_ghost: solo AUC 0.347 (below chance standalone).
+                                    # bag: the single most expensive classical module
+                                    # (~15-18s/page even after the regions_from_mask fix).
+                                    # Demo-speed knob only — governance/benchmark runs
+                                    # ignore this var entirely (run_benchmark.py and the
+                                    # fitpool collectors explicitly clear it; see their
+                                    # 2026-07-17 isolation guards).
 export PYTORCH_ENABLE_MPS_FALLBACK=1
 export PYTHONPATH=src
 export PATH="$PATH:/opt/homebrew/bin"

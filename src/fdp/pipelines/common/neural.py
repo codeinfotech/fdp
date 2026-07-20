@@ -33,8 +33,16 @@ _MIN_MODEL_DIM = int(os.environ.get("FDP_MIN_MODEL_DIM", "32"))
 _MAX_ASPECT_RATIO = float(os.environ.get("FDP_MAX_ASPECT_RATIO", "25"))
 _MODEL_TIMEOUT_S = float(os.environ.get("FDP_MODEL_TIMEOUT_S", "30"))
 
+# Classical (deterministic) module wall-clock ceiling (2026-07-17). Unlike
+# neural inference, classical modules (ADQ/NADQ/ghost/BAG, recapture, chunk
+# metadata, ...) previously had NO timeout at all — one real 300-dpi scan
+# hung the whole eager-mode server for 18 hours with nothing to interrupt it.
+_CPU_MODULE_TIMEOUT_S = float(os.environ.get("FDP_CPU_MODULE_TIMEOUT_S", "120"))
+
 # Comma-separated module names to skip entirely (e.g. "jpeg.mantranet,png.mantranet").
 # Skipped modules return confidence=0 without running inference — zero compute cost.
+# Honored by both neural modules (run_neural_module, below) and classical ones
+# (run_classical_with_guard) — the same env var covers both classes of module.
 _SKIP_MODULES: frozenset[str] = frozenset(
     m.strip() for m in os.environ.get("FDP_SKIP_MODULES", "").split(",") if m.strip()
 )
@@ -71,6 +79,33 @@ def _infer_with_timeout(model, image: ImageInput, infer_ctx: InferContext) -> Ne
     except concurrent.futures.TimeoutError:
         raise TimeoutError(
             f"model inference exceeded per-module timeout {_MODEL_TIMEOUT_S}s"
+        ) from None
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def run_classical_with_guard(module: str, fn):
+    """Wrap a classical (deterministic) module's `run()` call the same way
+    neural inference is guarded below: honors `FDP_SKIP_MODULES` and a hard
+    wall-clock ceiling (`FDP_CPU_MODULE_TIMEOUT_S`, default 120s).
+
+    Raises on skip or timeout — the caller's existing per-module try/except
+    (`jpeg/__init__.py`'s `_errored`, `png/__init__.py`'s `_errored`) turns
+    that into a correctly-tagged errored `ModuleResult`, exactly like any
+    other module failure (invariant #7: one module's failure never fails the
+    job). On timeout the worker thread is abandoned, same caveat as
+    `_infer_with_timeout` below — Python can't force-kill a thread, but the
+    pipeline task itself is unblocked and moves on.
+    """
+    if module in _SKIP_MODULES:
+        raise RuntimeError("skipped: FDP_SKIP_MODULES")
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    future = pool.submit(fn)
+    try:
+        return future.result(timeout=_CPU_MODULE_TIMEOUT_S)
+    except concurrent.futures.TimeoutError:
+        raise TimeoutError(
+            f"classical module exceeded per-module timeout {_CPU_MODULE_TIMEOUT_S}s"
         ) from None
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
