@@ -19,8 +19,13 @@ consecutive runs identical" is a one-line comparison, and a config fingerprint
 (git commit + sha256 of weights/calibration/fusion-head YAMLs + backend) so
 every result file is attributable to an exact pipeline state.
 
-Determinism: stub backend is content-hash-seeded, classical detectors and
-tesseract are deterministic -> identical inputs give identical metrics.
+Determinism: stub backend is content-hash-seeded and classical detectors are
+deterministic -> identical inputs give identical metrics, PROVIDED the OCR
+engine doesn't change between runs (PaddleOCR vs Tesseract read amounts
+differently, which cascades into arithmetic-consistency verdicts). The
+active engine is recorded in config_fingerprint.ocr_engine precisely because
+this assumption was silently violated once already — see
+docs/audit/ROADMAP.md's "Correction (2026-07-20)" entry.
 
 Usage:
   .venv/bin/python scripts/run_benchmark.py --label baseline
@@ -65,6 +70,26 @@ MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def detect_ocr_engine() -> str:
+    """Mirrors content_extract.py's engine-preference order (Paddle first,
+    Tesseract fallback, else none) — added 2026-07-20 after a same-machine
+    mps A/B was silently contaminated by PaddleOCR being installed mid-run
+    (docs/audit/ROADMAP.md's "Correction (2026-07-20)" entry). The prior
+    config_fingerprint (git commit + YAML hashes + backend) recorded neither
+    the dirty working tree nor that environment change, so the contamination
+    went undetected for three days. This records what actually ran."""
+    try:
+        import paddleocr  # noqa: F401
+        return "paddleocr"
+    except ImportError:
+        pass
+    try:
+        import pytesseract  # noqa: F401
+        return "tesseract"
+    except ImportError:
+        return "none"
 
 
 def canonical(obj) -> str:
@@ -483,6 +508,10 @@ def main() -> int:
             # explicitly so the fingerprint itself proves no demo-mode module
             # skip contaminated this run, rather than relying on trust.
             "skip_modules": os.environ.get("FDP_SKIP_MODULES", ""),
+            # Records what actually ran, not just what config asked for —
+            # see detect_ocr_engine()'s docstring for why this exists.
+            "ocr_engine": detect_ocr_engine(),
+            "requirements_lock": cfg_hash("requirements.lock"),
         },
         "metrics_fingerprint": sha256_bytes(canonical(metrics).encode())[:16],
         "metrics": metrics,
