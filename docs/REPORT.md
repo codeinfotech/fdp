@@ -172,22 +172,38 @@ stub-backend snapshots would confound backend with weight change.
 | `authentic\|png\|scan` review-FPR | 0.268 | **0.000** |
 | Pixel-F1 (n=525 GT-masked) | 0.072 | 0.072 |
 
-**A/B verdict (2026-07-20): GO** — `aigc_trusted_pipelines: [jpeg]` adopted.
-C2's near-chance PNG scores (AUC 0.464) were crossing the AIGC trigger with
-real-model confidence, flooding the review queue with clean PNGs (the 50%
-forced-review volume) and driving false fully-synthetic verdicts; mechanism
-verified by rescoring the same document under both config values. TPR@5%FPR
-improved in every forged stratum with no regression. Full record: ROADMAP
-2026-07-20.
+**A/B verdict (2026-07-20): GO on mechanism, benchmark numbers under
+correction.** `aigc_trusted_pipelines: [jpeg]` is adopted — C2's near-chance
+PNG scores (AUC 0.464) were crossing the AIGC trigger with real-model
+confidence, flooding the review queue with clean PNGs and driving false
+fully-synthetic verdicts; verified by rescoring one document under both
+config values, a result that is engine-independent and stands.
 
-Two findings to carry into any future mps comparison:
+**However, the table above cannot be attributed to the knob.** PaddleOCR
+was installed into the shared environment while the candidate run was still
+executing (a separate work-stream, same machine); `content_extract.py`
+re-attempts its Paddle import on every call, so the long-running candidate
+silently switched OCR engines mid-run. Per-document forensics across all
+1126 docs: every one of the 122 documents that changed risk between the two
+arms (36 JPEG + 86 PNG) is a hard-rule arithmetic/co-location floor
+release — a signature the knob cannot produce — confirmed by a controlled
+experiment toggling Paddle on/off independently of the trust setting. The
+table's numbers (recall@5%FPR 0.004→0.211, forced-review 50%→30.6%) are
+therefore substantially the OCR engine's effect, not the knob's, and are
+withdrawn pending a clean re-run on settled code. Full record and the
+retraction of the "noise band" framing below: ROADMAP 2026-07-20
+("Correction" entry).
 
-- **Run-to-run noise band:** 36/541 JPEG docs flipped arithmetic/co-location
-  floors between the two runs (B8 OCR-confidence gate knife-edge on real
-  photos) — format-level AUC deltas up to ~±0.03 on this backend are noise,
-  and the recall@5%FPR 0.211 headline should be quoted with that caveat.
-  The forced-review and FPR improvements are far outside the band and
-  mechanism-verified.
+Silver lining: this is real accidental evidence that the PaddleOCR switch
+itself (§ below) is a substantial improvement — it released ~111 false
+arithmetic floors, overwhelmingly wrong reads on authentic scans.
+
+One finding, corrected, to carry into any future mps comparison:
+
+- ~~Run-to-run noise band~~ **retracted** — the 36 JPEG floor flips were the
+  OCR engine switching mid-run, not stochastic jitter; the deterministic
+  stack has no jitter source absent an environment change. A future ±0.03
+  format-AUC delta should be investigated, not waved through as noise.
 - **Pixel-F1 0.072** on 525 GT-masked forgeries: the DocForge-Bench
   "high AUC, near-zero pixel localization" gap reproduced on our corpus —
   grounds for the §1 rule that masks are evidence pointers, not proof.

@@ -725,3 +725,84 @@ validated on both formats).
    untrusted PNG noise now excluded — chance-level signal cuts both ways,
    and governance says don't keep noise because it occasionally lands on a
    forgery. Catching that stratum remains DocTamper v2's job, unchanged.
+
+---
+
+## Correction (2026-07-20): the "noise band" above is misattributed —
+## it's the PaddleOCR install landing mid-candidate-run, not run-to-run jitter
+
+Caveat 1 above concluded 36/541 JPEG floor flips were "OCR/float jitter" on
+an "identical JPEG-side config." That premise was wrong: **PaddleOCR was
+installed into the shared `.venv` on 2026-07-17 (a separate work-stream, same
+machine) while the candidate run was still executing.** `content_extract.py`'s
+Paddle import is function-level and re-attempted on every call
+(`_ocr_paddle`, `content_extract.py:146`), not a one-time import at process
+start — so the long-running candidate silently switched OCR engines
+mid-run once the package became importable. The baseline finished before
+the install (`created: 2026-07-16T11:07:19Z`); the candidate finished after
+(`2026-07-17T18:27:04Z`).
+
+**Per-document forensics across the full 1126-doc pair** (not just the
+sampled JPEG side): 122 documents changed risk between arms — 36 JPEG + **86
+PNG**, which caveat 1 didn't count because it only sampled the JPEG side
+under the "identical config" assumption. Every single one of the 122 is a
+hard-rule floor release (111× arithmetic@0.6, 7× co-location@0.7), and
+**zero** are AIGC-related — a signature the `aigc_trusted_pipelines` knob
+cannot produce (its only code path is the fully-synthetic verdict and the
+`aigc_hit` trigger, neither of which touches the arithmetic or co-location
+rules).
+
+**Confirmed by a controlled 2×2 experiment** (stub backend, deterministic,
+`/private/tmp/.../attribution_2x2.py`, 2026-07-20): 3 released-floor
+documents scored under {Paddle active, Paddle suppressed via a raising
+`sys.modules["paddleocr"]` stub} × {trust `[jpeg,png]`, `[jpeg]`}.
+
+| Document | Paddle active | Paddle suppressed |
+|---|---|---|
+| `cord_images/0032.jpg` | 0.071 (both trust settings) | 0.071 (both trust settings) |
+| `splice_0044_born_digital_png.png` | 0.6 (both) | 0.6 (both) |
+| `X51005433543.png` (authentic png scan) | **0.0** (both trust settings) | **0.6** (both trust settings) |
+
+The third document is the clean case: risk is **invariant to the trust knob
+within each Paddle state** and **entirely explained by the Paddle axis**.
+The other two are invariant across all four cells, consistent with this
+entry's own live rescore of `splice_0044` (which already found 0.6 under
+both trust configs — that finding was correct; the caveat's *interpretation*
+of it as "arithmetic jitter" was not).
+
+**What this changes:**
+
+- Caveat 1's "run-to-run nondeterminism" / "noise band ~±0.03" framing is
+  **retracted**. The deterministic stack has no jitter source absent an
+  environment change; the flips are 100% directional (floors released, none
+  gained) and 100% attributable to the OCR engine, not stochastic noise. A
+  future mps A/B showing a ±0.03 format-AUC delta should **not** be
+  waved through under this precedent — investigate it.
+- The headline benchmark numbers in the GO decision above (recall@5%FPR
+  0.0036→0.2107, forced-review 50%→30.6%, `authentic|png|scan` FPR
+  0.268→0.000) are **substantially attributable to the mid-run OCR engine
+  change, not the `aigc_trusted_pipelines` knob**, and cannot be cited as
+  the knob's measured effect. This is separate from and consistent with the
+  live-rescore mechanism evidence in this entry's "Mechanism, verified by
+  direct same-doc rescoring" paragraph, which used `splice_0044` (correctly)
+  and is engine-independent — that evidence stands.
+- **Silver lining:** this is real, if accidental, benchmark evidence that
+  installing PaddleOCR (`feat/paddleocr-primary` branch) is a substantial
+  improvement in its own right — it released ~111 false arithmetic floors,
+  overwhelmingly confidently-wrong-OCR reads on authentic scans (the same
+  failure class B8 partially mitigated). That branch should cite this
+  finding as motivation, with its own clean A/B as proof.
+
+**Decision status: mechanism/rationale GO stands** (`aigc_trusted_pipelines:
+[jpeg]` stays in `weights.yaml` — the live-rescore mechanism evidence for
+C2's PNG noise forcing false review is real and engine-independent, and
+reverting would resurrect a review-queue flood that is at least partly
+genuine). **Benchmark-number attribution is withdrawn** pending a clean
+back-to-back re-run of both arms on settled code (after `perf/
+classical-module-guards` and `feat/paddleocr-primary` land), with nothing
+installed or edited between the two runs, and `run_benchmark.py`'s
+`config_fingerprint` extended to record the active OCR engine + a
+`requirements.lock` hash — the current fingerprint (git commit + YAML
+hashes + backend) recorded neither the dirty working tree nor the
+mid-run environment change, which is exactly how this went undetected for
+three days.

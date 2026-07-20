@@ -170,18 +170,25 @@ next lever toward the PNG AUC ≥ 0.60 target.
       doctamper scores." Ready for v2.
 - [ ] Re-derive `weights.yaml` entries (un-zero only what earned it).
 - [x] **Locked-benchmark A/B** — the gate. Track the 119-doc dead stratum as
-      its own number. **2026-07-20: first real-backend A/B run and decided —
-      GO on `aigc_trusted_pipelines: [jpeg]`** (`results_mps_baseline.json`
-      vs `results_mps_candidate_c2_jpeg_only.json`): forced-review volume
-      50.0% → **30.6%**, `authentic|png|scan` review-FPR 0.268 → **0.000**,
-      overall recall@5%FPR 0.0036 → **0.2107** (nominally past the > 0.20
-      target — quote with the nondeterminism caveat), no stratum recall
-      regression. Mechanism verified by same-doc rescoring. Two findings for
-      the report: mps run-to-run noise band ~±0.03 format AUC (B8
-      OCR-confidence gate knife-edge), and the born-digital PNG dead stratum
-      is 70–84 docs (was 119 at sprint start) — still DocTamper v2's target.
-      Full entry: ROADMAP 2026-07-20. **This A/B covers the C2 trust scoping
-      only; DocTamper v2 gets its own A/B when it lands.**
+      its own number. **2026-07-20: first real-backend A/B run — GO on
+      mechanism, benchmark numbers under correction.**
+      `aigc_trusted_pipelines: [jpeg]` adopted (mechanism verified by
+      same-doc rescoring, engine-independent). **But**: PaddleOCR was
+      installed into the shared env mid-candidate-run (separate work-stream),
+      and `content_extract.py` re-imports Paddle per call, so the candidate
+      arm silently ran a mixed OCR engine. Per-document check across all 1126
+      docs: every one of the 122 changed-risk documents is a hard-rule
+      floor release (111 arithmetic, 7 co-location) — a signature the trust
+      knob cannot cause — confirmed by a controlled Paddle-on/off ×
+      trust-on/off experiment. **The headline numbers (recall@5%FPR
+      0.0036→0.2107, forced-review 50.0%→30.6%) are substantially the OCR
+      engine's effect, not the knob's, and are withdrawn pending a clean
+      back-to-back re-run** once the perf/OCR branches land. The born-digital
+      PNG dead stratum (70–84 docs) remains DocTamper v2's target either way.
+      ~~mps run-to-run noise band~~ **retracted as a finding** — the flips
+      were the OCR switch, not jitter. Full entry: ROADMAP 2026-07-20
+      ("Correction"). **This A/B covers the C2 trust scoping only; DocTamper
+      v2 gets its own A/B when it lands.**
 - [ ] If the diffusion specialist lands: wire as the SDiFL replacement in the
       registry + rewire `forced_review.aigc_trigger` to a real signal.
       **2026-07-15: C2 interim classifier already wired as the SDiFL slot's
