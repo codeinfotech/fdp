@@ -1,8 +1,11 @@
 # FDP Sprint Report — Document Forgery Detection Pipeline (Jul 9 → Jul 30, 2026)
 
-> **STATUS: DRAFT SKELETON (2026-07-16).** Sections marked `TBD(...)` are
-> placeholders that get filled at the Jul 25 training freeze / release
-> snapshot. Every number in this report is reproducible from a committed
+> **STATUS: DRAFT, reconciled through 2026-07-20.** §6 (mps A/B) already
+> reflects the 2026-07-20 correction (benchmark-number attribution withdrawn,
+> mechanism GO stands); §7 now carries the demo rehearsal record. Sections
+> still marked `TBD(...)` are genuinely pending — the release snapshot, the
+> clean C2 A/B re-run, and DocTamper v2 — and get filled once those land.
+> Every number in this report is reproducible from a committed
 > `eval_results/locked_benchmark/results_*.json` snapshot; each table cites
 > its source file and `metrics_fingerprint`.
 
@@ -216,8 +219,29 @@ above (DocTamper weight-0 throughout); must land before a v2 A/B.
 
 ## 7. Deliverables checklist (due Jul 30)
 
-- [ ] Live demo — UI at port 8077, upload → poll → masks/rationale on the
-      M1, no GPU. TBD(demo rehearsal notes).
+- [x] Live demo — UI at port 8077, upload → poll → masks/rationale on the
+      M1, no GPU. **Rehearsed 2026-07-20** (stub backend, self-contained
+      `FDP_CELERY_EAGER=true FDP_STORE_BACKEND=memory FDP_BLOB_BACKEND=local`
+      run, no Docker/Postgres/MinIO needed): POSTed one real file per format —
+      `tests/fixtures/sample.pdf`, `tampered.jpg`, `suspicious.png` — through
+      `/v1/documents` → polled `/v1/documents/{id}` to a terminal status for
+      all three (`completed`/`completed`/`needs_review`). Every §5 tag
+      populated (`REVISION_CHAIN`/`METADATA_FLAG`/`SIGNATURE_FLAG` for the
+      PDF; `PIXEL_MASK`/`METADATA_FLAG`/`MASK_RATIONALE` for the JPEG and
+      PNG), zero module errors across all three, `audit_ref` present on each.
+      Verified mask retrieval end-to-end: pulled the overlay manifest
+      (`GET /overlay`) and fetched one mask artifact by its overlay id
+      (`GET /evidence/{overlay_id}` → 200; the tag name alone, e.g.
+      `PIXEL_MASK`, is not a valid overlay id — that 404s by design since a
+      page can carry several masks under one tag). `GET /` (the UI page)
+      returns 200. **Known pre-existing gap, not a regression:** `/readyz`
+      returns 503 on this bare-metal config because it unconditionally probes
+      redis/postgres/minio regardless of `FDP_STORE_BACKEND=memory` /
+      `FDP_BLOB_BACKEND=local` — already fixed on the unmerged branch
+      `fix/readyz-respect-backends` (commit `f3a26b4`, gates each check on
+      the configured backend); `/healthz` and the full document flow are
+      unaffected. Land that branch before the release snapshot so `/readyz`
+      is green for the actual demo.
 - [ ] This report with final numbers. TBD(freeze).
 - [ ] Trained checkpoints + training writeup (partner's methods section).
       TBD(partner).
