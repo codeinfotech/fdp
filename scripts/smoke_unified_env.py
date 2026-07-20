@@ -4,7 +4,9 @@
 Proves that ONE Python process can do all three things the split-env world
 could not: real PDF parsing (pikepdf + pdfplumber), real-weights neural
 inference (CAT-Net under FDP_MODEL_BACKEND=mps — exercises torch AND jpegio
-together), and OCR of an invoice crop (pytesseract + brew tesseract).
+together), and OCR of an invoice crop through the production `content_extract`
+path (PaddleOCR, 2026-07-17 — see docs/audit/ENVIRONMENT.md's "SUPERSEDED"
+section; asserts Paddle is actually the engine used, not just importable).
 
 Run from the repo root:  .venv/bin/python scripts/smoke_unified_env.py
 Exit code 0 = all three legs passed.
@@ -12,7 +14,6 @@ Exit code 0 = all three legs passed.
 
 from __future__ import annotations
 
-import io
 import os
 import sys
 import time
@@ -84,24 +85,28 @@ def leg_inference() -> str:
 
 
 def leg_ocr() -> str:
-    """OCR a real invoice crop with word-level confidences."""
-    import pytesseract
-    from PIL import Image
+    """OCR a real invoice crop through the production `extract_content` path.
+
+    Asserts PaddleOCR is actually the engine that ran (2026-07-17: PaddleOCR
+    was installed and made primary — content_extract.py already tried it
+    first when importable, this leg proves it's importable AND preferred,
+    not just that Tesseract still works as the fallback).
+    """
+    from fdp.pipelines.common.content_extract import extract_content
 
     img_path = FIXTURES / "tampered.jpg"
-    img = Image.open(io.BytesIO(img_path.read_bytes())).convert("RGB")
-    # Crop the top band — headers/amounts region of the document image.
-    crop = img.crop((0, 0, img.width, max(80, img.height // 3)))
-    data = pytesseract.image_to_data(crop, output_type=pytesseract.Output.DICT)
-    words = [
-        (w.strip(), int(c))
-        for w, c in zip(data["text"], data["conf"])
-        if w.strip() and int(c) >= 0
-    ]
-    if not words:
-        raise RuntimeError("tesseract returned zero words on the invoice crop")
-    sample = ", ".join(f"{w!r}@{c}" for w, c in words[:8])
-    return f"{img_path.name} (top crop): {len(words)} words, e.g. {sample}"
+    img_bytes = img_path.read_bytes()
+    ec = extract_content(img_bytes, "image/jpeg", 0)
+    if ec.engine != "paddleocr":
+        raise RuntimeError(
+            f"expected engine='paddleocr', got {ec.engine!r} — PaddleOCR not "
+            "installed/importable, or content_extract fell back to Tesseract"
+        )
+    words = [w for w in ec.word_bboxes if w.get("text", "").strip()]
+    if not ec.raw_text.strip() and not words:
+        raise RuntimeError("paddleocr returned zero text on the invoice crop")
+    sample = ", ".join(repr(w["text"]) for w in words[:8]) or ec.raw_text[:80]
+    return f"{img_path.name}: engine=paddleocr, text_len={len(ec.raw_text)}, e.g. {sample}"
 
 
 def main() -> int:
