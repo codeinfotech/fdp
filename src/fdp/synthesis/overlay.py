@@ -42,6 +42,50 @@ _FLAG_TAGS = frozenset({
 # boxes (§3). Image pages (scanned/embedded/native) render masks, never boxes.
 _NATIVE_TEXT = "native_text"
 
+# Box hygiene (why the review page saw "too many / stacked" boxes): several
+# modules legitimately localize the SAME region — a single table row that trips
+# two arithmetic checks yields two identical boxes; every changed object in a
+# multi-object PDF edit resolves to the same guessed word box. Rendering them
+# raw piles duplicate rectangles on one spot and, on a heavily-edited doc, a wall
+# of them. We resolve this once, server-side, so every consumer (the shipped JS
+# and any future client) sees one clean box per region:
+#   - collapse boxes whose normalized coords round to the same 2-decimal key
+#     (same granularity the viewer groups at) into their strongest member;
+#   - keep at most _MAX_BOXES_PER_PAGE, strongest-first, so no page is a wall.
+# Evidence (byte_object_range entries, arithmetic findings) is untouched in the
+# DocumentResult — this trims only the DERIVED overlay view.
+_BOX_ROUND = 2
+_MAX_BOXES_PER_PAGE = 8
+_SEV_RANK = {"likely_forged": 3, "review": 2, "clear": 1}
+
+
+def _box_strength(o: "Overlay") -> tuple[int, float]:
+    """Ranking key for boxes: most-severe first, then highest sub_score."""
+    return (_SEV_RANK.get(o.severity, 0), o.sub_score)
+
+
+def _dedupe_and_cap_boxes(overlays: list["Overlay"]) -> list["Overlay"]:
+    """Collapse co-located boxes and cap per page; masks/flags pass through.
+
+    Two box overlays are "co-located" when their `bbox_norm` rounds to the same
+    2-decimal key. Each group keeps its strongest member (severity, then
+    sub_score); the surviving boxes are then truncated to the strongest
+    _MAX_BOXES_PER_PAGE. Non-box overlays and boxes without geometry are
+    returned unchanged, preserving their original relative order.
+    """
+    passthrough = [o for o in overlays if not (o.kind == "box" and o.bbox_norm)]
+    boxes = [o for o in overlays if o.kind == "box" and o.bbox_norm]
+
+    groups: dict[tuple, "Overlay"] = {}
+    for o in boxes:
+        key = tuple(round(v, _BOX_ROUND) for v in o.bbox_norm)  # type: ignore[union-attr]
+        current = groups.get(key)
+        if current is None or _box_strength(o) > _box_strength(current):
+            groups[key] = o
+
+    kept = sorted(groups.values(), key=_box_strength, reverse=True)[:_MAX_BOXES_PER_PAGE]
+    return passthrough + kept
+
 
 class Overlay(BaseModel):
     id: str                      # stable; also the evidence-fetch key
@@ -276,6 +320,12 @@ def build_overlay_manifest(doc: DocumentResult) -> OverlayManifest:
                 detail=finding,
                 severity=severity(arith_floor),
             ))
+
+    # Box hygiene, applied once at the funnel every box passes through: dedupe
+    # co-located boxes and cap per page (see _dedupe_and_cap_boxes). Masks/flags
+    # are untouched.
+    for po in page_overlays.values():
+        po.overlays = _dedupe_and_cap_boxes(po.overlays)
 
     return OverlayManifest(
         job_id=doc.job_id,
