@@ -806,3 +806,131 @@ installed or edited between the two runs, and `run_benchmark.py`'s
 hashes + backend) recorded neither the dirty working tree nor the
 mid-run environment change, which is exactly how this went undetected for
 three days.
+
+---
+
+## Clean back-to-back re-run: real `aigc_trusted_pipelines` numbers (2026-07-20/21)
+
+The re-run the correction above called for. Both arms launched via a single
+chained script (`clean_ab_chain.sh`) so the config flip between arms was the
+*only* difference — nothing installed or edited mid-run this time — and
+verified clean after the fact: `config_fingerprint.ocr_engine=paddleocr` and
+`requirements_lock` are byte-identical across both result files
+(`results_mps_baseline_recheck.json`, `results_mps_candidate_recheck.json`),
+unlike the contaminated pair.
+
+| Metric | Baseline `[jpeg,png]` | Candidate `[jpeg]` |
+|---|---|---|
+| Overall AUC | 0.6729 | 0.6737 |
+| Overall recall@5%FPR | 0.0036 | **0.0036 — unchanged** |
+| Forced-review volume | 47.25% | **29.93%** |
+| `authentic\|png\|scan` review-FPR | 0.1749 | 0.1639 |
+
+**Forced-review flag flips: 209/1126** (202 True→False, 7 False→True; 200 of
+the 209 are PNG documents) — this is the real, attributable effect, and it
+matches the predicted mechanism almost exactly: removing untrusted PNG noise
+from the trigger. **The recall@5%FPR claim from the contaminated run
+(0.0036→0.2107) is now conclusively dead** — flat in both arms of a verified-
+clean run, confirming it was entirely the OCR-engine artifact. `risk_score`
+itself barely moved (28/1126 documents changed at all) — the trust knob's
+real effect is almost entirely on the *forced_review flag*, not the fused
+risk number, which is a materially different and more modest claim than the
+original GO writeup implied. **Decision unchanged: GO stands**, now on
+correctly-attributed evidence instead of contaminated evidence that happened
+to point the same direction.
+
+Absolute numbers moved a lot from the *original* (first, contaminated) mps
+baseline independent of any of this — JPEG AUC 0.8055 → 0.5806 — which is not
+an `aigc_trusted_pipelines` effect at all. Investigated below.
+
+---
+
+## New bug found verifying the above: PaddleOCR exposes a pre-existing row-clustering gap, floors 86% of authentic scanned JPEGs (2026-07-21)
+
+While checking why absolute JPEG AUC dropped between mps runs (see above), not
+a symptom of the A/B: `authentic|jpeg|scan` mean risk jumped 0.293 → 0.554,
+with **36 of 42 (86%) landing in the `review` band**, 36 of those **exactly**
+at `arithmetic_inconsistent_floor` (0.6). Forged documents in the same stratum
+were byte-identical between runs — only authentics moved, ruling out a neural/
+classical-module-timeout explanation (`perf/classical-module-guards` was
+checked directly: zero timeout/skip log lines in the run).
+
+**Root cause, confirmed by live rescoring:** `synthesis/arithmetic.py`'s
+`check_rows` `nonnumeric_token` check flags *any* letter in a numeric column
+as evidence of digit corruption. Two DISTINCT row-clustering artifacts, both
+invisible under Tesseract (too garbled to assemble a coherent cell at all)
+and both newly exposed by PaddleOCR reading the same text *correctly*:
+
+1. **Row-merge artifact** — an unrelated multi-word phrase glued onto a
+   correctly-read number because both sat on the same OCR line (e.g. a
+   restated total merged with an adjacent signature block: `"18644.00
+   Authorized Signatory"`, `"29736.00 Authorized Signatory"`,
+   `"34216.00 Authorized Signatory"` — three different documents, same
+   boilerplate footer, same failure).
+2. **Summary-row label** — a receipt's Subtotal/Tax/Total breakdown block
+   (its own small label:value layout, separate from the main line-item
+   table) has a label like `"Subtotal:"`, `"GST@5%:"`, `"TOTAL:"` land in the
+   main table's numeric column purely by x-position proximity — zero actual
+   digit corruption involved.
+
+**Why the existing B8-style confidence gate (`arith.confidence <
+min_confidence`, PHASE7 7.3) didn't already catch this**: that gate targets
+low-confidence OCR *reads* — a garbled digit. Both artifacts here have HIGH
+OCR confidence, because Paddle is reading the text *correctly*; the error is
+in row/column *clustering*, a categorically different failure the confidence
+signal cannot see.
+
+**Fix (`synthesis/arithmetic.py`), two new exemptions ahead of the
+`nonnumeric_token` flag, both shape-based (no document-specific string
+literals — not overfit to "Authorized Signatory" or "Subtotal" specifically):**
+
+- `_is_row_merge_artifact`: exactly one strictly-numeric token, anchored at
+  either end of the cell, with everything else being real alphabetic word(s)
+  (`[A-Za-z]{2,}`). `"6ffuy.00"` (corruption INSIDE the number, not a
+  separate word) still fails this and stays flagged.
+- `_is_summary_row_label`: neither a decimal-cents pattern (`.\d{2}`) nor a
+  run of 3+ consecutive digits anywhere in the cell. A real amount — even
+  corrupted — always keeps one of these (`"6ffuy.00"` keeps `".00"`;
+  `"1O5.00"` keeps `".00"`); a pure label never does. **First attempt used a
+  2+ digit-run threshold and shipped a real gap**: India's GST slabs
+  (5/12/18/28%) mean `"GST@12%:"` has a 2-digit run (`"12"`) and false-matched
+  as amount-shaped — caught live on `authentic_0007_scan_jpeg.jpg` (still
+  floored after the first pass) before it reached the sweep number below.
+  Fixed by requiring 3+ digits (no real GST slab reaches 3 digits) or the
+  cents pattern; regression test added for all four slabs.
+
+**Validated four ways**, not just unit tests:
+
+1. The exact three `"<amount> Authorized Signatory"` documents re-run live —
+   all move from `risk=0.6/review` to `risk≈0.27-0.30/clear`,
+   `arithmetic_consistent=true`, zero findings.
+2. **Full sweep, every authentic document at the 0.6 floor in the clean
+   baseline (175 docs), re-scored through the fixed pipeline
+   (`floor_sweep3.log`; v1/v2 sweeps ran pre-GST-fix code, superseded):
+   144/175 (82.3%) no longer floor.** Broken out by format: **JPEG 105/106
+   (99.1%)** — essentially the entire originally-reported problem, since the
+   report was specifically "86% of authentic scanned JPEGs"; **PNG 39/69
+   (56.5%)**, a bonus beyond what was asked. The 31 still-floored docs are
+   30 PNG + 1 JPEG; checked one directly
+   (`finditagain/findit2/test/X00016469619.png`) and confirmed it fails via
+   `kind: "subtotal_mismatch"` — the FLAT-AMOUNTS FALLBACK path
+   (`fully_synthetic.py`'s `_check_arithmetic_detail`), not `check_rows` at
+   all. That's B8's pre-existing domain (the SROIE-scan stratum, its own
+   OCR-confidence + duplicate-ratio gate) and structurally can't be touched
+   by a `check_rows` fix — correctly out of scope here, a candidate for a
+   B8-style recalibration pass if PaddleOCR's confidence distribution turns
+   out to leak past that gate differently than Tesseract's did.
+3. A spot-check of 5 real *forged* documents at the same floor confirms the
+   fix does not blanket-suppress genuine detection — 4/5 unaffected (still
+   floor), the 1 that dropped (`splice_0035_photo_jpeg.jpg`) is a splice
+   forgery whose numbers were always genuinely consistent (the arithmetic
+   floor was itself a coincidental false positive for that document — its
+   real signal is `jpeg.ela` at 0.867, untouched by this fix).
+4. 9 new tests (`tests/test_arithmetic.py`, incl. the GST-slab regression),
+   full suite green (89 passed).
+
+**Not done here — flagged for follow-up:** `ArithmeticFinding.row_label` and
+`.claimed` currently carry raw document prose (visible in the diagnostic
+output above) — CLAUDE.md §8 / this file's own docstring say a finding should
+name only the disputed numbers, never raw prose. Pre-existing, unrelated to
+this fix, worth its own pass.
