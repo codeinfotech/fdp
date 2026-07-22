@@ -220,8 +220,19 @@ class InsuranceFields(BaseModel):
     payment_mode: str | None = None    # Card / Netbanking / Cheque / Draft / Cash
 
     # ── Barcode ────────────────────────────────────────────────────────────
-    qr_content: str | None = None      # decoded QR/barcode text
-    barcode_valid: bool | None = None  # False = decoded but structurally invalid
+    # qr_content is PII-redacted to the policy-number-like token only (never
+    # the full decoded payload — see barcode_decode.py); the other parsed
+    # fields below are the same PII class already stored on this model
+    # (policyholder_name, policyholder_dob, ...), so storing them here is
+    # consistent with the existing posture.
+    qr_content: str | None = None      # decoded barcode's policy-number token
+    barcode_valid: bool | None = None  # None = not decoded; False = decoded
+                                        # but structurally invalid (unparsable)
+    barcode_name: str | None = None
+    barcode_dob: date | None = None
+    barcode_policy_number: str | None = None
+    barcode_amount: Decimal | None = None
+    barcode_gender: str | None = None
 
     # ── Misc ───────────────────────────────────────────────────────────────
     premium_frequency: str | None = None    # Annual / Monthly / Quarterly / Half-Yearly

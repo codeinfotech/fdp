@@ -485,6 +485,16 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
                     merged_fields[k] = v
         from fdp.pipelines.common.insurance_fields import InsuranceFields
         insurance_fields = InsuranceFields.model_validate(merged_fields) if merged_fields else InsuranceFields()
+        # Document-level OCR-confidence gate for the barcode↔visible checkers
+        # (_check_barcode) — same "min across pages" reduction fully_synthetic.py
+        # uses for amounts_confidence: one badly-read page is enough to make a
+        # mismatch untrustworthy. None (not 0.0) when no page ran OCR at all
+        # (native-PDF-text-layer path), matching amounts_confidence's semantics.
+        ocr_conf_values = [
+            ec["amounts_confidence"] for ec in ec_list
+            if ec.get("amounts_confidence") is not None
+        ]
+        ocr_confidence = min(ocr_conf_values) if ocr_conf_values else None
         care_result = care_rules.evaluate(
             fields=insurance_fields,
             module_results=[dict(m) for m in module_results],
@@ -492,6 +502,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
             pdf_docinfo=merged_pdf_docinfo,
             reference_record=getattr(job, "reference_record", None),
             kie_engine=kie_name,
+            ocr_confidence=ocr_confidence,
         )
         store.append_audit(job_id, "synthesis.care", {
             "score": care_result.score,
@@ -510,6 +521,22 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
 
     care_critical = bool(
         care_result and care_result.critical_violations
+    )
+    # Identity-field barcode↔visible mismatches (rulebook.yaml rules 24, 64-66)
+    # are a subset of the CARE critical violations, singled out for the
+    # stronger barcode_mismatch_floor (§10.4 / weights.yaml) rather than the
+    # generic care_critical_floor — the barcode is self-contained ground
+    # truth, so a confirmed mismatch is stronger evidence than a generic
+    # CARE-critical hit. "barcode_invalid" (structural decode failure) is
+    # NOT included here: an unparsable barcode isn't proof the visible text
+    # was altered, so it stays on the generic 0.65 floor.
+    _BARCODE_IDENTITY_CHECKERS = {
+        "entity_policy_number_qr_match", "entity_barcode_name_match",
+        "entity_barcode_dob_match", "entity_barcode_amount_match",
+    }
+    barcode_mismatch = bool(
+        care_result and
+        _BARCODE_IDENTITY_CHECKERS.intersection(care_result.critical_violations)
     )
 
     # §10.4 add-on: spatial co-location + semantic gating. Clusters the image
@@ -532,6 +559,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         synthetic["npi_valid"] is False
         or synthetic["arithmetic_consistent"] is False
         or care_critical
+        or barcode_mismatch
         or real_reuse
         or _hostile_editor_detected(module_results)
         or born_digital
@@ -581,6 +609,7 @@ def synthesize(job_id: str, store: JobStore | None = None) -> dict | None:
         hostile_editor_detected=_hostile_editor_detected(module_results),
         fully_synthetic_detected=born_digital,
         care_critical_violation=care_critical,
+        barcode_mismatch=barcode_mismatch,
         co_located_region_hit=colocation.high_value_hit,
         neural_solo=neural_solo,
         config=config,

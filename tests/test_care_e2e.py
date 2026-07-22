@@ -133,7 +133,9 @@ class TestCareE2EScoring:
             f"Expected critical violations; got {care_result.critical_violations}"
 
     def test_rules_run_all(self, care_result):
-        assert care_result.rules_run == 63
+        # 63 CARE_Config.xlsx rules + 3 locally-added barcode identity
+        # cross-checks (rulebook.yaml rules 64-66).
+        assert care_result.rules_run == 66
 
     def test_rules_flagged_positive(self, care_result):
         assert care_result.rules_flagged >= 3

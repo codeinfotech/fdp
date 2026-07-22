@@ -139,6 +139,15 @@ hard_rules:
                                     # catch. Floor set just ABOVE arithmetic_floor (0.6)
                                     # because CARE critical rules are semantic, not
                                     # structural; a real mistake may also produce a hit.
+  barcode_mismatch_floor: 0.85     # barcode-decoded name/DOB/amount/policy number
+                                    # disagrees with the same field extracted from the
+                                    # visible document (rulebook.yaml rules 24, 64-66).
+                                    # The barcode is self-contained ground truth for
+                                    # this document class, so a confirmed mismatch is
+                                    # stronger evidence than a generic CARE-critical hit
+                                    # -> likely_forged, not just review. Gated on OCR
+                                    # confidence upstream (_check_barcode) so a garbled
+                                    # scan never manufactures this floor.
 
 # Conservative monotone calibration curve (§10.4.3) — piecewise-linear control
 # points [raw, calibrated]. Mid-range is compressed and the top never reaches

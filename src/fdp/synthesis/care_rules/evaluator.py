@@ -5,7 +5,9 @@ evaluate() is the single entry point.  It:
   1. Loads the rulebook (63 rules, data-driven from rulebook.yaml).
   2. For each enabled rule, dispatches to the appropriate checker by scope:
        forensic_mapped  → reads existing ModuleResult/cross_document data
-       barcode          → reads InsuranceFields.qr_content / .barcode_valid
+       barcode          → reads InsuranceFields.qr_content / .barcode_valid /
+                           .barcode_name / .barcode_dob / .barcode_amount /
+                           .barcode_policy_number vs the visible fields
        intra_doc        → deterministic field checks on InsuranceFields
        needs_reference  → uses reference_record dict when provided, else N/A
   3. Collects CareFinding per rule (flagged / passed / na).
@@ -25,6 +27,7 @@ Design rules (same as arithmetic.py):
 
 from __future__ import annotations
 
+import difflib
 import re
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -277,25 +280,94 @@ def _check_forensic_mapped(
 
 # ── barcode checkers ───────────────────────────────────────────────────────────
 
-def _check_barcode(rule: RuleRecord, fields: InsuranceFields) -> CareFinding:
+# Below this, a visible field's own OCR read is too unreliable to assert a
+# hard barcode↔visible mismatch (mirrors text_ocr_crosscheck.py's
+# _MIN_OCR_CONFIDENCE = 0.45 for the same "don't convict on garbled OCR"
+# reasoning). A mismatch built on a low-confidence read is left indeterminate
+# (na) rather than flagged — §10.5 forced-review still catches these via the
+# aggregate confidence path; it just doesn't get a hard CARE floor.
+_MIN_OCR_CONFIDENCE_FOR_BARCODE = 0.45
+
+_NAME_SIMILARITY_THRESHOLD = 0.82  # fuzzy match tolerance for OCR noise
+
+
+def _name_similar(a: str, b: str) -> bool:
+    an = re.sub(r"\s+", " ", a.strip().lower())
+    bn = re.sub(r"\s+", " ", b.strip().lower())
+    if not an or not bn:
+        return False
+    return an == bn or difflib.SequenceMatcher(None, an, bn).ratio() >= _NAME_SIMILARITY_THRESHOLD
+
+
+def _check_barcode(
+    rule: RuleRecord, fields: InsuranceFields, ocr_confidence: float | None = None,
+) -> CareFinding:
+    """`barcode` scope: rule 17 (structural validity) plus the identity-field
+    cross-checks (rule 24 + the barcode-vs-visible extensions below). The
+    barcode is self-contained ground truth for an insurance/claim document
+    (confirmed against the reference source) — a field the barcode carries
+    that disagrees with the same field OCR'd/extracted from the visible
+    document is a near-deterministic tamper signal, gated on OCR confidence
+    to avoid convicting a garbled scan (see _MIN_OCR_CONFIDENCE_FOR_BARCODE).
+    """
     cid = rule.checker_id
+    # None (no OCR ran, e.g. native PDF text layer) is NOT low-confidence —
+    # mirrors amounts_confidence's documented semantics in content_extract.py.
+    low_conf = ocr_confidence is not None and ocr_confidence < _MIN_OCR_CONFIDENCE_FOR_BARCODE
 
     if cid == "barcode_invalid":
         if fields.barcode_valid is None:
-            return _na(rule, "barcode/QR not decoded (zxing-cpp/pyzbar not run)")
+            return _na(rule, "barcode/QR not decoded")
         return _flag(
             rule, claimed="invalid", basis="barcode decoded but structurally invalid"
         ) if not fields.barcode_valid else _pass(rule)
 
     if cid == "entity_policy_number_qr_match":
-        if fields.qr_content is None or fields.policy_number is None:
-            return _na(rule, "QR content or policy number not available")
+        barcode_pno = fields.barcode_policy_number or fields.qr_content
+        if barcode_pno is None or fields.policy_number is None:
+            return _na(rule, "barcode policy number or visible policy number not available")
         pno = re.sub(r"\s+", "", fields.policy_number).upper()
-        qr_clean = re.sub(r"\s+", "", fields.qr_content).upper()
+        qr_clean = re.sub(r"\s+", "", barcode_pno).upper()
         match = pno in qr_clean or qr_clean in pno
+        if not match and low_conf:
+            return _na(rule, "visible policy number read at low OCR confidence")
         return _pass(rule) if match else _flag(
-            rule, claimed=fields.policy_number, expected="matches QR",
-            basis="policy number not found in decoded QR content"
+            rule, claimed=fields.policy_number, expected="matches barcode",
+            basis="policy number does not match the barcode-decoded value"
+        )
+
+    if cid == "entity_barcode_name_match":
+        if fields.barcode_name is None or fields.policyholder_name is None:
+            return _na(rule, "barcode name or visible policyholder name not available")
+        match = _name_similar(fields.barcode_name, fields.policyholder_name)
+        if not match and low_conf:
+            return _na(rule, "visible policyholder name read at low OCR confidence")
+        return _pass(rule) if match else _flag(
+            rule, expected="matches barcode",
+            basis="policyholder name does not match the barcode-decoded value",
+        )
+
+    if cid == "entity_barcode_dob_match":
+        if fields.barcode_dob is None or fields.policyholder_dob is None:
+            return _na(rule, "barcode DOB or visible policyholder DOB not available")
+        match = fields.barcode_dob == fields.policyholder_dob
+        if not match and low_conf:
+            return _na(rule, "visible date of birth read at low OCR confidence")
+        return _pass(rule) if match else _flag(
+            rule, expected="matches barcode",
+            basis="policyholder date of birth does not match the barcode-decoded value",
+        )
+
+    if cid == "entity_barcode_amount_match":
+        visible = fields.total_premium or fields.sum_insured
+        if fields.barcode_amount is None or visible is None:
+            return _na(rule, "barcode amount or visible amount not available")
+        match = _amount_close(fields.barcode_amount, visible)
+        if not match and low_conf:
+            return _na(rule, "visible amount read at low OCR confidence")
+        return _pass(rule) if match else _flag(
+            rule, claimed=str(visible), expected=str(fields.barcode_amount),
+            basis="document amount does not match the barcode-decoded value",
         )
 
     return _na(rule, "unrecognised barcode checker_id")
@@ -861,6 +933,7 @@ def evaluate(
     pdf_docinfo: dict | None,
     reference_record: dict | None,
     kie_engine: str = "none",
+    ocr_confidence: float | None = None,
 ) -> CareResult:
     """Run all enabled CARE rules and return a CareResult.
 
@@ -872,6 +945,12 @@ def evaluate(
     reference_record — optional external policy master record dict;
                        rules scoped needs_reference are N/A without it.
     kie_engine       — name of the KIE engine used (for audit).
+    ocr_confidence   — document-level min numeric-token OCR confidence
+                       (ExtractedContent.amounts_confidence, min'd across
+                       pages); None on the native-PDF-text-layer path where
+                       no OCR ran. Gates the barcode↔visible mismatch
+                       checkers (see _check_barcode) so a garbled scan is
+                       routed to review instead of a hard floor.
     """
     rulebook = load_rulebook()
     cross_doc = cross_document or {}
@@ -891,7 +970,7 @@ def evaluate(
             if scope == "forensic_mapped":
                 finding = _check_forensic_mapped(rule, module_results, cross_doc, docinfo)
             elif scope == "barcode":
-                finding = _check_barcode(rule, fields)
+                finding = _check_barcode(rule, fields, ocr_confidence)
             elif scope == "intra_doc":
                 finding = _check_intra_doc(rule, fields)
             elif scope == "needs_reference":
