@@ -30,6 +30,13 @@ class HardRules(BaseModel):
     care_critical_floor: float = 0.65     # CARE critical rule fired (GST math, QR, words≠figures)
     co_located_high_value_floor: float = 0.7  # ≥2 independent image detectors on the
                                           # same region, overlapping a high-value token
+    barcode_mismatch_floor: float = 0.85  # barcode-decoded identity field (name/DOB/
+                                          # amount/policy number) disagrees with the
+                                          # visible document. The barcode is
+                                          # self-contained ground truth, so a confirmed
+                                          # mismatch is stronger evidence than a generic
+                                          # CARE-critical hit (0.65) — it should read
+                                          # likely_forged, not just review.
 
 
 class Bands(BaseModel):

@@ -28,6 +28,10 @@ Order of application:
    - Invalid NPI / registry lookup fails → floor 0.8.
    - Arithmetic internally inconsistent → floor 0.6.
    - Cross-document image reuse hit → floor 0.7.
+   - Barcode-decoded identity field (name/DOB/amount/policy number) disagrees
+     with the visible document → floor 0.85. The barcode is self-contained
+     ground truth for this document class (§ CARE rules 24, 64-66), so a
+     confirmed mismatch outranks the generic CARE-critical floor (0.65).
    - Consumer/online PDF editor or re-export engine produced the file
      (the "Sejda flattening" class) → floor 0.85. WHY a hard rule and not a
      soft signal: a flattened re-export leaves a single clean revision, so the
@@ -176,6 +180,10 @@ def fuse(
     hostile_editor_detected: bool = False,  # consumer/online editor / re-export engine
     fully_synthetic_detected: bool = False,  # born-digital engine + synthetic font tell
     care_critical_violation: bool = False,   # CARE critical business rule fired
+    barcode_mismatch: bool = False,          # barcode-decoded identity field disagrees
+                                             # with the visible document (self-contained
+                                             # ground truth — stronger than a generic
+                                             # CARE-critical hit, see weights.yaml)
     co_located_region_hit: bool = False,     # ≥2 independent image detectors on a
                                              # high-value token (co_location.py)
     neural_solo: bool = False,               # the only high signal is a lone learned
@@ -230,6 +238,12 @@ def fuse(
             applied.append(
                 "CARE critical business rule fired (GST math / QR / words≠figures / GSTIN) "
                 f"-> risk floor {rules.care_critical_floor}"
+            )
+        if barcode_mismatch:
+            risk = max(risk, rules.barcode_mismatch_floor)
+            applied.append(
+                "barcode-decoded identity field disagrees with the visible document "
+                f"-> risk floor {rules.barcode_mismatch_floor}"
             )
         if co_located_region_hit:
             risk = max(risk, rules.co_located_high_value_floor)

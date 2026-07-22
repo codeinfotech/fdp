@@ -1,4 +1,6 @@
-# CARE_Config rulebook — 63 weighted insurance-document validation rules.
+# CARE_Config rulebook — 63 weighted insurance-document validation rules
+# (+3 added locally: rules 64-66, barcode↔visible identity cross-checks —
+# see below, not part of the CARE_Config.xlsx source).
 #
 # Source: Copy of CARE_Config.xlsx (POLICY_DOCUMENTS sheet).
 # Transcribed from screenshots; verify weightages against the master XLSX
@@ -11,7 +13,8 @@
 #
 # scope values:
 #   forensic_mapped  — derived from existing ModuleResult/metadata outputs
-#   barcode          — requires QR/barcode decoding (zxing-cpp / pyzbar)
+#   barcode          — requires barcode decoding (pipelines/common/barcode_decode.py:
+#                      cv2.barcode.BarcodeDetector primary, zxingcpp optional)
 #   intra_doc        — deterministic check on extracted InsuranceFields
 #   needs_reference  — requires an external reference_record to validate
 #
@@ -725,3 +728,45 @@ rules:
     checker_id: entity_creation_lte_last_modified
     enabled: true
     is_critical: false
+
+  # ── Bar Code (added locally, not in CARE_Config.xlsx) ─────────────────
+  # The barcode is self-contained ground truth (confirmed against the
+  # reference source): a forger who edits the visible text but leaves the
+  # barcode intact is caught by comparing the two. Sibling of rule 24
+  # (PolicyNumber_Consistent_And_QRMatch) for the rest of the barcode's
+  # patient/claim fields. is_critical: true — mirrors rule 24; these fire
+  # only once decode + extraction both succeeded (see barcode_decode.py /
+  # _check_barcode's OCR-confidence gate), so a fire is a confirmed
+  # disagreement, not extraction noise.
+  - id: 64
+    theme: "Bar Code"
+    theme_weight: 10
+    feature: "PolicyholderName_Matches_Barcode"
+    feature_weight: 5
+    overall_weightage: 2.50
+    scope: barcode
+    checker_id: entity_barcode_name_match
+    enabled: true
+    is_critical: true
+
+  - id: 65
+    theme: "Bar Code"
+    theme_weight: 10
+    feature: "PolicyholderDOB_Matches_Barcode"
+    feature_weight: 5
+    overall_weightage: 2.50
+    scope: barcode
+    checker_id: entity_barcode_dob_match
+    enabled: true
+    is_critical: true
+
+  - id: 66
+    theme: "Bar Code"
+    theme_weight: 10
+    feature: "Amount_Matches_Barcode"
+    feature_weight: 5
+    overall_weightage: 2.50
+    scope: barcode
+    checker_id: entity_barcode_amount_match
+    enabled: true
+    is_critical: true

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from fdp.pipelines.common.barcode_decode import decode_symbols, parse_barcode_record
 from fdp.pipelines.common.content_extract import extract_content
 from fdp.pipelines.common.context import PipelineContext
 from fdp.pipelines.common.insurance_fields import extract_insurance_fields
@@ -159,6 +160,24 @@ def _extract_and_store_content(
         ins_fields = extract_insurance_fields(
             content.raw_text, content.pdf_docinfo
         )
+        # Barcode decode + parse (CARE `barcode` scope). Best-effort: a decode
+        # failure must never affect the rest of the field extraction, so it
+        # gets its own inner try/except (invariant #7 — no module failure
+        # fails the job). data/true_format/page_index are exactly what
+        # extract_content() above was called with.
+        try:
+            symbols = decode_symbols(data, true_format, page_index)
+            record = parse_barcode_record(symbols)
+            if record is not None:
+                ins_fields.barcode_valid = record.valid
+                ins_fields.qr_content = record.policy_number
+                ins_fields.barcode_name = record.name
+                ins_fields.barcode_dob = record.dob
+                ins_fields.barcode_policy_number = record.policy_number
+                ins_fields.barcode_amount = record.amount
+                ins_fields.barcode_gender = record.gender
+        except Exception:
+            pass
         ins_fields_dict = ins_fields.model_dump(mode="json")
     except Exception:
         pass

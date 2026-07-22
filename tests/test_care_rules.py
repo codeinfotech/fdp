@@ -39,13 +39,15 @@ def _eval(fields: InsuranceFields | None = None, *,
           module_results: list[dict] | None = None,
           cross_document: dict | None = None,
           pdf_docinfo: dict | None = None,
-          reference_record: dict | None = None) -> CareResult:
+          reference_record: dict | None = None,
+          ocr_confidence: float | None = None) -> CareResult:
     return evaluate(
         fields=fields or InsuranceFields(),
         module_results=module_results or [],
         cross_document=cross_document,
         pdf_docinfo=pdf_docinfo,
         reference_record=reference_record,
+        ocr_confidence=ocr_confidence,
     )
 
 
@@ -498,8 +500,9 @@ class TestScoring:
 
     def test_rules_run_count(self):
         r = _eval(_fields())
-        # Should attempt all 63 rules (some na, some passed)
-        assert r.rules_run == 63
+        # 63 CARE_Config.xlsx rules + 3 locally-added barcode identity
+        # cross-checks (rulebook.yaml rules 64-66).
+        assert r.rules_run == 66
 
 
 # ── Forensic-mapped rules ───────────────────────────────────────────────────────
@@ -716,3 +719,96 @@ class TestMetaCreatorProducerMismatchBugfix:
         f = _finding(r, 7)
         if f:
             assert f.result == "na"
+
+
+# ── Barcode identity cross-checks (rules 17, 24, 64-66) ─────────────────────────
+
+class TestBarcodeChecks:
+    def test_barcode_invalid_na_when_not_decoded(self):
+        f = _finding(_eval(_fields()), 17)
+        assert f is not None and f.result == "na"
+
+    def test_barcode_invalid_flags_when_decoded_but_structurally_invalid(self):
+        f = _finding(_eval(_fields(barcode_valid=False)), 17)
+        assert f is not None and f.result == "flagged"
+
+    def test_barcode_invalid_passes_when_decoded_and_valid(self):
+        f = _finding(_eval(_fields(barcode_valid=True)), 17)
+        assert f is not None and f.result == "passed"
+
+    def test_policy_number_qr_match_na_without_data(self):
+        f = _finding(_eval(_fields(policy_number="POL123")), 24)
+        assert f is not None and f.result == "na"
+
+    def test_policy_number_qr_match_passes_on_match(self):
+        fields = _fields(policy_number="POL-123456", barcode_policy_number="POL-123456")
+        f = _finding(_eval(fields), 24)
+        assert f is not None and f.result == "passed"
+
+    def test_policy_number_qr_match_flags_on_mismatch(self):
+        fields = _fields(policy_number="POL-123456", barcode_policy_number="POL-999999")
+        r = _eval(fields)
+        f = _finding(r, 24)
+        assert f is not None and f.result == "flagged"
+        assert "entity_policy_number_qr_match" in r.critical_violations
+
+    def test_policy_number_qr_match_low_confidence_is_na_not_flagged(self):
+        """A mismatch built from a garbled OCR read must not convict — §7.3
+        false-positive guard (mirrors the arithmetic checker's pattern)."""
+        fields = _fields(policy_number="POL-123456", barcode_policy_number="POL-999999")
+        r = _eval(fields, ocr_confidence=0.20)
+        f = _finding(r, 24)
+        assert f is not None and f.result == "na"
+
+    def test_barcode_name_match_flags_on_mismatch(self):
+        fields = _fields(policyholder_name="Arjun Sharma", barcode_name="Vikram Mehta")
+        r = _eval(fields)
+        f = _finding(r, 64)
+        assert f is not None and f.result == "flagged"
+        assert "entity_barcode_name_match" in r.critical_violations
+
+    def test_barcode_name_match_tolerates_ocr_noise(self):
+        """Fuzzy match: minor OCR noise in the visible name must not flag."""
+        fields = _fields(policyholder_name="Arjun Shanna", barcode_name="Arjun Sharma")
+        f = _finding(_eval(fields), 64)
+        assert f is not None and f.result == "passed"
+
+    def test_barcode_name_match_na_without_data(self):
+        f = _finding(_eval(_fields(policyholder_name="Arjun Sharma")), 64)
+        assert f is not None and f.result == "na"
+
+    def test_barcode_dob_match_flags_on_mismatch(self):
+        fields = _fields(policyholder_dob=date(1990, 1, 1), barcode_dob=date(1985, 6, 15))
+        f = _finding(_eval(fields), 65)
+        assert f is not None and f.result == "flagged"
+
+    def test_barcode_dob_match_passes_on_match(self):
+        fields = _fields(policyholder_dob=date(1990, 1, 1), barcode_dob=date(1990, 1, 1))
+        f = _finding(_eval(fields), 65)
+        assert f is not None and f.result == "passed"
+
+    def test_barcode_amount_match_flags_on_mismatch(self):
+        fields = _fields(total_premium=Decimal("10000"), barcode_amount=Decimal("50000"))
+        r = _eval(fields)
+        f = _finding(r, 66)
+        assert f is not None and f.result == "flagged"
+        assert "entity_barcode_amount_match" in r.critical_violations
+
+    def test_barcode_amount_match_passes_on_match(self):
+        fields = _fields(total_premium=Decimal("10000.00"), barcode_amount=Decimal("10000"))
+        f = _finding(_eval(fields), 66)
+        assert f is not None and f.result == "passed"
+
+    def test_barcode_amount_match_low_confidence_is_na(self):
+        fields = _fields(total_premium=Decimal("10000"), barcode_amount=Decimal("50000"))
+        r = _eval(fields, ocr_confidence=0.10)
+        f = _finding(r, 66)
+        assert f is not None and f.result == "na"
+
+    def test_none_ocr_confidence_does_not_suppress_flag(self):
+        """None means 'no OCR ran' (e.g. native PDF text layer), not
+        low-confidence — a mismatch must still flag."""
+        fields = _fields(total_premium=Decimal("10000"), barcode_amount=Decimal("50000"))
+        r = _eval(fields, ocr_confidence=None)
+        f = _finding(r, 66)
+        assert f is not None and f.result == "flagged"

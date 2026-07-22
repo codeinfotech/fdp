@@ -44,6 +44,16 @@ dependencies = [
     "imagehash>=4.3.0",
     # Synthesis (Phase 4): fusion weights/calibration config lives in YAML.
     "pyyaml>=6.0.0",
+    # Barcode decode (CARE `barcode` scope, pipelines/common/barcode_decode.py).
+    # cv2.barcode.BarcodeDetector (already available via opencv-contrib above)
+    # is tried first as a zero-extra-dep path, but empirically failed to decode
+    # every Code128 test fixture in this repo (detects a bounding box, never
+    # the payload) — verified 2026-07-21 against python-barcode-rendered PNGs.
+    # zxing-cpp decoded the same fixtures cleanly, so it is promoted to a core
+    # dependency rather than left optional; barcode_decode.py still tries it
+    # first and falls back to cv2 (harmless — may catch symbologies zxingcpp
+    # misses), so an environment missing this package still degrades safely.
+    "zxing-cpp>=2.2.0",
 ]
 
 [project.optional-dependencies]
@@ -57,6 +67,13 @@ dev = [
     # Not imported by src/ — signature.py only *validates* signatures (via the
     # pdfsig binary); nothing in the pipeline signs PDFs.
     "pyhanko>=0.21.0",
+    # Pure-Python Code128 barcode rendering (via Pillow) for
+    # tests/test_barcode_crosscheck.py fixtures. Not imported by src/.
+    "python-barcode>=0.15.1",
+    # Builds the native-PDF (real text objects + embedded barcode image)
+    # fixture in the same test file. Also the [viewer] extra's dependency —
+    # not imported by src/ outside that optional review-UI rasterization path.
+    "pymupdf>=1.24.0",
 ]
 forensic = [
     "pyexiftool>=0.5.0",
