@@ -25,6 +25,7 @@ from fdp.synthesis import (
     _inpainting_policy_routes,
     synthesize,
 )
+from fdp.synthesis.weights import load_weights
 
 
 # ── coverage detection ──────────────────────────────────────────────────────
@@ -170,6 +171,41 @@ def test_aigc_missing_confidence_key_treated_as_zero():
                        "available": True, "no_sensor_class": False}],
         aggregate_confidence=0.6, risk_band="clear")
     assert forced is False
+
+
+def test_aigc_untrusted_pipeline_signal_does_not_force(monkeypatch):
+    """ROADMAP C2: with aigc_trusted_pipelines narrowed to ["jpeg"], a
+    high-confidence PNG signal must not trigger aigc_hit — this is the
+    decoupling the C2 classifier's near-chance PNG AUC (0.464) requires,
+    distinct from the stub-noise confidence gate above."""
+    cfg = load_weights()
+    monkeypatch.setattr(cfg.forced_review, "aigc_trusted_pipelines", ["jpeg"])
+    forced, reason = _forced_review(
+        module_results=[],
+        aigc_signals=[{"pipeline": "png", "signal": 0.80, "confidence": 0.75,
+                       "available": True, "no_sensor_class": False}],
+        aggregate_confidence=0.6, risk_band="clear")
+    assert forced is False
+    assert reason is None
+
+
+def test_aigc_trusted_pipeline_signal_still_forces(monkeypatch):
+    """A trusted-pipeline signal DOES force review — trust scoping suppresses
+    only the untrusted format's noise, never the §10.5 mandate itself. (The
+    schema default is [jpeg, png] — byte-identical to pre-C2 behavior — while
+    weights.yaml ships [jpeg], adopted 2026-07-20 after the mps A/B; this test
+    pins the trusted path with an explicit value so it holds under both.)"""
+    from fdp.synthesis.weights import ForcedReview
+    assert ForcedReview().aigc_trusted_pipelines == ["jpeg", "png"]
+    cfg = load_weights()
+    monkeypatch.setattr(cfg.forced_review, "aigc_trusted_pipelines", ["jpeg", "png"])
+    forced, reason = _forced_review(
+        module_results=[],
+        aigc_signals=[{"pipeline": "png", "signal": 0.80, "confidence": 0.75,
+                       "available": True, "no_sensor_class": False}],
+        aggregate_confidence=0.6, risk_band="clear")
+    assert forced is True
+    assert "AI-inpainting suspected" in reason
 
 
 def test_ai_inpainting_module_result_also_confidence_gated():

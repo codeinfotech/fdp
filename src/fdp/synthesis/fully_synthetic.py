@@ -126,9 +126,15 @@ def evaluate(
     """Combine the three §10.2 signals into the §5 `fully_synthetic` block."""
     config = load_weights()
 
+    # Only pipelines in aigc_trusted_pipelines (ROADMAP C2) contribute to the
+    # trust-weighted score — coverage tracking below (aigc_attempted /
+    # aigc_unavailable) still looks at the FULL aigc_signals list, since
+    # "did we attempt detection" is a different question from "do we trust
+    # what came back".
+    trusted_pipelines = set(config.forced_review.aigc_trusted_pipelines)
     signals = [
         float(s["signal"]) for s in aigc_signals
-        if s.get("signal") is not None
+        if s.get("signal") is not None and s.get("pipeline") in trusted_pipelines
     ]
     aigc_score = max(signals) if signals else None
 

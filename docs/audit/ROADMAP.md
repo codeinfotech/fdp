@@ -560,3 +560,377 @@ the collector scripts need a real-backend mode added first (scoped,
 separate follow-on work) before `fit_module_calibration.py` can consume
 real doctamper scores the way it already consumes stub-backend CPU-module
 scores.
+
+---
+
+## Week-2 prerequisites: real-backend fit-pool collectors, C2 PNG-noise scoping, mps baseline (2026-07-16)
+
+Follow-on to the doctamper-v1 NO-GO above, ahead of the ~Jul 21 v2 delivery
+and the Jul 22 go/no-go gate (SPRINT.md).
+
+**Real-backend mode for `collect_jpeg_fitpool.py` / `collect_png_fitpool.py`.**
+The exact prerequisite the doctamper-v1 diagnostic flagged as missing
+("the collector scripts need a real-backend mode added first"). Both scripts
+previously hardcoded `FDP_MODEL_BACKEND=stub` via `os.environ.setdefault`.
+Added `--backend {stub,mps,forensichub}` (default `stub`, byte-identical to
+before) plus `--resume`/`--flush-every N`: real CPU inference over ~430+
+fit-pool JPEGs/PNGs per format is slow enough (first-call model warmup
+alone ~18s on PNG, per a smoke test) that a killed run needs to resume from
+partial output rather than restart cold. Resume matches on `sha256` and
+refuses to reuse a partial file collected under a different backend (logs a
+warning and starts fresh) rather than silently mixing stub and real scores
+in one output file. Smoke-tested: flush cadence, resume-with-no-duplicates,
+and the backend-mismatch guard all verified manually against the real fit
+pool (677 JPEG / 335 PNG entries) before relying on it for v2.
+
+**`forced_review.aigc_trusted_pipelines` — decoupling C2's PNG noise from its
+real JPEG signal.** The C2 interim classifier entry above measured JPEG AUC
+0.877 (real signal) vs. PNG AUC 0.464 (near-chance) and named "the honest
+next step is likely a JPEG-only weight... rather than a single pooled weight
+that would dilute the real JPEG signal with PNG noise" without implementing
+it. Tracing where C2's raw score (served in the SDiFL logical-model slot)
+actually pools across formats found two sites, both keyed off the per-page
+`aigc_signals` list (`worker/tasks.py`, already tagged with `"pipeline"`):
+`fully_synthetic.py`'s `aigc_score = max(signals)` and `synthesis/__init__.py`'s
+`_forced_review`'s `aigc_hit = any(...)`. Both are pooled `max`/`any` over
+every page regardless of format — a near-chance PNG score can independently
+trigger `aigc_hit` (false forced-review) or dominate `aigc_score` even when
+the JPEG pages on the same document say nothing. (The per-module fusion
+weight, by contrast, needed no change: `"AI inpainting / generative fill"` as
+a `forgery_method` is only ever emitted by `jpeg.mllm_rationale` — already
+structurally JPEG-only.) Added `ForcedReview.aigc_trusted_pipelines: list[str]`
+(default `["jpeg", "png"]`, byte-identical to pre-C2 behavior) to
+`weights.py`/`weights.yaml`; both pooling sites now filter `aigc_signals` to
+trusted pipelines before scoring, while `_inpainting_coverage()`'s
+unavailable/no-sensor coverage tracking is deliberately left reading the
+*full*, unfiltered list — coverage ("did we attempt detection") and trust
+("do we believe what came back") are different questions. 4 new tests
+(`tests/test_synthesis.py`, `tests/test_inpainting_coverage.py`); full suite
+665 passed / 5 skipped.
+
+**Adjacent finding, not fixed here — flagging for whoever next touches
+`DocTamperAdapter`.** While tracing the above, `pipelines/common/neural.py:93`
+sets `InferContext.is_compression_history_model = model.reads_compression_history`
+— a static per-model property, not conditioned on which pipeline is calling
+it. DocTamper is the only model with `reads_compression_history=True` that
+also runs on PNG (CAT-Net, the only other such model, is JPEG-only). The
+consequence: in the REAL production pipeline (`run_png_neural` →
+`infer_model`, and therefore `run_benchmark.py`), `mps.py`'s `DocTamperAdapter.infer()`
+always takes the `ctx.is_compression_history_model and image.original_bytes`
+branch (mps.py:810) and tries to read JPEG DCT coefficients from raw PNG
+bytes via `jpegio` — which fails (`Improper call to JPEG library in state
+201`, confirmed live in this session's `run_benchmark.py --backend mps` smoke
+test), falls back to a zero DCT map, and the elaborate "png_input_handling"
+synthetic-grayscale-JPEG-Q95 branch (mps.py:830-869, built and — per the
+doctamper-v1 part 1 entry above — "smoke-tested" in the prior session) is
+**dead code on the real pipeline entry point**: it was only ever exercised by
+`diagnose_doctamper_v1.py`'s manual `InferContext(is_compression_history_model=(fmt=="jpeg"), ...)`
+construction, which bypasses `neural.py`'s wiring. Does not change the NO-GO
+verdict above (that diagnostic script correctly hit the intended branch, so
+the PNG AUC 0.585 finding stands) and does not affect current fusion output
+(DocTamper is weight-0 either way), but it means a future checkpoint that
+clears its go/no-go gate via the diagnostic script will silently underperform
+if wired in through production without also fixing this — the diagnostic and
+production paths are not currently testing the same code. Fix shape (not
+implemented): thread `ctx.pipeline` into the branch condition, e.g.
+`ctx.is_compression_history_model and ctx.pipeline == "jpeg" and image.original_bytes`.
+
+**mps-backend full-corpus baseline, in progress.** Governance rule 2 requires
+a locked-benchmark A/B against a real-backend baseline before un-zeroing any
+weight; the canonical `results_post_merge_baseline.json` is stub-backend and
+would confound backend with weight change. Launched
+`run_benchmark.py --backend mps --label mps_baseline --workers 2` (1126 docs,
+CPU-only, multi-hour) in the background against current `weights.yaml`
+(C2 wired but at default trust scoping, DocTamper weight-0). Result lands at
+`eval_results/locked_benchmark/results_mps_baseline.json`. Next: once
+complete, re-run with `aigc_trusted_pipelines: [jpeg]` as the candidate and
+diff (stratum improvement + no recall@5%FPR regression, per governance rule
+2) before deciding whether to un-zero anything.
+
+---
+
+## mps A/B: `aigc_trusted_pipelines: [jpeg]` — GO, adopted (2026-07-20)
+
+The A/B promised above, run and decided. Both arms are full 1126-doc
+locked-benchmark runs on the mps backend, same pipeline code (verified: the
+candidate ran continuously from its Jul 16 launch — no resume events in its
+log — so its workers held the same imported code as the baseline; the Jul 17
+tree edits never entered either run), differing **only** in
+`weights.yaml`'s `aigc_trusted_pipelines`:
+
+- **Baseline** `results_mps_baseline.json` (fingerprint `fe1813a2…`,
+  weights `55d4257f…`, trust `[jpeg, png]`)
+- **Candidate** `results_mps_candidate_c2_jpeg_only.json` (fingerprint
+  `061a006f…`, weights `f2f04ab0…`, trust `[jpeg]`)
+
+Run infrastructure note: real-backend runs now survive kills —
+`run_benchmark.py` gained per-document checkpointing (`<output>.partial.jsonl`
++ `--resume`, refused across config changes; validated kill/resume
+byte-identical to a clean run on a stub subset) after the first baseline
+attempt lost ~2h of compute to a session kill, and the pool teardown no
+longer waits on worker exit (abandoned per-module-timeout threads kept
+finished workers alive — the first completed baseline wedged for 22+ minutes
+with all 1126 docs scored but no result written; `os._exit(0)` once results
+are durable).
+
+| Metric | Baseline `[jpeg, png]` | Candidate `[jpeg]` |
+|---|---|---|
+| Overall AUC | 0.6293 | 0.6393 |
+| JPEG / PNG AUC | 0.8055 / 0.4839 | 0.7971 / 0.4594 |
+| Overall recall@5%FPR | 0.0036 | **0.2107** |
+| **Forced-review volume** | **50.00%** | **30.64%** |
+| `authentic\|png\|scan` review-band FPR | 0.268 | **0.000** (mean risk 0.181 → 0.030) |
+| Pixel-F1 (n=525) | 0.0718 | 0.0718 |
+| ECE | 0.2586 | 0.3074 |
+
+**Mechanism, verified by direct same-doc rescoring (not inferred from the
+aggregate):** rescoring `splice_0044_born_digital_png.png` live under both
+config values shows C2's PNG score (0.5003 — chance-level noise a hair over
+the 0.50 trigger, carrying real-model confidence that defeats the
+`aigc_trigger_conf` stub-noise gate) forcing review and driving a false
+`fully_synthetic_suspected` verdict under `[jpeg, png]`; both effects vanish
+under `[jpeg]`. This is the exact failure the 2026-07-16 entry predicted when
+it left the default at `[jpeg, png]`. The baseline's 50% forced-review volume
+— far above the ~18% `no_sensor_class` policy prediction — was substantially
+this: chance-level C2 PNG scores flooding the review queue with clean PNGs
+(183-doc `authentic|png|scan` stratum: 26.8% → 0.0% review-band FPR).
+
+**Decision: GO per governance rule 2.** Stratum improvement: TPR@5%FPR
+improved in **every** forged stratum (baseline was ~0 across the board;
+candidate 0.03–0.27), and the `authentic|png|scan` false-positive collapse is
+systematic and mechanism-verified. No recall@5%FPR regression in any stratum.
+Overall recall@5%FPR 0.0036 → 0.2107 — nominally past the sprint's > 0.20
+target, though that number should be quoted with the caveats below.
+`weights.yaml` keeps `aigc_trusted_pipelines: [jpeg]`; the Pydantic schema
+default stays `[jpeg, png]` (correct for backends whose SDiFL-slot model is
+validated on both formats).
+
+**Honest caveats, both documented for the report:**
+
+1. **Measured mps run-to-run nondeterminism.** 36/541 JPEG documents changed
+   risk between the two runs despite an identical JPEG-side config — 25
+   released the 0.6 arithmetic floor and 7 the 0.7 floor (32 down / 4 up),
+   i.e. the B8 OCR-confidence gate and floor triggers sit on a knife edge on
+   real photos, and OCR/float jitter flips them run-to-run. Confirmed from
+   the other side: the A/B recorded `splice_0044…` at 0.600 → 0.000, but
+   live rescoring produces 0.6 under *both* configs — that flip was
+   arithmetic jitter, not the trust change. Consequence: **format-level AUC
+   deltas up to ~±0.03 on this backend are inside the noise band** (the JPEG
+   0.8055 → 0.7971 and part of the PNG 0.4839 → 0.4594 movement is exactly
+   this), and any future mps A/B smaller than that must not be read as
+   signal. The forced-review and `authentic|png|scan` FPR numbers are far
+   outside it and mechanism-verified.
+2. **The dead stratum grew 70 → 84** (forged born-digital PNGs at risk
+   exactly 0.0): those forgeries only ever scored non-zero via the same
+   untrusted PNG noise now excluded — chance-level signal cuts both ways,
+   and governance says don't keep noise because it occasionally lands on a
+   forgery. Catching that stratum remains DocTamper v2's job, unchanged.
+
+---
+
+## Correction (2026-07-20): the "noise band" above is misattributed —
+## it's the PaddleOCR install landing mid-candidate-run, not run-to-run jitter
+
+Caveat 1 above concluded 36/541 JPEG floor flips were "OCR/float jitter" on
+an "identical JPEG-side config." That premise was wrong: **PaddleOCR was
+installed into the shared `.venv` on 2026-07-17 (a separate work-stream, same
+machine) while the candidate run was still executing.** `content_extract.py`'s
+Paddle import is function-level and re-attempted on every call
+(`_ocr_paddle`, `content_extract.py:146`), not a one-time import at process
+start — so the long-running candidate silently switched OCR engines
+mid-run once the package became importable. The baseline finished before
+the install (`created: 2026-07-16T11:07:19Z`); the candidate finished after
+(`2026-07-17T18:27:04Z`).
+
+**Per-document forensics across the full 1126-doc pair** (not just the
+sampled JPEG side): 122 documents changed risk between arms — 36 JPEG + **86
+PNG**, which caveat 1 didn't count because it only sampled the JPEG side
+under the "identical config" assumption. Every single one of the 122 is a
+hard-rule floor release (111× arithmetic@0.6, 7× co-location@0.7), and
+**zero** are AIGC-related — a signature the `aigc_trusted_pipelines` knob
+cannot produce (its only code path is the fully-synthetic verdict and the
+`aigc_hit` trigger, neither of which touches the arithmetic or co-location
+rules).
+
+**Confirmed by a controlled 2×2 experiment** (stub backend, deterministic,
+`/private/tmp/.../attribution_2x2.py`, 2026-07-20): 3 released-floor
+documents scored under {Paddle active, Paddle suppressed via a raising
+`sys.modules["paddleocr"]` stub} × {trust `[jpeg,png]`, `[jpeg]`}.
+
+| Document | Paddle active | Paddle suppressed |
+|---|---|---|
+| `cord_images/0032.jpg` | 0.071 (both trust settings) | 0.071 (both trust settings) |
+| `splice_0044_born_digital_png.png` | 0.6 (both) | 0.6 (both) |
+| `X51005433543.png` (authentic png scan) | **0.0** (both trust settings) | **0.6** (both trust settings) |
+
+The third document is the clean case: risk is **invariant to the trust knob
+within each Paddle state** and **entirely explained by the Paddle axis**.
+The other two are invariant across all four cells, consistent with this
+entry's own live rescore of `splice_0044` (which already found 0.6 under
+both trust configs — that finding was correct; the caveat's *interpretation*
+of it as "arithmetic jitter" was not).
+
+**What this changes:**
+
+- Caveat 1's "run-to-run nondeterminism" / "noise band ~±0.03" framing is
+  **retracted**. The deterministic stack has no jitter source absent an
+  environment change; the flips are 100% directional (floors released, none
+  gained) and 100% attributable to the OCR engine, not stochastic noise. A
+  future mps A/B showing a ±0.03 format-AUC delta should **not** be
+  waved through under this precedent — investigate it.
+- The headline benchmark numbers in the GO decision above (recall@5%FPR
+  0.0036→0.2107, forced-review 50%→30.6%, `authentic|png|scan` FPR
+  0.268→0.000) are **substantially attributable to the mid-run OCR engine
+  change, not the `aigc_trusted_pipelines` knob**, and cannot be cited as
+  the knob's measured effect. This is separate from and consistent with the
+  live-rescore mechanism evidence in this entry's "Mechanism, verified by
+  direct same-doc rescoring" paragraph, which used `splice_0044` (correctly)
+  and is engine-independent — that evidence stands.
+- **Silver lining:** this is real, if accidental, benchmark evidence that
+  installing PaddleOCR (`feat/paddleocr-primary` branch) is a substantial
+  improvement in its own right — it released ~111 false arithmetic floors,
+  overwhelmingly confidently-wrong-OCR reads on authentic scans (the same
+  failure class B8 partially mitigated). That branch should cite this
+  finding as motivation, with its own clean A/B as proof.
+
+**Decision status: mechanism/rationale GO stands** (`aigc_trusted_pipelines:
+[jpeg]` stays in `weights.yaml` — the live-rescore mechanism evidence for
+C2's PNG noise forcing false review is real and engine-independent, and
+reverting would resurrect a review-queue flood that is at least partly
+genuine). **Benchmark-number attribution is withdrawn** pending a clean
+back-to-back re-run of both arms on settled code (after `perf/
+classical-module-guards` and `feat/paddleocr-primary` land), with nothing
+installed or edited between the two runs, and `run_benchmark.py`'s
+`config_fingerprint` extended to record the active OCR engine + a
+`requirements.lock` hash — the current fingerprint (git commit + YAML
+hashes + backend) recorded neither the dirty working tree nor the
+mid-run environment change, which is exactly how this went undetected for
+three days.
+
+---
+
+## Clean back-to-back re-run: real `aigc_trusted_pipelines` numbers (2026-07-20/21)
+
+The re-run the correction above called for. Both arms launched via a single
+chained script (`clean_ab_chain.sh`) so the config flip between arms was the
+*only* difference — nothing installed or edited mid-run this time — and
+verified clean after the fact: `config_fingerprint.ocr_engine=paddleocr` and
+`requirements_lock` are byte-identical across both result files
+(`results_mps_baseline_recheck.json`, `results_mps_candidate_recheck.json`),
+unlike the contaminated pair.
+
+| Metric | Baseline `[jpeg,png]` | Candidate `[jpeg]` |
+|---|---|---|
+| Overall AUC | 0.6729 | 0.6737 |
+| Overall recall@5%FPR | 0.0036 | **0.0036 — unchanged** |
+| Forced-review volume | 47.25% | **29.93%** |
+| `authentic\|png\|scan` review-FPR | 0.1749 | 0.1639 |
+
+**Forced-review flag flips: 209/1126** (202 True→False, 7 False→True; 200 of
+the 209 are PNG documents) — this is the real, attributable effect, and it
+matches the predicted mechanism almost exactly: removing untrusted PNG noise
+from the trigger. **The recall@5%FPR claim from the contaminated run
+(0.0036→0.2107) is now conclusively dead** — flat in both arms of a verified-
+clean run, confirming it was entirely the OCR-engine artifact. `risk_score`
+itself barely moved (28/1126 documents changed at all) — the trust knob's
+real effect is almost entirely on the *forced_review flag*, not the fused
+risk number, which is a materially different and more modest claim than the
+original GO writeup implied. **Decision unchanged: GO stands**, now on
+correctly-attributed evidence instead of contaminated evidence that happened
+to point the same direction.
+
+Absolute numbers moved a lot from the *original* (first, contaminated) mps
+baseline independent of any of this — JPEG AUC 0.8055 → 0.5806 — which is not
+an `aigc_trusted_pipelines` effect at all. Investigated below.
+
+---
+
+## New bug found verifying the above: PaddleOCR exposes a pre-existing row-clustering gap, floors 86% of authentic scanned JPEGs (2026-07-21)
+
+While checking why absolute JPEG AUC dropped between mps runs (see above), not
+a symptom of the A/B: `authentic|jpeg|scan` mean risk jumped 0.293 → 0.554,
+with **36 of 42 (86%) landing in the `review` band**, 36 of those **exactly**
+at `arithmetic_inconsistent_floor` (0.6). Forged documents in the same stratum
+were byte-identical between runs — only authentics moved, ruling out a neural/
+classical-module-timeout explanation (`perf/classical-module-guards` was
+checked directly: zero timeout/skip log lines in the run).
+
+**Root cause, confirmed by live rescoring:** `synthesis/arithmetic.py`'s
+`check_rows` `nonnumeric_token` check flags *any* letter in a numeric column
+as evidence of digit corruption. Two DISTINCT row-clustering artifacts, both
+invisible under Tesseract (too garbled to assemble a coherent cell at all)
+and both newly exposed by PaddleOCR reading the same text *correctly*:
+
+1. **Row-merge artifact** — an unrelated multi-word phrase glued onto a
+   correctly-read number because both sat on the same OCR line (e.g. a
+   restated total merged with an adjacent signature block: `"18644.00
+   Authorized Signatory"`, `"29736.00 Authorized Signatory"`,
+   `"34216.00 Authorized Signatory"` — three different documents, same
+   boilerplate footer, same failure).
+2. **Summary-row label** — a receipt's Subtotal/Tax/Total breakdown block
+   (its own small label:value layout, separate from the main line-item
+   table) has a label like `"Subtotal:"`, `"GST@5%:"`, `"TOTAL:"` land in the
+   main table's numeric column purely by x-position proximity — zero actual
+   digit corruption involved.
+
+**Why the existing B8-style confidence gate (`arith.confidence <
+min_confidence`, PHASE7 7.3) didn't already catch this**: that gate targets
+low-confidence OCR *reads* — a garbled digit. Both artifacts here have HIGH
+OCR confidence, because Paddle is reading the text *correctly*; the error is
+in row/column *clustering*, a categorically different failure the confidence
+signal cannot see.
+
+**Fix (`synthesis/arithmetic.py`), two new exemptions ahead of the
+`nonnumeric_token` flag, both shape-based (no document-specific string
+literals — not overfit to "Authorized Signatory" or "Subtotal" specifically):**
+
+- `_is_row_merge_artifact`: exactly one strictly-numeric token, anchored at
+  either end of the cell, with everything else being real alphabetic word(s)
+  (`[A-Za-z]{2,}`). `"6ffuy.00"` (corruption INSIDE the number, not a
+  separate word) still fails this and stays flagged.
+- `_is_summary_row_label`: neither a decimal-cents pattern (`.\d{2}`) nor a
+  run of 3+ consecutive digits anywhere in the cell. A real amount — even
+  corrupted — always keeps one of these (`"6ffuy.00"` keeps `".00"`;
+  `"1O5.00"` keeps `".00"`); a pure label never does. **First attempt used a
+  2+ digit-run threshold and shipped a real gap**: India's GST slabs
+  (5/12/18/28%) mean `"GST@12%:"` has a 2-digit run (`"12"`) and false-matched
+  as amount-shaped — caught live on `authentic_0007_scan_jpeg.jpg` (still
+  floored after the first pass) before it reached the sweep number below.
+  Fixed by requiring 3+ digits (no real GST slab reaches 3 digits) or the
+  cents pattern; regression test added for all four slabs.
+
+**Validated four ways**, not just unit tests:
+
+1. The exact three `"<amount> Authorized Signatory"` documents re-run live —
+   all move from `risk=0.6/review` to `risk≈0.27-0.30/clear`,
+   `arithmetic_consistent=true`, zero findings.
+2. **Full sweep, every authentic document at the 0.6 floor in the clean
+   baseline (175 docs), re-scored through the fixed pipeline
+   (`floor_sweep3.log`; v1/v2 sweeps ran pre-GST-fix code, superseded):
+   144/175 (82.3%) no longer floor.** Broken out by format: **JPEG 105/106
+   (99.1%)** — essentially the entire originally-reported problem, since the
+   report was specifically "86% of authentic scanned JPEGs"; **PNG 39/69
+   (56.5%)**, a bonus beyond what was asked. The 31 still-floored docs are
+   30 PNG + 1 JPEG; checked one directly
+   (`finditagain/findit2/test/X00016469619.png`) and confirmed it fails via
+   `kind: "subtotal_mismatch"` — the FLAT-AMOUNTS FALLBACK path
+   (`fully_synthetic.py`'s `_check_arithmetic_detail`), not `check_rows` at
+   all. That's B8's pre-existing domain (the SROIE-scan stratum, its own
+   OCR-confidence + duplicate-ratio gate) and structurally can't be touched
+   by a `check_rows` fix — correctly out of scope here, a candidate for a
+   B8-style recalibration pass if PaddleOCR's confidence distribution turns
+   out to leak past that gate differently than Tesseract's did.
+3. A spot-check of 5 real *forged* documents at the same floor confirms the
+   fix does not blanket-suppress genuine detection — 4/5 unaffected (still
+   floor), the 1 that dropped (`splice_0035_photo_jpeg.jpg`) is a splice
+   forgery whose numbers were always genuinely consistent (the arithmetic
+   floor was itself a coincidental false positive for that document — its
+   real signal is `jpeg.ela` at 0.867, untouched by this fix).
+4. 9 new tests (`tests/test_arithmetic.py`, incl. the GST-slab regression),
+   full suite green (89 passed).
+
+**Not done here — flagged for follow-up:** `ArithmeticFinding.row_label` and
+`.claimed` currently carry raw document prose (visible in the diagnostic
+output above) — CLAUDE.md §8 / this file's own docstring say a finding should
+name only the disputed numbers, never raw prose. Pre-existing, unrelated to
+this fix, worth its own pass.

@@ -80,6 +80,22 @@ class ForcedReview(BaseModel):
     #   all_png          — route all clear PNG docs (~41%)
     #   all_image        — route every clear image doc (~68%; "review everything")
     inpainting_unavailable_policy: str = "no_sensor_class"
+    # ROADMAP C2 (2026-07-16): which pipelines' aigc_signals entries are TRUSTED
+    # for the fully-synthetic aigc_score (fully_synthetic.py) and the aigc_hit
+    # forced-review trigger (below). On the mps backend the SDiFL logical-model
+    # slot is served by the C2 interim inpainting classifier, which measured
+    # real signal on JPEG (AUC 0.877) but near-chance on PNG (AUC 0.464,
+    # eval_c2_inpaint_classifier.py) — an untrusted PNG score pooled into a
+    # shared max()/any() trigger with JPEG's real signal is pure noise (false
+    # forced-reviews on clean PNGs), not a real detection. Default keeps BOTH
+    # pipelines trusted (byte-identical to pre-C2 behavior, appropriate for the
+    # stub backend and for a future SDiFL/inpainting model validated on both
+    # formats); narrow to ["jpeg"] once a pipeline is running C2 (or any other
+    # format-asymmetric detector) in the SDiFL slot. This does NOT affect
+    # _inpainting_coverage()'s unavailable/no_sensor tracking (ROADMAP A4/GAP#2)
+    # — that's backend-capability coverage, a different question from whether a
+    # score that DID run is trusted.
+    aigc_trusted_pipelines: list[str] = Field(default_factory=lambda: ["jpeg", "png"])
 
 
 class CrossDocument(BaseModel):

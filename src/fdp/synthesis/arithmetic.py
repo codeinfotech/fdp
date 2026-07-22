@@ -34,6 +34,18 @@ _ALPHA_RE = re.compile(r"[A-Za-z]")
 # W2/1099-style form-box codes ("12a", "12b", "3c") are field identifiers, not
 # numeric-column violations — skip them in the nonnumeric_token check.
 _FORM_BOX_CODE_RE = re.compile(r"^\d{1,2}[a-dA-D]$")
+# A real word (>=2 letters) — used to recognize row-clustering artifacts below.
+_WORD_TOKEN_RE = re.compile(r"^[A-Za-z]{2,}$")
+# The structural signature of an attempted amount, even corrupted: either a
+# decimal-cents pattern (".00" — currency in this domain is always written to
+# 2 decimal places, and corruption garbles digits, not punctuation: "6ffuy.00"
+# keeps ".00") or a run of 3+ consecutive digits (a real amount's integer part
+# in this domain; a 2-digit run alone is NOT enough — GST/tax rates in India
+# top out at 28%, so "GST@12%:" would otherwise false-match on "12"). A cell
+# matching neither has nothing to be an amount AT ALL — see
+# _is_summary_row_label below.
+_CENTS_RE = re.compile(r"\.\d{2}(?!\d)")
+_DIGIT_RUN_RE = re.compile(r"\d{3,}")
 
 # Column-role resolution by normalized header name. Quantity is priority-ordered
 # (the column that multiplies rate to make the total). "billable" wins for the
@@ -85,6 +97,53 @@ def _parse(cell: str) -> Decimal | None:
         return Decimal(s) * sign
     except InvalidOperation:
         return None
+
+
+def _is_row_merge_artifact(cell: str) -> bool:
+    """A row-clustering artifact, not a forgery signal: an unrelated multi-word
+    phrase glued onto an otherwise cleanly-read number because both sat on the
+    same OCR line/column (e.g. "18644.00 Authorized Signatory" — a restated
+    total merged with an adjacent signature-block label; PII rule note: this is
+    a *shape* check, no document prose is retained). Distinct from genuine OCR
+    digit corruption (e.g. "6ffuy.00"), where the letters sit INSIDE the numeric
+    token itself, not as separate word(s) — that case has no whitespace split
+    into "one number token" + "real word(s)" and still falls through to the
+    nonnumeric_token finding below.
+
+    Went undetected until PaddleOCR replaced Tesseract as the live engine
+    (ROADMAP 2026-07-21): Tesseract read this text too poorly for the row
+    clustering to assemble a coherent cell at all, so the artifact never
+    surfaced; Paddle reads it correctly, which is exactly what exposes the
+    clustering gap.
+    """
+    tokens = cell.strip().split()
+    if len(tokens) < 2:
+        return False
+    numeric_positions = [i for i, t in enumerate(tokens) if _parse(t) is not None]
+    if len(numeric_positions) != 1:
+        return False
+    idx = numeric_positions[0]
+    if idx not in (0, len(tokens) - 1):
+        return False  # number must anchor one end, not sit between words
+    words = tokens[:idx] + tokens[idx + 1:]
+    return all(_WORD_TOKEN_RE.match(w) for w in words)
+
+
+def _is_summary_row_label(cell: str) -> bool:
+    """A row-clustering artifact, not a forgery signal: a summary-row LABEL
+    ("Subtotal:", "GST@5%:", "TOTAL:" — a receipt's tax/total breakdown
+    section, laid out as its own small label:value block outside the main
+    line-item table) landing in a numeric column because its x-position
+    happened to fall nearest that column's center.
+
+    Distinguished from genuine digit corruption by the amount-shape test
+    (see _CENTS_RE / _DIGIT_RUN_RE): a real (even corrupted) amount always
+    keeps a decimal-cents pattern or a 3+ digit run ("6ffuy.00" keeps ".00";
+    "1O5.00" keeps ".00"). A pure label doesn't — a 2-digit tax rate like the
+    "12" in "GST@12%:" is exactly why the digit-run threshold is 3+, not 2+:
+    at 2+, India's double-digit GST slabs (12%, 18%, 28%) would false-match.
+    """
+    return not (_CENTS_RE.search(cell) or _DIGIT_RUN_RE.search(cell))
 
 
 def _resolve_role(names: list[str], hints: tuple[str, ...]) -> str | None:
@@ -180,7 +239,9 @@ def check_rows(
         # 2. non-numeric token in a numeric column (letters = unambiguous).
         for col in numeric_cols:
             val = (cells.get(col) or "").strip()
-            if val and _ALPHA_RE.search(val) and not _FORM_BOX_CODE_RE.match(val):
+            if (val and _ALPHA_RE.search(val) and not _FORM_BOX_CODE_RE.match(val)
+                    and not _is_row_merge_artifact(val)
+                    and not _is_summary_row_label(val)):
                 _flag(ArithmeticFinding(
                     kind="nonnumeric_token", page=page, row_label=label,
                     claimed=val, expected=None,

@@ -72,6 +72,96 @@ def test_nonnumeric_token_detected():
     assert res.consistent is False
 
 
+def test_row_merge_artifact_not_flagged():
+    """ROADMAP 2026-07-21: row-clustering can glue an unrelated trailing phrase
+    onto an otherwise cleanly-read number (e.g. a "Total" column cell reading
+    "18644.00 Authorized Signatory" because a signature-block label sat on the
+    same OCR line). This is an extraction artifact, not a forgery signal —
+    surfaced once PaddleOCR started reading such lines cleanly enough for the
+    clustering heuristic to assemble a coherent (but wrong) cell; Tesseract's
+    garbled reads on the same documents never triggered this at all."""
+    rows = [
+        _row(Item="A", Qty="1", Rate="5.00", Total="5.00"),
+        _row(Item="B", Qty="1", Rate="5.00", Total="18644.00 Authorized Signatory"),
+        _row(Item="C", Qty="2", Rate="5.00", Total="10.00"),
+    ]
+    res = check_rows(rows)
+    assert res.consistent is True
+    assert res.findings == []
+
+
+def test_row_merge_artifact_reversed_order_not_flagged():
+    rows = [
+        _row(Item="A", Qty="1", Rate="5.00", Total="5.00"),
+        _row(Item="B", Qty="1", Rate="5.00", Total="Authorized Signatory 18644.00"),
+        _row(Item="C", Qty="2", Rate="5.00", Total="10.00"),
+    ]
+    res = check_rows(rows)
+    assert res.consistent is True
+    assert res.findings == []
+
+
+def test_genuine_digit_corruption_still_flagged():
+    """Regression guard: the row-merge-artifact exemption must not weaken
+    detection of real OCR digit corruption, where letters sit INSIDE the
+    numeric token (not as a separate trailing word) — this is exactly the
+    existing test_nonnumeric_token_detected case, re-asserted here to pin
+    that the new exemption doesn't touch it."""
+    rows = [
+        _row(Item="A", Qty="1", Rate="5.00", Total="5.00"),
+        _row(Item="B", Qty="6ffuy.00", Rate="5.00", Total="5.00"),
+        _row(Item="C", Qty="2", Rate="5.00", Total="10.00"),
+    ]
+    res = check_rows(rows)
+    bad = [f for f in res.findings if f.kind == "nonnumeric_token"]
+    assert bad and bad[0].claimed == "6ffuy.00"
+    assert res.consistent is False
+
+
+def test_two_numeric_tokens_in_one_cell_still_flagged():
+    """Two glued numbers (no real word) is a different shape from the
+    merge-artifact pattern and must still be caught: it doesn't match a
+    single-number-plus-word-phrase exemption."""
+    from fdp.synthesis.arithmetic import _is_row_merge_artifact
+    assert _is_row_merge_artifact("19.00 25.00") is False
+
+
+def test_summary_row_label_not_flagged():
+    """ROADMAP 2026-07-21: a receipt's Subtotal/Tax/Total breakdown block sits
+    outside the main line-item table with its own label:value layout; when a
+    label like "Subtotal:" or "GST@5%:" lands in the main table's numeric
+    column by x-position proximity, it must not read as digit corruption —
+    it has no digit run at all, so it was never an attempted amount."""
+    rows = [
+        _row(Item="A", Qty="1", Rate="5.00", Total="5.00"),
+        _row(Item="B", Qty="1", Rate="Subtotal:", Total="5.00"),
+        _row(Item="C", Qty="1", Rate="GST@5%:", Total="5.00"),
+        _row(Item="D", Qty="1", Rate="TOTAL:", Total="5.00"),
+        _row(Item="E", Qty="2", Rate="5.00", Total="10.00"),
+    ]
+    res = check_rows(rows)
+    assert res.consistent is True
+    assert res.findings == []
+
+
+def test_genuine_corruption_keeps_digit_run_still_flagged():
+    """Regression guard: the amount-shape gate must not swallow real
+    corruption — '6ffuy.00' and a letter-for-zero substitution ('1O5.00')
+    both keep a decimal-cents pattern and must stay flagged."""
+    from fdp.synthesis.arithmetic import _is_summary_row_label
+    assert _is_summary_row_label("6ffuy.00") is False
+    assert _is_summary_row_label("1O5.00") is False
+
+
+def test_double_digit_gst_rate_not_flagged():
+    """India's GST slabs go up to 28% — a naive 2+ digit-run threshold would
+    false-match "12" in "GST@12%:" as amount-shaped. The threshold is 3+
+    digits specifically so every real slab (5/12/18/28%) is exempted."""
+    from fdp.synthesis.arithmetic import _is_summary_row_label
+    for rate in ("GST@5%:", "GST@12%:", "GST@18%:", "GST@28%:"):
+        assert _is_summary_row_label(rate) is True, rate
+
+
 def test_negative_value_is_column_incoherent():
     rows = [_row(Item="X", Qty="-2", Rate="5.00", Total="-10.00")]  # -2×5 = -10
     res = check_rows(rows)
