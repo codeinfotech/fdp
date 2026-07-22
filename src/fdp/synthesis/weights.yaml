@@ -213,6 +213,39 @@ forced_review:
                                   # Default no_sensor_class: the no-camera-sensor class
                                   # is where AI generation is most plausible and pixel
                                   # forensics is already N/A (PRNU/CFA downweighted).
+  aigc_trusted_pipelines: [jpeg]   # ADOPTED 2026-07-20 on MECHANISM (not the
+                                   # benchmark numbers below — see correction).
+                                   # C2 serves the SDiFL slot on mps with near-chance
+                                   # PNG AUC 0.464 (eval_c2_inpaint_classifier.py);
+                                   # a live same-doc rescore (splice_0044, ROADMAP
+                                   # 2026-07-20) shows its PNG score crossing the 0.50
+                                   # trigger with real-model confidence forces review +
+                                   # a false fully_synthetic verdict, which vanishes
+                                   # under [jpeg] — that evidence is engine-independent
+                                   # and stands. CORRECTION (2026-07-20, same date):
+                                   # the mps A/B this was originally adopted from
+                                   # (results_mps_baseline.json fe1813a2 vs
+                                   # results_mps_candidate_c2_jpeg_only.json 061a006f;
+                                   # forced-review 50.0%→30.6%, recall@5%FPR
+                                   # 0.0036→0.2107) is INVALID — PaddleOCR was
+                                   # installed mid-candidate-run (content_extract.py
+                                   # re-imports it per call), so those numbers are
+                                   # substantially the OCR engine's effect, not this
+                                   # knob's. Confirmed via a controlled Paddle-on/off
+                                   # x trust-on/off experiment: 100% of the 122
+                                   # documents that changed between the two arms are
+                                   # arithmetic/co-location floor releases, zero AIGC-
+                                   # related. Full record: ROADMAP's "Correction
+                                   # (2026-07-20)" entry. Value kept at [jpeg] on the
+                                   # mechanism evidence alone; a clean back-to-back
+                                   # re-run (pending perf/OCR branches landing) will
+                                   # supply the real benchmark numbers. Which pipelines'
+                                   # aigc_signals entries feed the fully_synthetic
+                                   # aigc_score and the aigc_hit trigger — does NOT
+                                   # affect the SEPARATE inpainting_unavailable_policy
+                                   # coverage-gap tracking above (backend capability,
+                                   # not score trust). Revert to [jpeg, png] only for a
+                                   # future SDiFL-slot model validated on BOTH formats.
 
 # Cross-document reuse (§10.1)
 cross_document:

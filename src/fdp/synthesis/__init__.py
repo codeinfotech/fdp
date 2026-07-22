@@ -258,8 +258,15 @@ def _forced_review(module_results: list[dict], aigc_signals: list[dict],
     # mirrors the existing text_tamper_trigger_conf pattern below: only trust the
     # AIForge-Doc collapse-zone routing when confidence indicates a real
     # detection, not stub noise in the same numeric range as the trigger.
+    #
+    # Pipeline-trusted (ROADMAP C2, 2026-07-16): only aigc_signals entries from
+    # aigc_trusted_pipelines feed this trigger — see weights.py's ForcedReview
+    # docstring. The module_results check below is already implicitly JPEG-only
+    # (only jpeg.mllm_rationale ever emits AI_INPAINTING), so it needs no filter.
+    trusted_pipelines = set(config.aigc_trusted_pipelines)
     aigc_hit = any(
-        (s.get("signal") or 0.0) >= config.aigc_trigger
+        s.get("pipeline") in trusted_pipelines
+        and (s.get("signal") or 0.0) >= config.aigc_trigger
         and (s.get("confidence") or 0.0) >= config.aigc_trigger_conf
         for s in aigc_signals
     ) or any(

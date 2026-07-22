@@ -151,15 +151,55 @@ next lever toward the PNG AUC ≥ 0.60 target.
       model on the M1. See `docs/audit/ROADMAP.md`'s C2 decision note.
 
 ### Aryan — per checkpoint received
-- [ ] Adapter parity check (preprocessing matches his spec exactly).
-- [ ] Fit-pool per-module AUC (`diagnose_models.py`).
+- [x] Adapter parity check (preprocessing matches his spec exactly).
+      **2026-07-15: done for doctamper-v1** — 6 mismatches found and fixed
+      (tile/stride/blend/cap/RGB-mean/PNG-DCT-handling); see ROADMAP's
+      "doctamper-v1 integration, part 1". Loop repeats per checkpoint — v2
+      needs its own pass if his contract changed.
+- [x] Fit-pool per-module AUC (`diagnose_models.py`).
+      **2026-07-15: done for doctamper-v1 via `diagnose_doctamper_v1.py`** —
+      JPEG AUC 0.077 (inverted), PNG AUC 0.585 (near-chance, flat masks) →
+      **NO-GO**. See ROADMAP's "part 2" entry. Re-run against v2 when it lands.
 - [ ] Calibration curve fit on fit pool (`fit_module_calibration.py
-      --by-source`).
+      --by-source`). Correctly skipped for v1 (failed its own gate before
+      this step). **Prerequisite now unblocked (2026-07-16):**
+      `collect_jpeg_fitpool.py` / `collect_png_fitpool.py` gained a
+      `--backend`/`--resume`/`--flush-every` real-weights mode (previously
+      hardcoded to `stub`) — the real-backend collector gap ROADMAP's part 2
+      flagged as needed "before `fit_module_calibration.py` can consume real
+      doctamper scores." Ready for v2.
 - [ ] Re-derive `weights.yaml` entries (un-zero only what earned it).
-- [ ] **Locked-benchmark A/B** — the gate. Track the 119-doc dead stratum as
-      its own number.
+- [x] **Locked-benchmark A/B** — the gate. Track the 119-doc dead stratum as
+      its own number. **2026-07-20: first real-backend A/B run — GO on
+      mechanism, benchmark numbers under correction.**
+      `aigc_trusted_pipelines: [jpeg]` adopted (mechanism verified by
+      same-doc rescoring, engine-independent). **But**: PaddleOCR was
+      installed into the shared env mid-candidate-run (separate work-stream),
+      and `content_extract.py` re-imports Paddle per call, so the candidate
+      arm silently ran a mixed OCR engine. Per-document check across all 1126
+      docs: every one of the 122 changed-risk documents is a hard-rule
+      floor release (111 arithmetic, 7 co-location) — a signature the trust
+      knob cannot cause — confirmed by a controlled Paddle-on/off ×
+      trust-on/off experiment. **The headline numbers (recall@5%FPR
+      0.0036→0.2107, forced-review 50.0%→30.6%) are substantially the OCR
+      engine's effect, not the knob's, and are withdrawn pending a clean
+      back-to-back re-run** once the perf/OCR branches land. The born-digital
+      PNG dead stratum (70–84 docs) remains DocTamper v2's target either way.
+      ~~mps run-to-run noise band~~ **retracted as a finding** — the flips
+      were the OCR switch, not jitter. Full entry: ROADMAP 2026-07-20
+      ("Correction"). **This A/B covers the C2 trust scoping only; DocTamper
+      v2 gets its own A/B when it lands.**
 - [ ] If the diffusion specialist lands: wire as the SDiFL replacement in the
       registry + rewire `forced_review.aigc_trigger` to a real signal.
+      **2026-07-15: C2 interim classifier already wired as the SDiFL slot's
+      real inference on mps** (`models/mps.py` `C2InpaintAdapter`) — JPEG AUC
+      0.877, PNG AUC 0.464 (`eval_c2_inpaint_classifier.py`). **2026-07-16:**
+      added `forced_review.aigc_trusted_pipelines` (default `[jpeg, png]`,
+      byte-identical to before) so a PNG-noise score from a format-asymmetric
+      SDiFL-slot model like C2 can be scoped to `[jpeg]` without polluting the
+      `aigc_hit` forced-review trigger or `fully_synthetic`'s `aigc_score` with
+      near-chance PNG noise. Un-zeroing an actual fusion weight still needs the
+      locked-benchmark A/B above (governance rule 2) — not done here.
 
 ### Both — end-of-week-2 gate (Jul 22)
 - [ ] Go/no-go per model against governance rule 2. Anything failing stays

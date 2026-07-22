@@ -19,8 +19,13 @@ consecutive runs identical" is a one-line comparison, and a config fingerprint
 (git commit + sha256 of weights/calibration/fusion-head YAMLs + backend) so
 every result file is attributable to an exact pipeline state.
 
-Determinism: stub backend is content-hash-seeded, classical detectors and
-tesseract are deterministic -> identical inputs give identical metrics.
+Determinism: stub backend is content-hash-seeded and classical detectors are
+deterministic -> identical inputs give identical metrics, PROVIDED the OCR
+engine doesn't change between runs (PaddleOCR vs Tesseract read amounts
+differently, which cascades into arithmetic-consistency verdicts). The
+active engine is recorded in config_fingerprint.ocr_engine precisely because
+this assumption was silently violated once already — see
+docs/audit/ROADMAP.md's "Correction (2026-07-20)" entry.
 
 Usage:
   .venv/bin/python scripts/run_benchmark.py --label baseline
@@ -65,6 +70,26 @@ MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def detect_ocr_engine() -> str:
+    """Mirrors content_extract.py's engine-preference order (Paddle first,
+    Tesseract fallback, else none) — added 2026-07-20 after a same-machine
+    mps A/B was silently contaminated by PaddleOCR being installed mid-run
+    (docs/audit/ROADMAP.md's "Correction (2026-07-20)" entry). The prior
+    config_fingerprint (git commit + YAML hashes + backend) recorded neither
+    the dirty working tree nor that environment change, so the contamination
+    went undetected for three days. This records what actually ran."""
+    try:
+        import paddleocr  # noqa: F401
+        return "paddleocr"
+    except ImportError:
+        pass
+    try:
+        import pytesseract  # noqa: F401
+        return "tesseract"
+    except ImportError:
+        return "none"
 
 
 def canonical(obj) -> str:
@@ -148,6 +173,9 @@ def _worker_init(backend: str, repo: str) -> None:
     os.environ["FDP_CELERY_EAGER"] = "true"
     os.environ["FDP_BLOB_DIR"] = tempfile.mkdtemp(prefix="fdp_bench_blobs_")
     os.environ["FDP_MODEL_BACKEND"] = backend
+    # Same isolation as main()'s pinned-env block — see its comment.
+    os.environ.pop("FDP_SKIP_MODULES", None)
+    os.environ.pop("FDP_CPU_MODULE_TIMEOUT_S", None)
     sys.path.insert(0, str(Path(repo) / "src"))
     from fdp.config import settings
     _W["auth"] = {"X-FDP-Key": settings.api_key}
@@ -235,6 +263,13 @@ def main() -> int:
                     help="parallel scoring processes (semantics identical to serial; "
                          "per-document isolation is the execution model)")
     ap.add_argument("--output", type=Path, default=None)
+    ap.add_argument("--resume", action="store_true",
+                    help="Reuse per-document rows from <output>.partial.jsonl left "
+                         "by a killed run. Refused if the partial was written under "
+                         "a different backend/manifest/weights-config (mixing runs "
+                         "would corrupt the result). Real-backend runs are hours of "
+                         "CPU; before this flag existed a kill lost everything, "
+                         "since the result file is only written at the very end.")
     args = ap.parse_args()
 
     manifest = json.loads(args.manifest.read_text())
@@ -247,15 +282,69 @@ def main() -> int:
     os.environ["FDP_CELERY_EAGER"] = "true"
     os.environ["FDP_BLOB_DIR"] = tempfile.mkdtemp(prefix="fdp_bench_blobs_")
     os.environ["FDP_MODEL_BACKEND"] = args.backend
+    # A locked-benchmark run must reflect the pipeline everyone else scores
+    # against, not whatever a demo/debug shell happened to leave exported —
+    # `run.sh`'s FDP_SKIP_MODULES demo preset or a locally-lowered
+    # FDP_CPU_MODULE_TIMEOUT_S would otherwise silently change which
+    # detectors run/survive, with no trace in the output (found 2026-07-17
+    # while adding the classical-module timeout — this script pinned five
+    # other env vars already but never touched these two).
+    os.environ.pop("FDP_SKIP_MODULES", None)
+    os.environ.pop("FDP_CPU_MODULE_TIMEOUT_S", None)
     sys.path.insert(0, str(REPO / "src"))
 
-    per_doc: list[dict] = []
+    out_path = args.output or BENCH_DIR / f"results_{args.label}.json"
+    partial_path = out_path.with_suffix(out_path.suffix + ".partial.jsonl")
+
+    def cfg_hash(rel: str) -> str:
+        return sha256_bytes((REPO / rel).read_bytes())[:16]
+
+    # The identity a partial checkpoint must match before its rows are reusable:
+    # same backend, same manifest, same fusion/calibration config. git commit is
+    # deliberately NOT part of this (mid-A/B trees are routinely dirty); the
+    # config hashes below are what actually determine a document's score.
+    partial_ident = {
+        "backend": args.backend,
+        "manifest_version": manifest["version"],
+        "limit": args.limit,
+        "weights_yaml": cfg_hash("src/fdp/synthesis/weights.yaml"),
+        "module_calibration_yaml": cfg_hash("src/fdp/synthesis/module_calibration.yaml"),
+        "fusion_head_yaml": cfg_hash("src/fdp/synthesis/fusion_head.yaml"),
+    }
+
+    preloaded: list[dict] = []
+    done_paths: set[str] = set()
+    if args.resume and partial_path.exists():
+        with open(partial_path, encoding="utf-8") as f:
+            lines = [json.loads(ln) for ln in f if ln.strip()]
+        if not lines or "_partial_ident" not in lines[0]:
+            sys.exit(f"--resume: {partial_path} has no identity header — refusing")
+        if lines[0]["_partial_ident"] != partial_ident:
+            sys.exit(
+                f"--resume: {partial_path} was written under a different "
+                f"config/backend/manifest — refusing to mix runs.\n"
+                f"  partial: {lines[0]['_partial_ident']}\n"
+                f"  current: {partial_ident}\n"
+                f"Delete the partial file to start fresh."
+            )
+        preloaded = lines[1:]
+        done_paths = {d["path"] for d in preloaded}
+        print(f"--resume: reusing {len(preloaded)} scored docs from {partial_path}",
+              file=sys.stderr)
+
+    partial_f = open(partial_path, "a" if preloaded else "w", encoding="utf-8")
+    if not preloaded:
+        partial_f.write(json.dumps({"_partial_ident": partial_ident}) + "\n")
+        partial_f.flush()
+
+    per_doc: list[dict] = list(preloaded)
     missing: list[str] = []
     t0 = time.time()
     jobs = [
         (i, e["path"], str(root / e["path"]), e["sha256"],
          str(root / e["mask"]) if e.get("mask") else None)
         for i, e in enumerate(entries)
+        if e["path"] not in done_paths
     ]
 
     def record(idx: int, body: dict, err: str | None) -> None:
@@ -265,7 +354,7 @@ def main() -> int:
             return
         if err:
             sys.exit(err)
-        per_doc.append({
+        row = {
             "path": e["path"], "sha256": body.get("_sha256", e["sha256"]),
             "label": e["label"],
             "family": e["family"], "format": e["format"], "source": e["source"],
@@ -275,25 +364,41 @@ def main() -> int:
             "forced_review": body.get("forced_review"),
             "pixel_iou": body.get("_pixel_iou"),
             "pixel_f1": body.get("_pixel_f1"),
-        })
+        }
+        per_doc.append(row)
+        # Checkpoint after every document so a killed run resumes instead of
+        # losing hours of real-backend inference.
+        partial_f.write(json.dumps(row) + "\n")
+        partial_f.flush()
 
     if args.workers > 1:
         import multiprocessing as mp
         from concurrent.futures import ProcessPoolExecutor
-        results: list[tuple[int, dict, str | None]] = []
-        with ProcessPoolExecutor(
+        pool = ProcessPoolExecutor(
             max_workers=args.workers,
             mp_context=mp.get_context("spawn"),
             initializer=_worker_init,
             initargs=(args.backend, str(REPO)),
-        ) as pool:
-            for n, res in enumerate(pool.map(_worker_score, jobs, chunksize=4)):
-                results.append(res)
-                if (n + 1) % 50 == 0:
-                    print(f"  {n + 1}/{len(jobs)} docs ({time.time() - t0:.0f}s)",
-                          file=sys.stderr)
-        for idx, body, err in sorted(results):  # manifest order
-            record(idx, body, err)
+        )
+        # chunksize=1 (was 4) so the in-order iterator yields — and the
+        # partial file checkpoints — after every document, not every 4th
+        # chunk boundary; with multi-minute real-backend documents the
+        # difference is real lost work on a kill. record() as results
+        # stream in: pool.map preserves input (manifest) order.
+        for n, res in enumerate(pool.map(_worker_score, jobs, chunksize=1)):
+            record(*res)
+            if (n + 1) % 50 == 0:
+                print(f"  {n + 1}/{len(jobs)} docs ({time.time() - t0:.0f}s)",
+                      file=sys.stderr)
+        # Do NOT wait for worker-process exit (a `with` block / shutdown(wait=True)
+        # would): the per-module inference timeout (§11, neural.py
+        # _infer_with_timeout) ABANDONS hung inference threads by design, and
+        # those non-daemon threads keep an otherwise-finished worker process
+        # alive indefinitely — observed on the first full mps run, where all
+        # 1126 documents were scored and checkpointed but shutdown never
+        # returned, so the final result was never written. Every result is
+        # already in hand (map is exhausted) and in the partial checkpoint.
+        pool.shutdown(wait=False)
     else:
         _worker_init(args.backend, str(REPO))
         for i, job in enumerate(jobs):
@@ -301,6 +406,12 @@ def main() -> int:
             if (i + 1) % 50 == 0:
                 print(f"  {i + 1}/{len(jobs)} docs ({time.time() - t0:.0f}s)",
                       file=sys.stderr)
+
+    partial_f.close()
+    # Defensive: metrics are order-independent, but keep per_document in
+    # manifest order for stable file diffs across resumed vs. clean runs.
+    _order = {e["path"]: i for i, e in enumerate(entries)}
+    per_doc.sort(key=lambda d: _order.get(d["path"], 1 << 30))
 
     scored = [d for d in per_doc if isinstance(d.get("risk_score"), (int, float))]
     unscored = [d for d in per_doc if d not in scored]
@@ -379,9 +490,8 @@ def main() -> int:
     metrics = {"overall": overall, "per_format": per_format, "strata": strata,
                "empty_strata": sorted(k for k, v in manifest["strata"].items() if v == 0)}
 
-    def cfg_hash(rel: str) -> str:
-        return sha256_bytes((REPO / rel).read_bytes())[:16]
-
+    # cfg_hash defined once near the top of main (the partial-checkpoint
+    # identity header uses the same hashes as the config fingerprint here).
     git_commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO,
                                 capture_output=True, text=True).stdout.strip()
     result = {
@@ -394,6 +504,14 @@ def main() -> int:
             "weights_yaml": cfg_hash("src/fdp/synthesis/weights.yaml"),
             "module_calibration_yaml": cfg_hash("src/fdp/synthesis/module_calibration.yaml"),
             "fusion_head_yaml": cfg_hash("src/fdp/synthesis/fusion_head.yaml"),
+            # Always "" — main() pops this before any fdp import — recorded
+            # explicitly so the fingerprint itself proves no demo-mode module
+            # skip contaminated this run, rather than relying on trust.
+            "skip_modules": os.environ.get("FDP_SKIP_MODULES", ""),
+            # Records what actually ran, not just what config asked for —
+            # see detect_ocr_engine()'s docstring for why this exists.
+            "ocr_engine": detect_ocr_engine(),
+            "requirements_lock": cfg_hash("requirements.lock"),
         },
         "metrics_fingerprint": sha256_bytes(canonical(metrics).encode())[:16],
         "metrics": metrics,
@@ -401,9 +519,12 @@ def main() -> int:
         "per_document": per_doc,
     }
 
-    out = args.output or BENCH_DIR / f"results_{args.label}.json"
+    out = out_path
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1) + "\n")
+    # The final result is durable — the per-doc checkpoint has served its
+    # purpose and would otherwise be stale bait for a future --resume.
+    partial_path.unlink(missing_ok=True)
 
     print(f"\n== {args.label} ({args.backend}) — {len(scored)} scored, "
           f"{len(unscored)} unscored, {len(missing)} missing ==")
@@ -427,6 +548,14 @@ def main() -> int:
         print(f"  empty strata ({len(metrics['empty_strata'])}): "
               + ", ".join(metrics["empty_strata"][:8]) + " …")
     print(f"wrote {out}")
+    if args.workers > 1:
+        # Interpreter exit would join the pool's worker processes (atexit hook
+        # in concurrent.futures), which hangs forever when a worker carries an
+        # abandoned per-module-timeout inference thread (see the pool.shutdown
+        # comment above). Everything durable is on disk; exit without cleanup.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(0)
     return 0
 
 
